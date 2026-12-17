@@ -114,6 +114,7 @@ double MRSSM::sigmaTree_uu_suLsuR(double alphas, double s, double Dminus4) const
 
 #include "mrssm_gubar_suLsuLdaggerubar_hard.cpp"
 #include "mrssm_gubar_suLsuLdaggerubar_hard-DR.cpp"
+#include "mrssm_gubar_suLsuLdaggerubar_hard-DS.cpp"
 
 #include "mrssm_gd_suLsuLdaggerd_hard.cpp"
 

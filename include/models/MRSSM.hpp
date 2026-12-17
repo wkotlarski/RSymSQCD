@@ -42,8 +42,11 @@ public:
       double, std::array<std::array<double, 4>, 5> const &) const;
    double matrixHard_gu_suLsuRubar_DR(
       double, std::array<std::array<double, 4>, 5> const &) const;
+   // diagram subtraction: |M|^2 with the gluino width, and the numerators of
+   // the subtraction terms of the resonances in s_35 and s_45
    double matrixHard_gu_suLsuRubar_DS(double, std::array<std::array<double, 4>, 5> const&) const;
-   double matrixHard_gu_suLsuRubar_DS_unsimp(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsuRubar_DS_res35(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsuRubar_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
    // double matrixHard_gu_suLsuRubar_DR_wEtaDep(double, std::array<std::array<double, 4>, 5> const&) const;
 
    // pp > suL suL*
@@ -75,9 +78,12 @@ public:
    double matrixHard_gu_suLsuLdaggeru_DR(double, std::array<std::array<double, 4>, 5> const&) const;
    // double matrixHard_gu_suLsuLdaggeru_DR_wEta(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gu_suLsuLdaggeru_DS(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsuLdaggeru_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gu_suLsuLdaggeru(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gubar_suLsuLdaggerubar(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gubar_suLsuLdaggerubar_DR(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gubar_suLsuLdaggerubar_DS(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gubar_suLsuLdaggerubar_DS_res35(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gdbar_suLsuLdaggerdbar(double, std::array<std::array<double, 4>, 5> const&) const;
 
    // pp -> glglbar

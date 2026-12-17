@@ -39,11 +39,13 @@ TEST(MRSSMHardMatrixElementTest, BMP1) {
    EXPECT_NEAR(mrssm.matrixHard_gd_suLsuLdaggerd(alphas, p),    2.1304668849551822e-05,  1e-17);
    EXPECT_NEAR(mrssm.matrixHard_gdbar_suLsuLdaggerdbar(alphas, p),    1.8804695057321246e-05,  2e-18);
 
-   // new
-   params.WidthGlu = 1e-1 * params.MassGlu;
-   //EXPECT_NEAR(mrssm.matrixHard_gu_suLsuRubar_DS(alphas, p), 1.17995509181456260e-04, 4e-22);
-   //EXPECT_NEAR(mrssm.matrixHard_gu_suLsuRubar_DS_unsimp(alphas, p), 1.17995274638592898e-04, 4e-22);
-   //EXPECT_EQ(mrssm.matrixHard_gu_suLsuRubar_DS(alphas, p), mrssm.matrixHard_gu_suLsuRubar_DS_unsimp(alphas, p));
+
+   // diagram subtraction: with a vanishing width |M|^2 of all diagrams
+   params.WidthGlu = 1e-12 * params.MassGlu;
+   const MRSSM mrssm_ds {params};
+   EXPECT_NEAR(mrssm_ds.matrixHard_gu_suLsuRubar_DS(alphas, p)/mrssm.matrixHard_gu_suLsuRubar(alphas, p), 1., 1e-9);
+   EXPECT_NEAR(mrssm_ds.matrixHard_gu_suLsuLdaggeru_DS(alphas, p)/mrssm.matrixHard_gu_suLsuLdaggeru(alphas, p), 1., 1e-9);
+   EXPECT_NEAR(mrssm_ds.matrixHard_gubar_suLsuLdaggerubar_DS(alphas, p)/mrssm.matrixHard_gubar_suLsuLdaggerubar(alphas, p), 1., 1e-9);
 }
 
 }
