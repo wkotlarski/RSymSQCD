@@ -91,13 +91,6 @@ find_library(LIBLOOPTOOLS_LIBRARY NAMES ooptools PATHS ${LT_PREFIX}/lib ${LT_PRE
 
 find_package(LHAPDF6 REQUIRED)
 
-find_path(LIBRK_INCLUDE_DIR NAMES rk/rk.hh PATHS ${RK_PREFIX}/include)
-if(APPLE)
-   find_library(LIBRK_LIBRARY NAMES librk.dylib PATHS ${RK_PREFIX}/lib)
-elseif(UNIX)
-   find_library(LIBRK_LIBRARY NAMES librk.so PATHS ${RK_PREFIX}/lib)
-endif()
-
 # find_path(LIBCOLORFULL_INCLUDE_DIRS NAMES ColorFull/Core/Tree_level_gluon_basis.h)
 # if(APPLE)
 #    find_library(LIBCOLORFULL_LIBRARY NAMES ColorFull/libColorFull.dylib)
@@ -165,7 +158,6 @@ target_include_directories(
    PUBLIC
       include
       ${LIBCUBA_INCLUDE_DIR}
-      ${LIBRK_INCLUDE_DIR}
       ${LIBLOOPTOOLS_INCLUDE_DIR}
       ${LHAPDF6_INCLUDE_DIR}
       ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp

@@ -64,20 +64,9 @@ jobs:
           cd ..
           rm -r Cuba-4.2.2
 
-      - name: Install rk
-        run: |
-          cd /tmp
-          wget https://rk.hepforge.org/downloads/rk-1.8.tar.gz
-          tar -xf rk-1.8.tar.gz
-          cd rk-1.8
-          ./configure --prefix=/home/runner/work/rk
-          make -j2 install
-          cd ..
-          rm -r rk-1.8
-
       - name: Build
         run: |
-          cmake -Bbuild -DLT_PREFIX=/home/runner/work/LoopTools -DCUBA_PREFIX=/home/runner/work/Cuba -DRK_PREFIX=/home/runner/work/rk -DLHAPDF6_ROOT_DIR=/home/runner/work/LHAPDF -DENABLE_TESTS=On -DCMAKE_CXX_COMPILER=clang++
+          cmake -Bbuild -DLT_PREFIX=/home/runner/work/LoopTools -DCUBA_PREFIX=/home/runner/work/Cuba -DLHAPDF6_ROOT_DIR=/home/runner/work/LHAPDF -DENABLE_TESTS=On -DCMAKE_CXX_COMPILER=clang++
           cmake --build build -j2
 
       - name: Test MEs
