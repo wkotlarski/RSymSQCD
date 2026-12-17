@@ -43,8 +43,10 @@ int main(int argc, char* argv[]) {
       ("json-outputfile-name", po::value<string>(), "name of output file in JSON format")
       ("precision-born", po::value<int>() -> default_value(6), "")
       ("precision-virt", po::value<int>() -> default_value(4), "")
-      // gu_suLsuLdaggeru with SC precision 5 for BMP2 gives p-value 1
-      ("precision-sc",   po::value<int>() -> default_value(7), "")
+      // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
+      // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7 fb,
+      // below the errors of the virtual and hard parts. 7 takes 10 times longer.
+      ("precision-sc",   po::value<int>() -> default_value(6), "")
       ("precision-hard", po::value<int>() -> default_value(4), "")
       ("enable-born", po::value<bool>() -> default_value(true), "")
       ("enable-virt", po::value<bool>() -> default_value(true), "")
@@ -104,10 +106,6 @@ int main(int argc, char* argv[]) {
       return 1;
    }
    spdlog::get("console")->info("Log level set to {}", vm["log-level"].as<std::string>());
-
-   if (vm["precision-virt"].as<int>() > 4) {
-      spdlog::get("console")->warn("Virtual integration with such a high precision is known to use very large amounts of RAM. In case of problems consider reducing precision");
-   }
 
    bool enable_born = vm["enable-born"].as<bool>();
    bool enable_virt = vm["enable-virt"].as<bool>();

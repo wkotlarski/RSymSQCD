@@ -18,6 +18,7 @@ public:
    double integrand(const double xx[]);
 
 private:
+   double alphas_ {}; ///< alpha_s(muR), set in integrate()
    std::function<double(double, double, double, double, int, int, double)> f;
 };
 

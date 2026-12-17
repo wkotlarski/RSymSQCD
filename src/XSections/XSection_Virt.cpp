@@ -6,6 +6,9 @@
 #include "cuba.h"
 #include "LHAPDF/LHAPDF.h"
 
+#include <cstdlib>
+#include <thread>
+
 namespace {
 
 int forwarder(const int *, const double xx[],
@@ -28,7 +31,12 @@ double XSection_Virt::integrand(const double xx[]) {
    const double T = Tmin + (Tmax-Tmin)*xx[0];
    const double jacobian = (Tmax-Tmin)*(1.-x1min)*(1.-x2min);
 
-   const double alphas = pdf_->alphasQ(muR_);
+   const double alphas = alphas_;
+
+   // LoopTools integrals are shared only by the 4 calls below (same
+   // kinematics): clearing the cache keeps it from growing with the number of
+   // phase-space points (GBs per channel) and keeps the lookups fast
+   clearcache();
 
    int FiniteGs = 1;
    int Divergence = 0;
@@ -89,12 +97,15 @@ std::array<double, 3> XSection_Virt::integrate() {
    static constexpr int nextra = 0;
    const double prec_virt = std::pow(10., -integration_precision_);
 
-   // LoopTools uses global state to specify pole part, ren scale etc
-   // Multithreading seems to not break it but better be safe then sorry
+   // LoopTools uses global state to specify pole part, ren scale etc, so
+   // the integrand can't run in threads. Cuba's workers are forked processes,
+   // each with its own copy of that state.
    const char* env_cubacores = std::getenv("CUBACORES");
-   const int nn = 0;
+   const int ncores = env_cubacores ? std::atoi(env_cubacores) : std::thread::hardware_concurrency();
    const int pn = 10'000; // this is Cuba's default, see arXiv:1408.6373
-   cubacores(&nn, &pn);
+   cubacores(&ncores, &pn);
+
+   alphas_ = pdf_->alphasQ(muR_);
 
    static bool looptools_initialized = false;
    if(!looptools_initialized) {
@@ -116,6 +127,8 @@ std::array<double, 3> XSection_Virt::integrate() {
         ngiven, ldxgiven, nullptr, nextra, nullptr,
         nullptr, nullptr,
         &nregions, &neval, &fail, integral, error, prob);
+
+   clearcache();
 
    return {integral[0], error[0], prob[0]};
 }
