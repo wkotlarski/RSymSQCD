@@ -23,12 +23,32 @@
 #include <chrono>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace std::chrono_literals;
 namespace po = boost::program_options;
 using namespace std::placeholders;
+
+// diagram subtraction of the on-shell gluino in the hard real emission, if
+// the gluino is heavier than the squarks and WidthOverMass >= 0 (else DR)
+std::optional<DiagramSubtraction> mrssm_diagram_subtraction(
+   MRSSM const& mrssm, MRSSMParameters const& params,
+   std::vector<std::pair<int, double (MRSSM::*)(double, DiagramSubtraction::Momenta const&) const>> const& resonances)
+{
+   if (params.MassGlu <= params.MassSq || params.WidthGlu < 0) {
+      return std::nullopt;
+   }
+   DiagramSubtraction ds {params.MassGlu, params.WidthGlu, {}};
+   for (auto const& [squark, numerator] : resonances) {
+      ds.resonances.push_back({squark,
+         [&mrssm, numerator](double alphas, DiagramSubtraction::Momenta const& p) { return (mrssm.*numerator)(alphas, p); }});
+   }
+   return ds;
+}
 
 int main(int argc, char* argv[]) {
 
@@ -688,12 +708,13 @@ int main(int argc, char* argv[]) {
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC,
                         flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_suLsuRubar_DS_res35}, {3, &MRSSM::matrixHard_gu_suLsuRubar_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gu->suLsuRubar";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -775,12 +796,13 @@ int main(int argc, char* argv[]) {
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC,
                         flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_suLsuRubar_DS_res35}, {3, &MRSSM::matrixHard_gu_suLsuRubar_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqLsqRqbar";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -864,12 +886,13 @@ int main(int argc, char* argv[]) {
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC,
                         flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_suLsuRubar_DS_res35}, {3, &MRSSM::matrixHard_gu_suLsuRubar_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqLsqRqbar+cc";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -1079,12 +1102,13 @@ int main(int argc, char* argv[]) {
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{3, &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gu->suLsuL*u";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -1106,17 +1130,18 @@ int main(int argc, char* argv[]) {
                      auto f =
                         mrssm_params.MassGlu < mrssm_params.MassSq
                            ? &MRSSM::matrixHard_gubar_suLsuLdaggerubar
-                              : (mrssm_params.WidthGlu < 0 ? &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DR : &MRSSM::matrixHard_gu_suLsuLdaggeru_DS);
+                              : (mrssm_params.WidthGlu < 0 ? &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DR : &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS);
                      XSection_HnonC hc(
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS_res35}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gubar->suLsuL*ubar";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -1351,12 +1376,13 @@ int main(int argc, char* argv[]) {
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{3, &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqsq*(+X)";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -1381,12 +1407,13 @@ int main(int argc, char* argv[]) {
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_suLsuRubar_DS_res35}, {3, &MRSSM::matrixHard_gu_suLsuRubar_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqsq'*(+X)+h.c.";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
@@ -1577,12 +1604,13 @@ int main(int argc, char* argv[]) {
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
-                        hard_precision, hard_verbosity
+                        hard_precision, hard_verbosity,
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{3, &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gu->suLsuL*u";
                      if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
