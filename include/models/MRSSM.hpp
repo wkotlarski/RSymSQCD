@@ -113,6 +113,50 @@ public:
    double matrixTree_ubarg_suRdaggerglbar(double, double, double, int) const;
    double matrixTree_ug_suRgl(double, double, double, int) const;
 
+   // ------------------------------------------------------------------------------------
+   //    squark + gluino at NLO: u g -> suL glbar (+X); the processes with suR gl and the
+   //    charge-conjugate ones have the same matrix elements. In the hard functions the
+   //    squark is p[2], the gluino p[3]; DR/DS for an on-shell squark in s45, DRgl/DSgl
+   //    for an on-shell gluino in s35.
+   // ------------------------------------------------------------------------------------
+   double matrixVirt_ug_suLglbar(double, double, double, double, int, int, double) const;
+   double matrixSoft_ug_suLglbarg_dp(double, double, double) const;
+   double matrixSoft_ug_suLglbarg_sp(double, double, double, double, double) const;
+   double matrixSoft_ug_suLglbarg_finite(double, double, double, double, double) const;
+   double matrixHard_ug_suLglbarg(double, std::array<std::array<double, 4>, 5> const&) const;
+   // (no DR for gg: FORM fails in its physical polarization sums)
+#define MRSSM_SQGL_HARD_DS(proc) \
+   double matrixHard_##proc(double, std::array<std::array<double, 4>, 5> const&) const; \
+   double matrixHard_##proc##_DS(double, std::array<std::array<double, 4>, 5> const&) const; \
+   double matrixHard_##proc##_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
+#define MRSSM_SQGL_HARD_DSGL(proc) \
+   double matrixHard_##proc##_DSgl(double, std::array<std::array<double, 4>, 5> const&) const; \
+   double matrixHard_##proc##_DSgl_res35(double, std::array<std::array<double, 4>, 5> const&) const;
+#define MRSSM_SQGL_HARD_DR(proc) \
+   double matrixHard_##proc##_DR(double, std::array<std::array<double, 4>, 5> const&) const;
+#define MRSSM_SQGL_HARD_DRGL(proc) \
+   double matrixHard_##proc##_DRgl(double, std::array<std::array<double, 4>, 5> const&) const;
+   MRSSM_SQGL_HARD_DS(gg_suLglbarubar)
+   MRSSM_SQGL_HARD_DSGL(gg_suLglbarubar)
+   MRSSM_SQGL_HARD_DS(uubar_suLglbarubar)
+   MRSSM_SQGL_HARD_DSGL(uubar_suLglbarubar)
+   MRSSM_SQGL_HARD_DR(uubar_suLglbarubar)
+   MRSSM_SQGL_HARD_DRGL(uubar_suLglbarubar)
+   MRSSM_SQGL_HARD_DS(ddbar_suLglbarubar)
+   MRSSM_SQGL_HARD_DSGL(ddbar_suLglbarubar)
+   MRSSM_SQGL_HARD_DR(ddbar_suLglbarubar)
+   MRSSM_SQGL_HARD_DRGL(ddbar_suLglbarubar)
+   MRSSM_SQGL_HARD_DS(uu_suLglbaru)
+   MRSSM_SQGL_HARD_DR(uu_suLglbaru)
+   MRSSM_SQGL_HARD_DS(ud_suLglbard)
+   MRSSM_SQGL_HARD_DR(ud_suLglbard)
+   MRSSM_SQGL_HARD_DS(udbar_suLglbardbar)
+   MRSSM_SQGL_HARD_DR(udbar_suLglbardbar)
+#undef MRSSM_SQGL_HARD_DS
+#undef MRSSM_SQGL_HARD_DSGL
+#undef MRSSM_SQGL_HARD_DR
+#undef MRSSM_SQGL_HARD_DRGL
+
 private:
       // gauge vector for DR ME
       const std::array<double, 4> eta;

@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <stdexcept>
 #include <sstream>
 #include <utility>
 #include <vector>
@@ -65,6 +66,45 @@ std::optional<DiagramSubtraction> mrssm_squark_diagram_subtraction(
    MRSSM const& mrssm, MRSSMParameters const& params, MRSSMResonances const& resonances)
 {
    return mrssm_diagram_subtraction(mrssm, params.MassSq, params.WidthSq, params.MassGlu, resonances);
+}
+
+using MRSSMHardME = double (MRSSM::*)(double, DiagramSubtraction::Momenta const&) const;
+
+// hard matrix elements of a squark-gluino channel in the schemes of
+// generate_hard.wl: all diagrams, and DR/DS for an on-shell squark (in s45,
+// decaying into the gluino p[3]) or an on-shell gluino (in s35, decaying into
+// the squark p[2]); DS null if the channel has no such resonance, DR null if
+// it isn't generated (gg: FORM fails in the physical polarization sums)
+struct MRSSMSquarkGluinoHard {
+   MRSSMHardME no_dr;
+   MRSSMHardME dr {}, ds {}, ds_res45 {};
+   MRSSMHardME dr_gl {}, ds_gl {}, ds_gl_res35 {};
+};
+
+// the hard matrix element and the diagram subtraction for the masses: the
+// heavier of the squark and the gluino can be on shell, DS for a width >= 0
+std::pair<MRSSMHardME, std::optional<DiagramSubtraction>> mrssm_squark_gluino_hard(
+   MRSSM const& mrssm, MRSSMParameters const& params, MRSSMSquarkGluinoHard const& h)
+{
+   auto dr = [](MRSSMHardME f) {
+      if (!f) {
+         throw std::runtime_error("diagram removal isn't available for this channel: use WidthOverMass > 0 (diagram subtraction)");
+      }
+      return std::pair<MRSSMHardME, std::optional<DiagramSubtraction>> {f, std::nullopt};
+   };
+   if (params.MassSq > params.MassGlu && h.ds) {
+      if (params.WidthSq < 0) {
+         return dr(h.dr);
+      }
+      return {h.ds, mrssm_diagram_subtraction(mrssm, params.MassSq, params.WidthSq, params.MassGlu, {{3, h.ds_res45}})};
+   }
+   if (params.MassGlu > params.MassSq && h.ds_gl) {
+      if (params.WidthGlu < 0) {
+         return dr(h.dr_gl);
+      }
+      return {h.ds_gl, mrssm_diagram_subtraction(mrssm, params.MassGlu, params.WidthGlu, params.MassSq, {{2, h.ds_gl_res35}})};
+   }
+   return {h.no_dr, std::nullopt};
 }
 
 int main(int argc, char* argv[]) {
@@ -1568,6 +1608,161 @@ int main(int argc, char* argv[]) {
                      if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
+                  }
+                  break;
+               }
+               case Process::pp_sqgl_w_cc:
+               {
+                  // squark (particle 3) + gluino (particle 4). The matrix
+                  // elements are those of u g -> suL glbar (+X); u g -> suR gl
+                  // has the same, and the charge-conjugate processes too: a
+                  // factor 4 in the flavour weights. qbar q is included in q
+                  // qbar through the weight 2 (the same total cross section).
+                  constexpr int nproc = 4;
+                  const double msq = mrssm_params.MassSq;
+                  const double mgl = mrssm_params.MassGlu;
+                  auto born = std::bind(&MRSSM::matrixTree_ug_suLglbar, mrssm, _1, _2, _3, _4);
+                  // XSection_SC and XSection_HnonC for a channel without a Born (a
+                  // leg without a kernel gets Pqg without a Born: XSection_SC
+                  // integrates the diagonal kernels Pqq and Pgg even then)
+                  auto real_channel = [&](std::string const& name, std::vector<std::array<int, 3>> const& flav,
+                                          std::optional<SplittingKernel> kernel1, std::optional<SplittingKernel> kernel2,
+                                          MRSSMSquarkGluinoHard const& hard) {
+                     ChannelResult chan;
+                     chan.channel_name = name;
+                     if (kernel1 || kernel2) {
+                        using Born = std::optional<std::function<double(double, double, double, int)>>;
+                        XSection_SC sc(
+                           parameters, msq, mgl,
+                           std::nullopt,
+                           0., dC,
+                           flav,
+                           {{
+                              {kernel1.value_or(SplittingKernel::Pqg), kernel1 ? Born(born) : Born()},
+                              {kernel2.value_or(SplittingKernel::Pqg), kernel2 ? Born(born) : Born()}
+                           }},
+                           sc_precision, sc_verbosity
+                        );
+                        if(enable_sc) chan.s = sc.integrate();
+                     }
+                     auto [f, ds] = mrssm_squark_gluino_hard(mrssm, mrssm_params, hard);
+                     XSection_HnonC hc(
+                        parameters, msq, mgl,
+                        std::bind(f, mrssm, _1, _2),
+                        dS0, dC,
+                        flav,
+                        hard_precision, hard_verbosity,
+                        ds
+                     );
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
+                     print_to_terminal(chan);
+                     allChannels.push_back(std::move(chan));
+                  };
+                  // qg > sq gl (+g)
+                  if (subprocess == "" || subprocess == "qg_sqgl") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        flav.push_back({i, 21, 2*nproc});
+                     }
+                     XSection_Tree tree(parameters, msq, mgl, born, flav, born_precision, born_verbosity);
+                     XSection_Virt virt(
+                        parameters, msq, mgl,
+                        std::bind(&MRSSM::matrixVirt_ug_suLglbar, mrssm, _1, _2, _3, _4, _5, _6, _7),
+                        flav,
+                        virt_precision, virt_verbosity
+                     );
+                     XSection_SC sc(
+                        parameters, msq, mgl,
+                        std::bind(&MRSSM::matrixSoft_ug_suLglbarg_finite, mrssm, _1, _2, _3, _4, _5),
+                        dS, dC,
+                        flav,
+                        {{{SplittingKernel::Pqq, born}, {SplittingKernel::Pgg, born}}},
+                        sc_precision, sc_verbosity
+                     );
+                     XSection_HnonC hc(
+                        parameters, msq, mgl,
+                        std::bind(&MRSSM::matrixHard_ug_suLglbarg, mrssm, _1, _2),
+                        dS, dC,
+                        flav,
+                        hard_precision, hard_verbosity
+                     );
+                     ChannelResult chan;
+                     chan.channel_name = "qg->sqgl(+g)";
+                     if(enable_born) chan.b = tree.integrate();
+                     if(enable_virt) chan.v = virt.integrate();
+                     if(enable_sc) chan.s = sc.integrate();
+                     if(enable_hard) chan.h = hc.integrate();
+                     print_to_terminal(chan);
+                     allChannels.push_back(std::move(chan));
+                  }
+                  // gg > sq gl qbar: either gluon splits into the quark of the Born
+                  if (subprocess == "" || subprocess == "gg_sqglqbar") {
+                     real_channel("gg->sqglqbar", {{21, 21, 5*nproc}}, SplittingKernel::Pqg, SplittingKernel::Pqg,
+                        {&MRSSM::matrixHard_gg_suLglbarubar,
+                         nullptr, &MRSSM::matrixHard_gg_suLglbarubar_DS, &MRSSM::matrixHard_gg_suLglbarubar_DS_res45,
+                         nullptr, &MRSSM::matrixHard_gg_suLglbarubar_DSgl, &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35});
+                  }
+                  // q qbar > sq gl qbar (the squark of the flavour of q): the
+                  // antiquark emits the gluon of the Born
+                  if (subprocess == "" || subprocess == "qqbar_sqglqbar") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        flav.push_back({i, -i, 2*nproc});
+                     }
+                     real_channel("qqbar->sqglqbar", flav, std::nullopt, SplittingKernel::Pgq,
+                        {&MRSSM::matrixHard_uubar_suLglbarubar,
+                         &MRSSM::matrixHard_uubar_suLglbarubar_DR, &MRSSM::matrixHard_uubar_suLglbarubar_DS, &MRSSM::matrixHard_uubar_suLglbarubar_DS_res45,
+                         &MRSSM::matrixHard_uubar_suLglbarubar_DRgl, &MRSSM::matrixHard_uubar_suLglbarubar_DSgl, &MRSSM::matrixHard_uubar_suLglbarubar_DSgl_res35});
+                  }
+                  // q' qbar' > sq gl qbar with a squark of one of the 4 other
+                  // flavours: no collinear singularity
+                  if (subprocess == "" || subprocess == "qpqpbar_sqglqbar") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        flav.push_back({i, -i, 2*4*nproc});
+                     }
+                     real_channel("q'q'bar->sqglqbar", flav, std::nullopt, std::nullopt,
+                        {&MRSSM::matrixHard_ddbar_suLglbarubar,
+                         &MRSSM::matrixHard_ddbar_suLglbarubar_DR, &MRSSM::matrixHard_ddbar_suLglbarubar_DS, &MRSSM::matrixHard_ddbar_suLglbarubar_DS_res45,
+                         &MRSSM::matrixHard_ddbar_suLglbarubar_DRgl, &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl, &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl_res35});
+                  }
+                  // q q > sq gl q: either quark emits the gluon of the Born
+                  if (subprocess == "" || subprocess == "qq_sqglq") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        flav.push_back({i, i, nproc});
+                     }
+                     real_channel("qq->sqglq", flav, SplittingKernel::Pgq, SplittingKernel::Pgq,
+                        {&MRSSM::matrixHard_uu_suLglbaru,
+                         &MRSSM::matrixHard_uu_suLglbaru_DR, &MRSSM::matrixHard_uu_suLglbaru_DS, &MRSSM::matrixHard_uu_suLglbaru_DS_res45});
+                  }
+                  // q q' > sq gl q' and q qbar' > sq gl qbar' (q != q', the
+                  // squark of the flavour of q): q' (qbar') emits the gluon of the Born
+                  if (subprocess == "" || subprocess == "qqp_sqglqp") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        for (int j : {1, 2, 3, 4, 5}) {
+                           if (i != j) {
+                              flav.push_back({i, j, 2*nproc});
+                           }
+                        }
+                     }
+                     real_channel("qq'->sqglq'", flav, std::nullopt, SplittingKernel::Pgq,
+                        {&MRSSM::matrixHard_ud_suLglbard,
+                         &MRSSM::matrixHard_ud_suLglbard_DR, &MRSSM::matrixHard_ud_suLglbard_DS, &MRSSM::matrixHard_ud_suLglbard_DS_res45});
+                  }
+                  if (subprocess == "" || subprocess == "qqpbar_sqglqpbar") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        for (int j : {1, 2, 3, 4, 5}) {
+                           if (i != j) {
+                              flav.push_back({i, -j, 2*nproc});
+                           }
+                        }
+                     }
+                     real_channel("qq'bar->sqglq'bar", flav, std::nullopt, SplittingKernel::Pgq,
+                        {&MRSSM::matrixHard_udbar_suLglbardbar,
+                         &MRSSM::matrixHard_udbar_suLglbardbar_DR, &MRSSM::matrixHard_udbar_suLglbardbar_DS, &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45});
                   }
                   break;
                }
