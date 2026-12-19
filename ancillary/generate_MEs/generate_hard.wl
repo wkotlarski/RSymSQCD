@@ -9,14 +9,17 @@ If[Length[$ScriptCommandLine] =!= 4,
 model = $ScriptCommandLine[[2]];
 processNr = ToExpression[$ScriptCommandLine[[3]]];
 (* NoDR: all diagrams
-   DR:   diagram removal, without the diagrams with an s-channel gluino
-   DS:   diagram subtraction, writes two kinds of functions (see below) *)
+   DR:   diagram removal, without the diagrams with an s-channel resonance (the
+         gluino in squark pair production, the squark otherwise)
+   DS:   diagram subtraction, writes two kinds of functions (see below)
+   DRgl, DSgl: the same with the gluino as the resonance, for squark-gluino
+         production with a gluino heavier than the squarks *)
 scheme = $ScriptCommandLine[[4]];
-If[!MemberQ[{"NoDR", "DR", "DS"}, scheme],
-   Print["The 3rd argument must be NoDR, DR or DS"]; Quit[1]
+If[!MemberQ[{"NoDR", "DR", "DS", "DRgl", "DSgl"}, scheme],
+   Print["The 3rd argument must be NoDR, DR, DS, DRgl or DSgl"]; Quit[1]
 ];
-diagRemoval = scheme === "DR";
-diagSubtraction = scheme === "DS";
+diagRemoval = StringStartsQ[scheme, "DR"];
+diagSubtraction = StringStartsQ[scheme, "DS"];
 
 Switch[model,
    (* exclude W, Z, gamma *)
@@ -85,21 +88,52 @@ Switch[processNr,
    18,
       process = {V[5], -F[3, {1}]} -> {F[15], -F[15], -F[3, {1}]};
       procName = "gubar_glglbarubar";,
+   (* squark + gluino; ug -> suR gl has the same matrix elements *)
+   19,
+      process = {F[3, {1}], V[5]} -> {S[13, {1}], -F[15], V[5]};
+      procName = "ug_suLglbarg";,
+   20,
+      process = {V[5], V[5]} -> {S[13, {1}], -F[15], -F[3, {1}]};
+      procName = "gg_suLglbarubar";,
+   21,
+      process = {F[3, {1}], -F[3, {1}]} -> {S[13, {1}], -F[15], -F[3, {1}]};
+      procName = "uubar_suLglbarubar";,
+   22,
+      process = {F[4, {1}], -F[4, {1}]} -> {S[13, {1}], -F[15], -F[3, {1}]};
+      procName = "ddbar_suLglbarubar";,
+   23,
+      process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], -F[15], F[3, {1}]};
+      procName = "uu_suLglbaru";,
+   24,
+      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], -F[15], F[4, {1}]};
+      procName = "ud_suLglbard";,
+   25,
+      process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -F[15], -F[4, {1}]};
+      procName = "udbar_suLglbardbar";,
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
+gluinoQ[f_] := MatchQ[f, F[15, ___] | -F[15, ___]];
+gluinoPair = gluinoQ[process[[2, 1]]];
+hasGluino = AnyTrue[List @@ process[[2]], gluinoQ];
+squarkGluino = hasGluino && !gluinoPair;
+If[StringEndsQ[scheme, "gl"] && !squarkGluino,
+   Print["The schemes DRgl and DSgl are only for squark-gluino production"]; Quit[1]
+];
 (* the particle whose propagator can go on shell in the real emission (DR and
-   DS): the gluino in squark production, the squarks in gluino production *)
-gluinoPair = MatchQ[process[[2, 1]], F[15, ___]];
+   DS): the gluino in squark production, the squarks in gluino production, and
+   either in squark-gluino production *)
 {resonantField, resMass, resWidth} =
-   If[gluinoPair, {S[13], MassSq, WidthSq}, {F[15], MassGlu, WidthGlu}];
-finalMass = If[gluinoPair, MassGlu, MassSq];
+   If[gluinoPair || (squarkGluino && !StringEndsQ[scheme, "gl"]),
+      {S[13], MassSq, WidthSq}, {F[15], MassGlu, WidthGlu}];
+(* masses of the final-state particles 3 and 4 *)
+{mass3, mass4} = If[gluinoQ[#], MassGlu, MassSq]& /@ (List @@ process[[2]])[[{1, 2}]];
 
 (* For gg->gluino gluino* g, FormCalc's TermCollect (pulling common factors
    out of the sums read back from FORM) cycles in its //. and hits the
    iteration limit, after which the generation doesn't finish in hours.
    TermCollect only rearranges the expression, so switch it off. *)
-If[gluinoPair,
+If[hasGluino,
    Unprotect[TermCollect];
    ClearAll[TermCollect];
    TermCollect[x_, ___] := x
@@ -136,28 +170,27 @@ amp =
    ];
 result = PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]];
 
-If[Count[Flatten[List@@process], V[5]] >= 2,
-   If[processNr == 7 || processNr == 16,
-      f[proc_] := Module[{ins, amp},
-         ins = InsertFields[top, proc];
-         amp = CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->False, Transverse->False];
-         PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]]
-      ];
-
-      With[{X = process[[2, 1]], Y = process[[2, 2]]},
-      ghostProcesses = {
-         { U[5], -U[5]} -> {X, Y,  V[5]},
-         {-U[5],  U[5]} -> {X, Y,  V[5]},
-         { U[5],  V[5]} -> {X, Y,  U[5]},
-         {-U[5],  V[5]} -> {X, Y, -U[5]},
-         { V[5],  U[5]} -> {X, Y,  U[5]},
-         { V[5], -U[5]} -> {X, Y, -U[5]}
-      }];
-      result -= Plus@@(f /@ ghostProcesses)
-      ,
-      Print["Ghost sutraction is only handled for processes 7 and 16"];
-      Quit[1]
-   ]
+(* With the polarization sums -g^{mu nu} (GaugeTerms->Off) the unphysical
+   polarizations of two or more external gluons don't cancel: subtract the
+   processes with each pair of gluons replaced by a ghost and an antighost (the
+   ghost number is conserved: opposite ghosts for two incoming legs, the same
+   ghost for an incoming and an outgoing leg) *)
+If[Count[Flatten[List@@process], V[5]] >= 2 && !diagRemoval,
+   f[proc_] := Module[{ins, amp},
+      ins = InsertFields[top, proc];
+      amp = CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->False, Transverse->False];
+      PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]]
+   ];
+   Module[{legs = Flatten[List @@ process], gluonLegs, withGhosts},
+      gluonLegs = Flatten[Position[legs, V[5]]];
+      withGhosts[{i_, j_}, g_] := Module[{l = legs},
+         l[[i]] = g;
+         l[[j]] = If[(i <= 2) === (j <= 2), -g, g];
+         l[[{1, 2}]] -> l[[{3, 4, 5}]]];
+      ghostProcesses = Flatten[Table[withGhosts[ij, g], {ij, Subsets[gluonLegs, {2}]}, {g, {U[5], -U[5]}}]];
+   ];
+   Print["Ghost processes: ", ghostProcesses];
+   result -= Plus@@(f /@ ghostProcesses)
 ];
 
 momReplaceRules = {
@@ -169,8 +202,10 @@ momReplaceRules = {
    Eps[k[i1_], k[i2_], k[i3_], k[i4_]] /; !OrderedQ[{i1,i2,i3,i4}] || !DuplicateFreeQ[{i1,i2,i3,i4}] :> Signature[{i1, i2, i3, i4}] * Eps@@(k /@ Sort[{i1, i2, i3, i4}]),
    Pair[k[i_Integer], k[i_Integer]] :> mOfLeg[i]^2
 };
+(* the gauge vectors of the physical polarization sums (diagram removal): the
+   momentum of the other incoming parton *)
 If[diagRemoval,
-   result = result /. eta[1] -> k[2]
+   result = result /. eta[1] -> k[2] /. eta[2] -> k[1]
 ];
 result = result //. momReplaceRules;
 
@@ -204,10 +239,14 @@ result = result /. toMandelstam /. MassFu[i_ /; i<3]|MassFd[_] ->0;
    i.e. the coefficient of x_ij^2, at the momenta reshuffled on shell, where
    it is gauge invariant. *)
 If[diagSubtraction,
-   Module[{uRule, sOf, sameQ, dens, vars, coefs, allowed, replacement},
-      If[gluinoPair, result = result /. MassSu[_]|MassSd[_] -> MassSq];
-      uRule = U -> mOfLeg[4]^2 + 2*mOfLeg[3]^2 - S - T - S35 - T15 - T25;
-      sOf[i_, j_] := ((mOfLeg[i]^2 + mOfLeg[j]^2 + 2 Pair[k[i], k[j]] //. momReplaceRules) /. toMandelstam) /. MassFu[n_ /; n<3]|MassFd[_] -> 0;
+   Module[{sqRule, uRule, sOf, sameQ, dens, vars, coefs, allowed, replacement},
+      (* the squark propagators with the common mass MassSq; also in the
+         invariants below, where a final-state squark (leg 3 in squark-gluino
+         production) brings its own mass *)
+      sqRule = If[resMass === MassSq, MassSu[_]|MassSd[_] -> MassSq, {}];
+      result = result /. sqRule;
+      uRule = U -> (mOfLeg[4]^2 + 2*mOfLeg[3]^2 - S - T - S35 - T15 - T25 /. sqRule);
+      sOf[i_, j_] := ((mOfLeg[i]^2 + mOfLeg[j]^2 + 2 Pair[k[i], k[j]] //. momReplaceRules) /. toMandelstam) /. MassFu[n_ /; n<3]|MassFd[_] -> 0 /. sqRule;
       sameQ[a_, ij_] := PossibleZeroQ[Expand[(a - sOf @@ ij) /. uRule]];
       dens = Union[Cases[result, Den[_, resMass^2], Infinity]];
       resonances = Select[{{3, 5}, {4, 5}}, Function[ij, AnyTrue[dens, sameQ[#[[1]], ij]&]]];
@@ -251,6 +290,37 @@ If[diagSubtraction, subtractionTerms = postprocess /@ subtractionTerms];
 
 (* In FormCalc notation Eps represents -I*eps(....) meaning that Eps is complex
    Since squared 2->3 ME is real, terms with a single Eps have to vanish *)
+(* With k[4] eliminated, every Eps is +-Eps[k[1], k[2], k[3], k[5]]: drop the odd
+   part in Eps (exact, as the squared ME is real) after checking numerically that
+   it vanishes. Simplify of the whole expression can take hours (gg -> sq gl qbar
+   with all diagrams). *)
+epsOrdered = Eps[k[1], k[2], k[3], k[5]];
+If[!FreeQ[result, _Eps] &&
+      AllTrue[Union[Cases[result, _Eps, Infinity]], Sort[List @@ #] === List @@ epsOrdered &],
+   Module[{z, r, maxPow, coef, even, odd, point, num, oddN, evenN, gramEntry, gramDet},
+      (* z counts the powers of Eps[k[1], k[2], k[3], k[5]]; Collect expands only
+         the terms with z *)
+      r = Collect[result /. Eps[a__] :> Signature[{a}] z, z];
+      maxPow = Exponent[r, z];
+      coef = Table[Coefficient[r, z, n], {n, 0, maxPow}];
+      (* FormCalc's Eps is -I eps(...), and eps(a, b, c, d)^2 = -det of the Gram
+         matrix of a, b, c, d (metric +---): Eps^2 = det G *)
+      gramEntry[i_, j_] := Pair[k[Min[i, j]], k[Max[i, j]]] //. momReplaceRules /. toMandelstam /.
+         MassFu[n_ /; n<3]|MassFd[_] -> 0;
+      gramDet = Det[Table[gramEntry[i, j], {i, {1, 2, 3, 5}}, {j, {1, 2, 3, 5}}]];
+      even = Sum[coef[[n + 1]] gramDet^(n/2), {n, 0, maxPow, 2}];
+      odd = Sum[coef[[n + 1]], {n, 1, maxPow, 2}];
+      point = {S -> 113/7, T -> -23/11, T15 -> -17/13, T25 -> -29/17, S35 -> 41/19,
+         MassGlu -> 5/3, MassSq -> 7/4, alphas -> 1/9, Dminus4 -> 0};
+      num = N[# /. Den[x_, y_] :> 1/(x - y) /. MassSu[_]|MassSd[_] -> MassSq /. point, 50] &;
+      oddN = num[odd]; evenN = num[even];
+      (* TrueQ: a symbol without a value must fail the check *)
+      If[!TrueQ[Abs[oddN] <= 10^-30 Abs[evenN] && evenN != 0],
+         Print["Error: the odd part in Eps doesn't vanish: ", oddN, " vs ", evenN]; Quit[1]];
+      Print["Eps tensors: odd part (up to power ", maxPow, ") vanishes numerically, dropped"];
+      result = even
+   ]
+];
 If[!FreeQ[result, _Eps],
    Print["Trying to simplify Eps tensors..."];
    result =
@@ -282,9 +352,9 @@ colAverage =
       5, 1/9,
       6, 1/9,
       7, 1/8^2,
-      9|10|11|12|13|14|17|18, 1/8*1/3,
-      15, 1/9,
-      16, 1/8^2,
+      9|10|11|12|13|14|17|18|19, 1/8*1/3,
+      15|21|22|23|24|25, 1/9,
+      16|20, 1/8^2,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -296,9 +366,9 @@ polAverage =
       5, 1,
       6, 1,
       7, 1/2^2,
-      9|10|11|12|13|14|17|18, 1/2,
-      15, 1,
-      16, 1/2^2,
+      9|10|11|12|13|14|17|18|19, 1/2,
+      15|21|22|23|24|25, 1,
+      16|20, 1/2^2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
@@ -308,6 +378,9 @@ helSum =
       (* outgoing gluinos (and quark) *)
       15|16, 4,
       17|18, 8,
+      (* outgoing gluino (and quark) *)
+      19, 2,
+      20|21|22|23|24|25, 4,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
@@ -331,7 +404,7 @@ termwiseApart[expr_] := Module[{terms, res},
       res
    ]
 ];
-result = If[gluinoPair, termwiseApart[result], MultivariateApart[result]];
+result = If[hasGluino, termwiseApart[result], MultivariateApart[result]];
 If[diagSubtraction,
    subtractionTerms = MultivariateApart[#*colAverage*helSum*polAverage /. MassSu[_]|MassSd[_]->MassSq]& /@ subtractionTerms
 ];
@@ -344,7 +417,7 @@ squareAbbreviation = {MassGlu, MassSq, MassTop, MasssigmaO, MassphiO, mu};
 Format[Power[x_ /; MemberQ[squareAbbreviation, x], i_Integer /; EvenQ[i]], CForm] := Format["pow<" <> ToString[i/2] <> ">(" <> ToString@CForm[x^2] <> ")", OutputForm];
 Protect[Power];
 
-suffix = Switch[scheme, "DR", "-DR", "DS", "-DS", _, ""];
+suffix = If[scheme === "NoDR", "", "-" <> scheme];
 filePath = FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> procName <> "_hard" <> suffix <> ".cpp"}];
 Print["Writing to " <> filePath];
 
@@ -357,16 +430,16 @@ preamble[expr_] :=
    const double T15 = -2*(p[0][0]*p[4][0]-p[0][3]*p[4][3]);
    const double T25 = -2*(p[1][0]*p[4][0]-p[1][3]*p[4][3]);
    const double S   = 2*k12;
-   const double T   = pow<2>(" <> ToString[finalMass] <> ") - 2*k13;
-   const double S35 = pow<2>(" <> ToString[finalMass] <> ") + 2*k35;\n" <>
-   If[!FreeQ[expr, MassGlu^2], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
-   If[!FreeQ[expr, MassSq^2],  "   const double MassSq2 = pow<2>(MassSq);\n", ""];
+   const double T   = pow<2>(" <> ToString[mass3] <> ") - 2*k13;
+   const double S35 = pow<2>(" <> ToString[mass3] <> ") + 2*k35;\n" <>
+   If[!FreeQ[expr, MassGlu^n_ /; EvenQ[n]], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
+   If[!FreeQ[expr, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""];
 
 (* Breit-Wigner factors of the DS functions, see above *)
 widthPreamble[expr_] := StringJoin[
    If[!FreeQ[expr, BW45 | ReP45 | X3545],
 "   const double k45 = p[3][0]*p[4][0]-p[3][1]*p[4][1]-p[3][2]*p[4][2]-p[3][3]*p[4][3];
-   const double D45 = pow<2>(" <> ToString[finalMass] <> ") + 2*k45 - pow<2>(" <> ToString[resMass] <> ");\n", ""],
+   const double D45 = pow<2>(" <> ToString[mass4] <> ") + 2*k45 - pow<2>(" <> ToString[resMass] <> ");\n", ""],
    If[!FreeQ[expr, BW35 | ReP35 | X3545],
 "   const double D35 = S35 - pow<2>(" <> ToString[resMass] <> ");\n", ""],
 "   const double MG2 = pow<2>(" <> ToString[resMass] <> "*" <> ToString[resWidth] <> ");\n",
@@ -388,7 +461,7 @@ writeFunction[name_String, expr_, comment_String] :=
       ToString@CForm[expr /. Pi -> pi] <> ";\n" <>
 "   return pow<3>(alphas*pi)*res;\n}\n";
 
-baseName = "matrixHard_" <> procName <> Switch[scheme, "DR", "_DR", "DS", "_DS", _, ""];
+baseName = "matrixHard_" <> procName <> If[scheme === "NoDR", "", "_" <> scheme];
 
 (* write final expression to a file *)
 WriteString[

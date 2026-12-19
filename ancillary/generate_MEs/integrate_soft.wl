@@ -1,6 +1,20 @@
 expr = Get[$ScriptCommandLine[[2]]];
-(* mass of the final-state particles: gluinos or squarks *)
-finalMass = If[StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu, MassSq];
+(* masses of the final-state particles 3 and 4, from the file name: gluino
+   pairs (glglbar), squark + gluino (gl), squark pairs *)
+{mass3, mass4} = Which[
+   StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], {MassGlu, MassGlu},
+   StringContainsQ[Last@StringSplit[$ScriptCommandLine[[2]], "/"], "gl"], {MassSq, MassGlu},
+   True, {MassSq, MassSq}];
+equalMasses = mass3 === mass4;
+
+(* energies and velocities of particles 3 and 4 in the partonic CMS, with beta =
+   lambda^(1/2)(S, mass3^2, mass4^2)/S; for equal masses E3 = E4 = Sqrt[S]/2 and
+   beta3 = beta4 = beta *)
+E3 = (S + mass3^2 - mass4^2)/(2 Sqrt[S]);
+E4 = (S + mass4^2 - mass3^2)/(2 Sqrt[S]);
+beta3 = beta S/(S + mass3^2 - mass4^2);
+beta4 = beta S/(S + mass4^2 - mass3^2);
+logBeta[b_] := Log[(1 + b)/(1 - b)];
 
 findPower[expr_]:=Module[{nom, denom, x},
    {nom, denom} = NumeratorDenominator[expr] /. -S35p - T15 - T25 -> -x /. S35p + T15 + T25 -> x /. S35p -> x /. T15 -> x /. T25 ->x;
@@ -41,38 +55,44 @@ prefactor = (
         Switch[processNr, 1, 1/2, 2, 1/2, 3, 1, 4, 1, 5, 1, 6, 1, 7, 1]
 )
 
-(* angular integrals *)
+(* angular integrals. Each depends on the energies and velocities of the massive
+   particles it contains only; the equal-mass expressions (the references below)
+   are generalised accordingly. The O(eps) angular integrals all come with the
+   same normalisation, (1/2) Int log(1 - c^2) f(c) dc - log(2) Int f(c) dc
+   (checked numerically for the entries of Eqs. 3.14 and 3.15), which gives the
+   massive-massive integral for different velocities. *)
+softMassive[m_, b_] := 1/(2*m^2) (-1/(2*eps) + Log[dS] - 1/(2*b)*logBeta[b]);
+softG[b_] := -PolyLog[2, (2*b)/(1+b)] - 1/4*logBeta[b]^2;
+(* 1/((p3.p5)(p4.p5)) *)
+softMassiveMassive = 1/(4*E3*E4*(beta3 + beta4))*(
+   (-1/(2 eps) + Log[dS])*(logBeta[beta3] + logBeta[beta4]) + softG[beta3] + softG[beta4]);
 replaceAngularIntegrals = {
    (* this substitutions don't have in general beta->1 limit *)
    (* Eq. 3.14 *)
-   (* Eq. 3.14 *)
-   (-S35p - T15 - T25)^-2|(S35p + T15 + T25)^-2 ->
-      1/(2*finalMass^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
-   S35p^-2 ->
-      1/(2*finalMass^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
+   (-S35p - T15 - T25)^-2|(S35p + T15 + T25)^-2 -> softMassive[mass4, beta4],
+   S35p^-2 -> softMassive[mass3, beta3],
    (* Eq. 3.15 *)
-   (-S35p - T15 - T25)^-1 S35p^-1 ->
-      1/(S*beta)*(-1/(2 eps)*Log[(1+beta)/(1-beta)] - PolyLog[2, (2*beta)/(1+beta)] - 1/4*Log[(1+beta)/(1-beta)]^2 + Log[dS]*Log[(1+beta)/(1-beta)]),
-   (S35p + T15 + T25)^-1 S35p^-1 ->
-      -1/(S*beta)*(-1/(2 eps)*Log[(1+beta)/(1-beta)] - PolyLog[2, (2*beta)/(1+beta)] - 1/4*Log[(1+beta)/(1-beta)]^2 + Log[dS]*Log[(1+beta)/(1-beta)]),
+   (-S35p - T15 - T25)^-1 S35p^-1 -> softMassiveMassive,
+   (S35p + T15 + T25)^-1 S35p^-1 -> -softMassiveMassive,
    (* Eq. 3.76 *)
    T15^-1 T25^-1 ->
       1/(2*S)*(1/eps^2 - 2/eps*Log[dS] + 2*Log[dS]^2),
 
    (* my own derivations *)
+   (* massless-massive: 2 p_i.p5 = 2 E5 E_i (1 - beta_i cos), so 1/S -> 1/(2 Sqrt[S] E_i) *)
    S35p^-1 T15^-1 ->
-      DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta /. CCC -> -Sin[th] beta,
-   (-S35p - T15 - T25)^-1 T15^-1 -> DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B -> Cos[th] beta /. CCC -> Sin[th] beta,
-   (S35p + T15 + T25)^-1 T15^-1 -> -DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B -> Cos[th] beta /. CCC -> Sin[th] beta,
+      DoubleEnergyIntegral/(-2 Sqrt[S] E3)*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta3 /. CCC -> -Sin[th] beta3,
+   (-S35p - T15 - T25)^-1 T15^-1 -> DoubleEnergyIntegral/(-2 Sqrt[S] E4)*I11n /. a -> 1 /. A -> 1 /. B -> Cos[th] beta4 /. CCC -> Sin[th] beta4,
+   (S35p + T15 + T25)^-1 T15^-1 -> -DoubleEnergyIntegral/(-2 Sqrt[S] E4)*I11n /. a -> 1 /. A -> 1 /. B -> Cos[th] beta4 /. CCC -> Sin[th] beta4,
    (* is there really a t/
       u symmetry and does it work like I do it below? *)
 
    S35p^-1 T25^-1 ->
-      DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B ->  Cos[th] beta /. CCC ->  Sin[th] beta,
+      DoubleEnergyIntegral/(-2 Sqrt[S] E3)*I11n /. a -> 1 /. A -> 1 /. B ->  Cos[th] beta3 /. CCC ->  Sin[th] beta3,
    (-S35p - T15 - T25)^-1 T25^-1 ->
-      DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta /. CCC -> -Sin[th] beta,
+      DoubleEnergyIntegral/(-2 Sqrt[S] E4)*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta4 /. CCC -> -Sin[th] beta4,
    T25^-1 * (S35p + T15 + T25)^-1  ->
-      -DoubleEnergyIntegral/-S*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta /. CCC -> -Sin[th] beta,
+      -DoubleEnergyIntegral/(-2 Sqrt[S] E4)*I11n /. a -> 1 /. A -> 1 /. B -> -Cos[th] beta4 /. CCC -> -Sin[th] beta4,
 
    (* this integrals are only needed for gg initial state *)
    T15^-2 ->
@@ -91,9 +111,10 @@ If[!FreeQ[Denominator /@ If[Head[expr] === Plus, List @@ expr, {expr}], T15|T25|
 expr = expr /. T15|T25|S35p->0;
 
 expr = expr /.
-   U->2*finalMass^2-S-T /.
-   T -> -(S/2) (1 + finalMass^2/S - finalMass^2/S - beta*Cos[th]) + finalMass^2 /.
-   finalMass->Sqrt[S - b^2*S]/2;
+   U -> mass3^2 + mass4^2 - S - T /.
+   T -> -(S/2) (1 + mass3^2/S - mass4^2/S - beta*Cos[th]) + mass3^2;
+(* for equal masses beta = Sqrt[1 - 4 m^2/S]: eliminate the mass *)
+If[equalMasses, expr = expr /. mass3 -> Sqrt[S - b^2*S]/2];
 
 (* O(eps^0) term *)
 resAllOrd = Series[prefactor*expr /. Dminus4 -> -2*eps, {eps, 0, 0}];
@@ -132,16 +153,20 @@ For[i=-2, i<=0, i++,
 WriteString[
    FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> fileName <> "_soft_" <> suffix <> ".cpp"}],
 "double " <> model <> "::matrixSoft_" <> fileName <> "_" <> suffix <> "(const double alphas, const double S, const double th" <> If[i==-2, "", ", const double dS, const double mu"] <> ") const {\n" <>
-   If[!FreeQ[resOrd, beta], "   const double b = std::sqrt(1. - 4.*pow<2>(" <> ToString[finalMass] <> ")/S);\n", ""] <>
+   If[!FreeQ[resOrd, beta],
+      If[equalMasses,
+         "   const double b = std::sqrt(1. - 4.*pow<2>(" <> ToString[mass3] <> ")/S);\n",
+         "   const double b = std::sqrt(pow<2>(S - pow<2>(" <> ToString[mass3] <> ") - pow<2>(" <> ToString[mass4] <> ")) - 4.*pow<2>(" <> ToString[mass3] <> "*" <> ToString[mass4] <> "))/S;\n"],
+      ""] <>
    If[!FreeQ[resOrd, Log[dS]], "   const double lndS = std::log(dS);\n", ""] <>
    If[!FreeQ[resOrd, Cos[th]], "   const double cth = std::cos(th);\n" , ""] <>
    If[!FreeQ[resOrd, Sin[th]], "   const double sth = std::sin(th);\n" , ""] <>
-   If[!FreeQ[resOrd, MassGlu^2], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
+   If[!FreeQ[resOrd, MassGlu^n_ /; EvenQ[n]], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[resOrd, MassTop^2],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
    If[!FreeQ[resOrd, MasssigmaO^2],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[resOrd, mu2],  "   const double mu2 = pow<2>(mu);\n", ""] <>
    If[!FreeQ[resOrd, alphas3],  "   const double alphas3 = pow<3>(alphas);\n", ""] <>
-   If[!FreeQ[resOrd, MassSq^2],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[resOrd, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
 "   const double res = " <>
    StringReplace[
       ToString@CForm[

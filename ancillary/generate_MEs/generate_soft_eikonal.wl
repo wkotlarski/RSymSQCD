@@ -10,7 +10,8 @@
    dimensions need more than 20 GB.
 
    Usage: wolframscript -file generate_soft_eikonal.wl MRSSM <processNr>
-   with the process numbers of generate_soft2.wl (15 uubar_glglbarg, 16 gg_glglbarg; 5 and 7 for squarks).
+   with the process numbers of generate_hard.wl (15 uubar_glglbarg, 16 gg_glglbarg, 19 ug_suLglbarg;
+   5 and 7 for squarks).
    Writes soft_mes/<model>/<procName>_eik_for_soft.m.
 
    The Born is computed as in generate_virt.wl (D-dimensional fermion traces,
@@ -45,15 +46,18 @@ Switch[processNr,
    16,
       process = {V[5], V[5]} -> {F[15], -F[15]};
       procName = "gg_glglbarg",
+   19,
+      process = {F[3, {1}], V[5]} -> {S[13, {1}], -F[15]};
+      procName = "ug_suLglbarg",
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
 (* averaging factors as in generate_soft2.wl *)
-colAverage = Switch[processNr, 5|15, 1/9, 7|16, 1/8^2];
-polAverage = Switch[processNr, 5|15, 1, 7|16, 1/2^2];
+colAverage = Switch[processNr, 5|15, 1/9, 7|16, 1/8^2, 19, 1/(3*8)];
+polAverage = Switch[processNr, 5|15, 1, 7|16, 1/2^2, 19, 1/2];
 (* FormCalc averages over the helicities of all external fermions: sum over
    those of the outgoing gluinos *)
-helSum = If[processNr == 15 || processNr == 16, 4, 1];
+helSum = 2^Count[List @@ process[[2]], F[15] | -F[15]];
 
 Neglect[MassFu[1]] = 0;
 Neglect[MassFu[2]] = 0;
@@ -147,6 +151,8 @@ toBornInvariants[e_] := e /. eta[1] -> k[2] /. eta[2] -> k[1] /.
    (* four momenta of a 2->2 process are linearly dependent *)
    Eps[k[_], k[_], k[_], k[_]] -> 0 /.
    Den[x_, y_] :> 1/(x - y) /. MassSu[_]|MassSd[_] -> MassSq /.
+   (* Neglect doesn't remove the quark masses from the amplitude *)
+   MassFu[_]|MassFd[_] -> 0 /.
    U -> m3^2 + m4^2 - S - T;
 
 (* p_k.p5 in the variables of generate_soft2.wl *)
@@ -156,7 +162,7 @@ dotSoft = {-T15/2, -T25/2, (S35 - m3^2)/2, -(T15 + T25 + S35 - m3^2)/2};
 dotBorn[i_, j_] := toBornInvariants[Pair[k[Min[i, j]], k[Max[i, j]]]];
 
 bornIdentity = toBornInvariants[ExpandSums[born2 /. ColourME[born] //. Dispatch[SubExpr[]] //. Dispatch[Abbr[]]]];
-If[!FreeQ[bornIdentity, eta | Pair | Eps], Print["Error: Born not reduced to invariants"]; Quit[1]];
+If[!FreeQ[bornIdentity, eta | Pair | Eps | MassFu | MassFd], Print["Error: Born not reduced to invariants"]; Quit[1]];
 
 bornCorr[i_, j_] := bornCorr[i, j] =
    toBornInvariants[ExpandSums[born2 /. corrRules[i, j] /. ColourME[born] //. Dispatch[SubExpr[]] //. Dispatch[Abbr[]]]];
@@ -165,9 +171,10 @@ bornCorr[i_, j_] := bornCorr[i, j] =
 casimir[i_] := If[colDim[i] == 8, 3, 4/3];
 numPoint = {S -> 7^2, T -> -11, MassGlu -> 3, MassSq -> 4, Dminus4 -> 1/7};
 Do[
-   If[Chop[N[(bornCorr[i, i] - casimir[i] bornIdentity) /. numPoint, 30]] != 0,
+   (* TrueQ: a symbol left in the expression must fail the check *)
+   If[!TrueQ[Chop[N[(bornCorr[i, i] - casimir[i] bornIdentity) /. numPoint, 30]] == 0],
       Print["Error: T_", i, "^2 != C_", i]; Quit[1]];
-   If[Chop[N[Sum[bornCorr[i, j], {j, 4}] /. numPoint, 30]] != 0,
+   If[!TrueQ[Chop[N[Sum[bornCorr[i, j], {j, 4}] /. numPoint, 30]] == 0],
       Print["Error: colour not conserved for leg ", i]; Quit[1]],
    {i, 4}];
 Print["Colour-correlated Borns: Casimirs and colour conservation OK"];
