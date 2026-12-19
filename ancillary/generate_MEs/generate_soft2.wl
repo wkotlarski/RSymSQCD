@@ -5,8 +5,14 @@
 ones *)
 $Dminus4MaxPower = 2;
 
-If[Length[$ScriptCommandLine] =!= 4,
-   Print["Need exactly 3 arguments. Got ", $ScriptCommandLine];
+(* optional 4th argument SoftLimit: keep only the leading term in the soft
+   limit (the only one integrate_soft.wl uses) before the partial fractions;
+   the default for the gluino pair, whose full expression is very large.
+   For gg -> glglbar g (16) the D-dimensional helicity matrix elements need more
+   than 20 GB: use generate_soft_eikonal.wl, which gives the same leading term
+   from colour-correlated 2->2 Born matrix elements in about a minute *)
+If[Length[$ScriptCommandLine] < 4 || Length[$ScriptCommandLine] > 5,
+   Print["Need 3 or 4 arguments. Got ", $ScriptCommandLine];
    Quit[1]
 ];
 
@@ -73,8 +79,17 @@ Switch[processNr,
    14,
       process = {V[5], F[4, {1}]} -> {S[13, {1}], -S[13, {1}], F[4, {1}]};
       procName = "gd_suLsuLdaggerd";,
+   (* Dirac gluino pair *)
+   15,
+      process = {F[3, {1}], -F[3, {1}]} -> {F[15], -F[15], V[5]};
+      procName = "uubar_glglbarg";,
+   16,
+      process = {V[5], V[5]} -> {F[15], -F[15], V[5]};
+      procName = "gg_glglbarg";,
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
+gluinoPair = MatchQ[process[[2, 1]], F[15, ___]];
+finalMass = If[gluinoPair, MassGlu, MassSq];
 
 top = CreateTopologies[0, 2 -> 3];
 ins = InsertFields[top, process];
@@ -103,33 +118,34 @@ amp2 = SquaredME[amp];
 _Hel = 0;
 result = amp2[[1]] /. amp2[[2]] /. HelicityME[amp];
 (* incoming gluons (if present) should be 4-dimensional *)
-If[processNr == 7,
+If[processNr == 7 || processNr == 16,
    result = PolarizationSum[result, Dimension->4, SumLegs->{1,2}]
 ];
 (* real emission gluons should be D-dimensional because they correspond to
    gluons in loops in virtual matrix elements *)
 result = PolarizationSum[result, Dimension->0];
-result = result /. ColourME[amp] //. SubExpr[] //. Abbr[];
+result = result /. ColourME[amp] //. Dispatch[SubExpr[]] //. Dispatch[Abbr[]];
 
 If[Count[Flatten[List@@process], V[5]] >= 2,
-   If[processNr == 7,
+   If[processNr == 7 || processNr == 16,
       f[proc_] := Module[{ins, amp},
          ins = InsertFields[top, proc];
          amp = CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->False, Transverse->False];
-         PolarizationSum[amp] //. Abbr[] //. Subexpr[]
+         PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]]
       ];
 
+      With[{X = process[[2, 1]], Y = process[[2, 2]]},
       ghostProcesses = {
-         { U[5], -U[5]} -> {S[13, {1}], -S[13, {1}],  V[5]},
-         {-U[5],  U[5]} -> {S[13, {1}], -S[13, {1}],  V[5]},
-         { U[5],  V[5]} -> {S[13, {1}], -S[13, {1}],  U[5]},
-         {-U[5],  V[5]} -> {S[13, {1}], -S[13, {1}], -U[5]},
-         { V[5],  U[5]} -> {S[13, {1}], -S[13, {1}],  U[5]},
-         { V[5], -U[5]} -> {S[13, {1}], -S[13, {1}], -U[5]}
-      };
+         { U[5], -U[5]} -> {X, Y,  V[5]},
+         {-U[5],  U[5]} -> {X, Y,  V[5]},
+         { U[5],  V[5]} -> {X, Y,  U[5]},
+         {-U[5],  V[5]} -> {X, Y, -U[5]},
+         { V[5],  U[5]} -> {X, Y,  U[5]},
+         { V[5], -U[5]} -> {X, Y, -U[5]}
+      }];
       result -= Plus@@(f /@ ghostProcesses)
       ,
-      Print["Ghost sutraction is only handled for process 7"];
+      Print["Ghost sutraction is only handled for processes 7 and 16"];
       Quit[1]
    ]
 ];
@@ -172,23 +188,18 @@ Conjugate[alphas] ^= alphas;
 result = result /. U -> mOfLeg[4]^2 + 2*mOfLeg[3]^2 - S - T - S35 - T15 - T25;
 result = result/(alphas*Pi)^3;
 
-(* In FormCalc notation Eps represents -I*eps(....) meaning that Eps is complex
-   Since squared 2->3 ME is real, terms with a single Eps have to vanish *)
+(* In FormCalc notation Eps represents -I*eps(....). With chiral couplings and
+   D-dimensional traces (e.g. the gluino pair) Eps[k[1], k[2], k[3], k[5]]
+   terms don't cancel here. They don't contribute to the soft limit, though:
+   the Eps is linear in the soft momentum k[5], so these terms are suppressed
+   by at least one power of E5 against the eikonal 1/E5^2 and vanish for
+   dS -> 0. Drop them. *)
 If[!FreeQ[result, _Eps],
-   Print["Trying to simplify Eps tensors..."];
-   result =
-      FullSimplify[
-         result,
-         ComplexityFunction -> (100*Count[#, _Eps, {0, Infinity}] + LeafCount[#])&,
-         TimeConstraint->Infinity
+   If[!FreeQ[Cases[result, _Eps, Infinity], k[i_ /; i != 1 && i != 2 && i != 3 && i != 5]],
+      Print["Error: Eps tensors with unexpected momenta"]; Quit[1]
    ];
-   If[!FreeQ[result, _Eps],
-      Print[result];
-      If[FreeQ[result, _Complex], Print["The amplitude is strictly real"]];
-      Print["Error: Eps tensor doesn't vanish!"];
-      Quit[1],
-      Print["Eps tensors vanished"]
-   ];
+   Print["Dropping Eps tensors (no contribution in the soft limit)"];
+   result = result /. _Eps -> 0
 ];
 
 (* Apparently helicity is averaged, colour and polarization is summed.
@@ -206,6 +217,8 @@ colAverage =
       6, 1/9,
       7, 1/8^2,
       9|10|11|12|13|14, 1/8*1/3,
+      15, 1/9,
+      16, 1/8^2,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -218,17 +231,34 @@ polAverage =
       6, 1,
       7, 1/2^2,
       9|10|11|12|13|14, 1/2,
+      15, 1,
+      16, 1/2^2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
    Switch[processNr,
       1|2|3|4|5|6|7, 1,
       9|10|11|12|13|14, 2,
+      (* FormCalc averages over the helicities of all external fermions:
+         sum over those of the outgoing gluinos *)
+      15|16, 4,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
 result = result*colAverage*helSum*polAverage;
 
 Needs["MultivariateApart`", FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "MultivariateApart.wl"}]];
+softLimit = processNr == 15 || processNr == 16 ||
+   (Length[$ScriptCommandLine] == 5 && $ScriptCommandLine[[5]] == "SoftLimit");
+If[softLimit,
+   (* the eikonal part: the coefficient of lam^-2 for k[5] -> lam*k[5], i.e.
+      S35 - m3^2, T15 and T25 -> lam*(...) *)
+   Print["Keeping the leading term in the soft limit"];
+   With[{m3 = mOfLeg[3]},
+      result = (SeriesCoefficient[# /. {S35 -> lam*S35p + m3^2, T15 -> lam*T15, T25 -> lam*T25}, {lam, 0, -2}]&) /@
+         If[Head[result] === Plus, result, {result}];
+      result = Plus @@ Flatten[{result}] /. S35p -> S35 - m3^2
+   ]
+];
 result = MultivariateApart[result /. MassSu[_]|MassSd[_]->MassSq];
-Put[result, FileNameJoin[{DirectoryName @ $InputFileName, "soft_mes", ToLowerCase[model], procName <> "_for_soft.m"}]];
+Put[result, FileNameJoin[{DirectoryName @ $InputFileName, "soft_mes", ToLowerCase[model], procName <> If[softLimit, "_lead", ""] <> "_for_soft.m"}]];

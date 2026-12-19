@@ -72,14 +72,44 @@ Switch[processNr,
    14,
       process = {V[5], F[4, {1}]} -> {S[13, {1}], -S[13, {1}], F[4, {1}]};
       procName = "gd_suLsuLdaggerd";,
+   (* Dirac gluino pair *)
+   15,
+      process = {F[3, {1}], -F[3, {1}]} -> {F[15], -F[15], V[5]};
+      procName = "uubar_glglbarg";,
+   16,
+      process = {V[5], V[5]} -> {F[15], -F[15], V[5]};
+      procName = "gg_glglbarg";,
+   17,
+      process = {V[5], F[3, {1}]} -> {F[15], -F[15], F[3, {1}]};
+      procName = "gu_glglbaru";,
+   18,
+      process = {V[5], -F[3, {1}]} -> {F[15], -F[15], -F[3, {1}]};
+      procName = "gubar_glglbarubar";,
    _, Print["Unknown process ", processNr]; Quit[1]
+];
+
+(* the particle whose propagator can go on shell in the real emission (DR and
+   DS): the gluino in squark production, the squarks in gluino production *)
+gluinoPair = MatchQ[process[[2, 1]], F[15, ___]];
+{resonantField, resMass, resWidth} =
+   If[gluinoPair, {S[13], MassSq, WidthSq}, {F[15], MassGlu, WidthGlu}];
+finalMass = If[gluinoPair, MassGlu, MassSq];
+
+(* For gg->gluino gluino* g, FormCalc's TermCollect (pulling common factors
+   out of the sums read back from FORM) cycles in its //. and hits the
+   iteration limit, after which the generation doesn't finish in hours.
+   TermCollect only rearranges the expression, so switch it off. *)
+If[gluinoPair,
+   Unprotect[TermCollect];
+   ClearAll[TermCollect];
+   TermCollect[x_, ___] := x
 ];
 
 top = CreateTopologies[0, 2 -> 3];
 ins = InsertFields[top, process];
 (* diagram removal *)
 If[diagRemoval,
-   ins = DiagramSelect[ins, (Not[SChannelQ[F[15]][##]] && Not[SChannelQ[-F[15]][##]])&];
+   ins = DiagramSelect[ins, (Not[SChannelQ[resonantField][##]] && Not[SChannelQ[-resonantField][##]])&];
 ];
 
 Neglect[MassFu[1]]=0;
@@ -104,27 +134,28 @@ amp =
       CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->True, Transverse->True],
       CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->False, Transverse->False]
    ];
-result = PolarizationSum[amp] //. Abbr[] //. Subexpr[];
+result = PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]];
 
 If[Count[Flatten[List@@process], V[5]] >= 2,
-   If[processNr == 7,
+   If[processNr == 7 || processNr == 16,
       f[proc_] := Module[{ins, amp},
          ins = InsertFields[top, proc];
          amp = CalcFeynAmp[CreateFeynAmp[ins], Invariants->False, Normalized->False, Transverse->False];
-         PolarizationSum[amp] //. Abbr[] //. Subexpr[]
+         PolarizationSum[amp] //. Dispatch[Abbr[]] //. Dispatch[Subexpr[]]
       ];
 
+      With[{X = process[[2, 1]], Y = process[[2, 2]]},
       ghostProcesses = {
-         { U[5], -U[5]} -> {S[13, {1}], -S[13, {1}],  V[5]},
-         {-U[5],  U[5]} -> {S[13, {1}], -S[13, {1}],  V[5]},
-         { U[5],  V[5]} -> {S[13, {1}], -S[13, {1}],  U[5]},
-         {-U[5],  V[5]} -> {S[13, {1}], -S[13, {1}], -U[5]},
-         { V[5],  U[5]} -> {S[13, {1}], -S[13, {1}],  U[5]},
-         { V[5], -U[5]} -> {S[13, {1}], -S[13, {1}], -U[5]}
-      };
+         { U[5], -U[5]} -> {X, Y,  V[5]},
+         {-U[5],  U[5]} -> {X, Y,  V[5]},
+         { U[5],  V[5]} -> {X, Y,  U[5]},
+         {-U[5],  V[5]} -> {X, Y, -U[5]},
+         { V[5],  U[5]} -> {X, Y,  U[5]},
+         { V[5], -U[5]} -> {X, Y, -U[5]}
+      }];
       result -= Plus@@(f /@ ghostProcesses)
       ,
-      Print["Ghost sutraction is only handled for process 7"];
+      Print["Ghost sutraction is only handled for processes 7 and 16"];
       Quit[1]
    ]
 ];
@@ -174,15 +205,16 @@ result = result /. toMandelstam /. MassFu[i_ /; i<3]|MassFd[_] ->0;
    it is gauge invariant. *)
 If[diagSubtraction,
    Module[{uRule, sOf, sameQ, dens, vars, coefs, allowed, replacement},
+      If[gluinoPair, result = result /. MassSu[_]|MassSd[_] -> MassSq];
       uRule = U -> mOfLeg[4]^2 + 2*mOfLeg[3]^2 - S - T - S35 - T15 - T25;
       sOf[i_, j_] := ((mOfLeg[i]^2 + mOfLeg[j]^2 + 2 Pair[k[i], k[j]] //. momReplaceRules) /. toMandelstam) /. MassFu[n_ /; n<3]|MassFd[_] -> 0;
       sameQ[a_, ij_] := PossibleZeroQ[Expand[(a - sOf @@ ij) /. uRule]];
-      dens = Union[Cases[result, Den[_, MassGlu^2], Infinity]];
+      dens = Union[Cases[result, Den[_, resMass^2], Infinity]];
       resonances = Select[{{3, 5}, {4, 5}}, Function[ij, AnyTrue[dens, sameQ[#[[1]], ij]&]]];
-      Print["Resonant gluino propagators in s_ij for ij = ", resonances];
-      If[resonances === {}, Print["Error: no resonant gluino propagator"]; Quit[1]];
-      result = result /. Den[a_, MassGlu^2] :> Module[{ij = Select[resonances, sameQ[a, #]&]},
-         If[ij === {}, Den[a, MassGlu^2], xRes @@ First[ij]]];
+      Print["Resonant ", resMass, " propagators in s_ij for ij = ", resonances];
+      If[resonances === {}, Print["Error: no resonant propagator"]; Quit[1]];
+      result = result /. Den[a_, resMass^2] :> Module[{ij = Select[resonances, sameQ[a, #]&]},
+         If[ij === {}, Den[a, resMass^2], xRes @@ First[ij]]];
       result = result /. Eps[__] -> 0;
       vars = xRes @@@ resonances;
       coefs = CoefficientRules[result, vars];
@@ -250,7 +282,9 @@ colAverage =
       5, 1/9,
       6, 1/9,
       7, 1/8^2,
-      9|10|11|12|13|14, 1/8*1/3,
+      9|10|11|12|13|14|17|18, 1/8*1/3,
+      15, 1/9,
+      16, 1/8^2,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -262,20 +296,42 @@ polAverage =
       5, 1,
       6, 1,
       7, 1/2^2,
-      9|10|11|12|13|14, 1/2,
+      9|10|11|12|13|14|17|18, 1/2,
+      15, 1,
+      16, 1/2^2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
    Switch[processNr,
       1|2|3|4|5|6|7, 1,
       9|10|11|12|13|14, 2,
+      (* outgoing gluinos (and quark) *)
+      15|16, 4,
+      17|18, 8,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
 result = result*colAverage*helSum*polAverage;
 
 Needs["MultivariateApart`", FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "MultivariateApart.wl"}]];
-result = MultivariateApart[result /. MassSu[_]|MassSd[_]->MassSq];
+result = result /. MassSu[_]|MassSd[_]->MassSq;
+(* MultivariateApart first applies Together to the whole expression. For the
+   gluino pair (gg -> gluino gluino* g: 84100 terms, LeafCount 3*10^7) that
+   doesn't finish in hours, so expand the sums without denominators, take
+   Together term by term and skip that step: the same partial fractions in about
+   2 minutes. The terms must be simple rational functions, so if this fails, fall back to
+   the default. *)
+termwiseApart[expr_] := Module[{terms, res},
+   terms = Expand[expr, x_ /; !FreeQ[x, Plus] && FreeQ[x, Power[_, _?Negative]]];
+   terms = If[Head[terms] === Plus, Plus @@ (Together /@ List @@ terms), Together[terms]];
+   res = Quiet[Check[MultivariateApart[terms, PreTransformation -> Identity, PartitionSize -> 1000], $Failed]];
+   If[res === $Failed,
+      Print["MultivariateApart term by term failed, using the default"];
+      MultivariateApart[expr],
+      res
+   ]
+];
+result = If[gluinoPair, termwiseApart[result], MultivariateApart[result]];
 If[diagSubtraction,
    subtractionTerms = MultivariateApart[#*colAverage*helSum*polAverage /. MassSu[_]|MassSd[_]->MassSq]& /@ subtractionTerms
 ];
@@ -301,8 +357,8 @@ preamble[expr_] :=
    const double T15 = -2*(p[0][0]*p[4][0]-p[0][3]*p[4][3]);
    const double T25 = -2*(p[1][0]*p[4][0]-p[1][3]*p[4][3]);
    const double S   = 2*k12;
-   const double T   = pow<2>(MassSq) - 2*k13;
-   const double S35 = pow<2>(MassSq) + 2*k35;\n" <>
+   const double T   = pow<2>(" <> ToString[finalMass] <> ") - 2*k13;
+   const double S35 = pow<2>(" <> ToString[finalMass] <> ") + 2*k35;\n" <>
    If[!FreeQ[expr, MassGlu^2], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[expr, MassSq^2],  "   const double MassSq2 = pow<2>(MassSq);\n", ""];
 
@@ -310,10 +366,10 @@ preamble[expr_] :=
 widthPreamble[expr_] := StringJoin[
    If[!FreeQ[expr, BW45 | ReP45 | X3545],
 "   const double k45 = p[3][0]*p[4][0]-p[3][1]*p[4][1]-p[3][2]*p[4][2]-p[3][3]*p[4][3];
-   const double D45 = pow<2>(MassSq) + 2*k45 - pow<2>(MassGlu);\n", ""],
+   const double D45 = pow<2>(" <> ToString[finalMass] <> ") + 2*k45 - pow<2>(" <> ToString[resMass] <> ");\n", ""],
    If[!FreeQ[expr, BW35 | ReP35 | X3545],
-"   const double D35 = S35 - pow<2>(MassGlu);\n", ""],
-"   const double MG2 = pow<2>(MassGlu*WidthGlu);\n",
+"   const double D35 = S35 - pow<2>(" <> ToString[resMass] <> ");\n", ""],
+"   const double MG2 = pow<2>(" <> ToString[resMass] <> "*" <> ToString[resWidth] <> ");\n",
    If[!FreeQ[expr, BW35 | ReP35 | X3545], "   const double BW35 = 1./(pow<2>(D35) + MG2);\n", ""],
    If[!FreeQ[expr, BW45 | ReP45 | X3545], "   const double BW45 = 1./(pow<2>(D45) + MG2);\n", ""],
    If[!FreeQ[expr, ReP35], "   const double ReP35 = D35*BW35;\n", ""],
@@ -327,7 +383,9 @@ writeFunction[name_String, expr_, comment_String] :=
    preamble[expr] <>
    If[FreeQ[expr, BW35 | BW45 | ReP35 | ReP45 | X3545], "", widthPreamble[expr]] <>
 "   const double res = " <>
-      ToString@CForm[expr] <> ";\n" <>
+      (* Pi is left when MultivariateApart gave up (no cancellation against the
+         overall 1/(alphas*Pi)^3) *)
+      ToString@CForm[expr /. Pi -> pi] <> ";\n" <>
 "   return pow<3>(alphas*pi)*res;\n}\n";
 
 baseName = "matrixHard_" <> procName <> Switch[scheme, "DR", "_DR", "DS", "_DS", _, ""];
@@ -339,10 +397,10 @@ WriteString[
       StringRiffle[
          Join[
             {writeFunction[baseName, result,
-               "|M|^2 of all diagrams, with the gluino width in the propagators that can go on shell (see generate_hard.wl)"]},
+               "|M|^2 of all diagrams, with the width in the propagators that can go on shell (see generate_hard.wl)"]},
             MapThread[
                writeFunction[baseName <> "_res" <> ToString[#1[[1]]] <> ToString[#1[[2]]], #2,
-                  "|M_res|^2 (s_" <> ToString[#1[[1]]] <> ToString[#1[[2]]] <> " - MassGlu^2)^2 of the diagrams with an s-channel gluino in s_" <>
+                  "|M_res|^2 (s_" <> ToString[#1[[1]]] <> ToString[#1[[2]]] <> " - " <> ToString[resMass] <> "^2)^2 of the diagrams with an s-channel " <> ToString[resMass] <> " in s_" <>
                   ToString[#1[[1]]] <> ToString[#1[[2]]] <> ", for the DS subtraction term at on-shell momenta"]&,
                {resonances, subtractionTerms}]
          ],

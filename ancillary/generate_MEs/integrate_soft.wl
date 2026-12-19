@@ -1,4 +1,6 @@
 expr = Get[$ScriptCommandLine[[2]]];
+(* mass of the final-state particles: gluinos or squarks *)
+finalMass = If[StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu, MassSq];
 
 findPower[expr_]:=Module[{nom, denom, x},
    {nom, denom} = NumeratorDenominator[expr] /. -S35p - T15 - T25 -> -x /. S35p + T15 + T25 -> x /. S35p -> x /. T15 -> x /. T25 ->x;
@@ -45,9 +47,9 @@ replaceAngularIntegrals = {
    (* Eq. 3.14 *)
    (* Eq. 3.14 *)
    (-S35p - T15 - T25)^-2|(S35p + T15 + T25)^-2 ->
-      1/(2*MassSq^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
+      1/(2*finalMass^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
    S35p^-2 ->
-      1/(2*MassSq^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
+      1/(2*finalMass^2) (-1/(2*eps) + Log[dS] - 1/(2*beta)*Log[(1+beta)/(1-beta)]),
    (* Eq. 3.15 *)
    (-S35p - T15 - T25)^-1 S35p^-1 ->
       1/(S*beta)*(-1/(2 eps)*Log[(1+beta)/(1-beta)] - PolyLog[2, (2*beta)/(1+beta)] - 1/4*Log[(1+beta)/(1-beta)]^2 + Log[dS]*Log[(1+beta)/(1-beta)]),
@@ -79,12 +81,19 @@ replaceAngularIntegrals = {
         -DoubleEnergyIntegral/S * Pi * (1 - eps)*0
 };
 
-expr = (expr /. replaceAngularIntegrals /. T15|T25|S35p->0);
+expr = expr /. replaceAngularIntegrals;
+(* every soft denominator must have been replaced by its integral *)
+If[!FreeQ[Denominator /@ If[Head[expr] === Plus, List @@ expr, {expr}], T15|T25|S35p],
+   Print["Error: soft denominators without an angular integral: ",
+      InputForm[Union[Cases[expr, Power[x_, n_?Negative] /; !FreeQ[x, T15|T25|S35p] :> x^n, Infinity]]]];
+   Quit[1]
+];
+expr = expr /. T15|T25|S35p->0;
 
 expr = expr /.
-   U->2*MassSq^2-S-T /.
-   T -> -(S/2) (1 + MassSq^2/S - MassSq^2/S - beta*Cos[th]) + MassSq^2 /.
-   MassSq->Sqrt[S - b^2*S]/2;
+   U->2*finalMass^2-S-T /.
+   T -> -(S/2) (1 + finalMass^2/S - finalMass^2/S - beta*Cos[th]) + finalMass^2 /.
+   finalMass->Sqrt[S - b^2*S]/2;
 
 (* O(eps^0) term *)
 resAllOrd = Series[prefactor*expr /. Dminus4 -> -2*eps, {eps, 0, 0}];
@@ -93,7 +102,15 @@ replace = {Pi->pi, Sqrt[x_]->sqrt[x], ArcTanh[x_]:>atanh[x], Log[x_]:>log[x]};
 
 Needs["Developer`"];
 resAllOrd = PolyLogSimplify[resAllOrd];
-resAllOrd = FullSimplify[resAllOrd];
+(* FullSimplify can run for hours and use > 20 GB on larger expressions (gluino pairs, or
+   the soft limit of squark pairs), so give it 10 minutes and otherwise simplify the
+   coefficients of the logarithms and dilogarithms of each order in eps separately *)
+simplifyCoefficients[e_] := Collect[e, _Log | _PolyLog, Simplify[#, TimeConstraint -> 10]&];
+resAllOrd = TimeConstrained[FullSimplify[resAllOrd], 600,
+   Print["FullSimplify took more than 10 minutes, simplifying the coefficients of the logarithms instead"];
+   If[Head[resAllOrd] === SeriesData,
+      ReplacePart[resAllOrd, 3 -> (simplifyCoefficients /@ resAllOrd[[3]])],
+      simplifyCoefficients[resAllOrd]]];
 
 Unprotect[Power];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
@@ -115,7 +132,7 @@ For[i=-2, i<=0, i++,
 WriteString[
    FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> fileName <> "_soft_" <> suffix <> ".cpp"}],
 "double " <> model <> "::matrixSoft_" <> fileName <> "_" <> suffix <> "(const double alphas, const double S, const double th" <> If[i==-2, "", ", const double dS, const double mu"] <> ") const {\n" <>
-   If[!FreeQ[resOrd, beta], "   const double b = std::sqrt(1. - 4.*pow<2>(MassSq)/S);\n", ""] <>
+   If[!FreeQ[resOrd, beta], "   const double b = std::sqrt(1. - 4.*pow<2>(" <> ToString[finalMass] <> ")/S);\n", ""] <>
    If[!FreeQ[resOrd, Log[dS]], "   const double lndS = std::log(dS);\n", ""] <>
    If[!FreeQ[resOrd, Cos[th]], "   const double cth = std::cos(th);\n" , ""] <>
    If[!FreeQ[resOrd, Sin[th]], "   const double sth = std::sin(th);\n" , ""] <>

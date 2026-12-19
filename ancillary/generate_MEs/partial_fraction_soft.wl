@@ -1,6 +1,8 @@
 Get[FileNameJoin[{DirectoryName @ $InputFileName, "Apart.m"}]];
 
-origExpr = Expand[Get[$ScriptCommandLine[[2]]] /. S35 -> S35p + MassSq^2];
+(* mass of the final-state particles: gluinos or squarks *)
+finalMass = If[StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu, MassSq];
+origExpr = Expand[Get[$ScriptCommandLine[[2]]] /. S35 -> S35p + finalMass^2];
 
 findPower[expr_]:=Module[{res, x},
    res = expr /. -S35p - T15 - T25 -> -x /. S35p + T15 + T25 -> x /. S35p -> x /. T15 -> x /. T25 ->x;
