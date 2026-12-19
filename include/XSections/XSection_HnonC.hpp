@@ -70,6 +70,8 @@ private:
    std::optional<PhaseSpacePoint> resonant_phase_space(std::array<double, 7> const&, DiagramSubtraction::Resonance const&, bool mirror = false) const;
    /// densities of the two maps w.r.t. dE_j dE_1 dcos/pi dphi dpsi
    double density_channel0(PhaseSpacePoint const&) const;
+   // mass of the final-state particle p[i], i = 2 or 3
+   double mass(int i) const { return i == 2 ? m1_ : m2_; }
    double density_resonance(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;

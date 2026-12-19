@@ -102,10 +102,10 @@ std::array<double, 3> XSection_SC::integrate() {
 
 double XSection_SC::integrand_sc(const double xx[]) {
 
-   const double x1min = 4.*pow<2>(m1_/sqrtS_);
+   const double x1min = s_threshold()/pow<2>(sqrtS_);
    static constexpr double xmax = 1.;
    const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = 4.*pow<2>(m1_/sqrtS_)/x1;
+   const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[1];
 
    double pdf_flux = 0.0;
@@ -119,7 +119,7 @@ double XSection_SC::integrand_sc(const double xx[]) {
    const double alphas = pdf_->alphasQ(muR_);
    double result = pdf_flux * f_soft_.value()(alphas, s12, th, dS_, muR_);
    result *= to_fb;
-   result *= 0.5/s12 * 1/(16.*pi) * std::sin(th) * std::sqrt(1 - 4.*pow<2>(m1_)/s12);
+   result *= 0.5/s12 * 1/(16.*pi) * std::sin(th) * beta(s12);
 
    // jacobian
    const double jacobian = pi*(1.-x1min)*(1.-x2min);
@@ -129,16 +129,15 @@ double XSection_SC::integrand_sc(const double xx[]) {
 
 double XSection_SC::integrand_c1(const double xx[]) {
 
-   const double x1min = 4.*pow<2>(m1_/sqrtS_);
+   const double x1min = s_threshold()/pow<2>(sqrtS_);
    static constexpr double xmax = 1.;
    const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = 4.*pow<2>(m1_/sqrtS_)/x1;
+   const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[1];
 
    const double s12 = x1 * x2 * pow<2>(sqrtS_);
 
-   const double Tmin = pow<2>(m1_) - 0.5*s12 - std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
-   const double Tmax = pow<2>(m1_) - 0.5*s12 + std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
+   const auto [Tmin, Tmax] = t_range(s12);
    const double T = Tmin + (Tmax-Tmin)*xx[2];
 
    double pdf_flux = 0.0;
@@ -196,18 +195,17 @@ double XSection_SC::integrand_c1(const double xx[]) {
 
 double XSection_SC::integrand_c2A(const double xx[]) {
 
-   const double x1min = 4.*pow<2>(m1_/sqrtS_);
+   const double x1min = s_threshold()/pow<2>(sqrtS_);
    static constexpr double xmax = 1.;
    const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = 4.*pow<2>(m1_/sqrtS_)/x1;
+   const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[1];
 
    const double s12 = x1 * x2 * pow<2>(sqrtS_);
 
    const double z = x1 + (1-dS_-x1)*xx[2];
 
-   const double Tmin = pow<2>(m1_) - 0.5*s12 - std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
-   const double Tmax = pow<2>(m1_) - 0.5*s12 + std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
+   const auto [Tmin, Tmax] = t_range(s12);
    const double T = Tmin + (Tmax-Tmin)*xx[3];
 
    const double phaseFlux= 1/(16.*pi*pow<2>(s12));
@@ -244,18 +242,17 @@ double XSection_SC::integrand_c2A(const double xx[]) {
 
 double XSection_SC::integrand_c2B(const double xx[]) {
 
-   const double x1min = 4.*pow<2>(m1_/sqrtS_);
+   const double x1min = s_threshold()/pow<2>(sqrtS_);
    static constexpr double xmax = 1.;
    const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = 4.*pow<2>(m1_/sqrtS_)/x1;
+   const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[1];
 
    const double s12 = x1 * x2 * pow<2>(sqrtS_);
 
    const double z = x2 + (1-dS_-x2)*xx[2];
 
-   const double Tmin = pow<2>(m1_) - 0.5*s12 - std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
-   const double Tmax = pow<2>(m1_) - 0.5*s12 + std::sqrt(0.25*pow<2>(s12) - pow<2>(m1_)*s12);
+   const auto [Tmin, Tmax] = t_range(s12);
    const double T = Tmin + (Tmax-Tmin)*xx[3];
 
    const double phaseFlux= 1/(16.*pi*pow<2>(s12));

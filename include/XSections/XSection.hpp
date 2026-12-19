@@ -2,6 +2,7 @@
 #define XSECTION_H_
 
 #include <array>
+#include <cmath>
 #include <vector>
 #include <functional>
 
@@ -26,6 +27,27 @@ public:
    {};
 
 protected:
+   // 2 -> 2 kinematics of the final-state particles with masses m1_ and m2_
+   // (p[2] and p[3] of the 2 -> 3 momenta)
+
+   // Kaellen function lambda(a, b, c)
+   static double kallen(double a, double b, double c) {
+      return a*a + b*b + c*c - 2.*(a*b + a*c + b*c);
+   }
+   // threshold of the partonic s
+   double s_threshold() const { return (m1_ + m2_)*(m1_ + m2_); }
+   // range of T = (p1 - p3)^2 at partonic s
+   std::array<double, 2> t_range(double s) const {
+      const double m1_sqr = m1_*m1_, m2_sqr = m2_*m2_;
+      const double mid = 0.5*(m1_sqr + m2_sqr - s);
+      const double half = std::sqrt(mid*mid - m1_sqr*m2_sqr);
+      return {mid - half, mid + half};
+   }
+   // lambda^(1/2)(s, m1^2, m2^2)/s: the velocity of the final-state particles
+   // in the partonic CMS for m1_ = m2_, and 2|p|/sqrt(s) in general
+   double beta(double s) const {
+      return std::sqrt(kallen(s, m1_*m1_, m2_*m2_))/s;
+   }
 
    const double sqrtS_;
    const double m1_;

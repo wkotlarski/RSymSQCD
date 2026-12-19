@@ -20,14 +20,13 @@ int forwarder(const int *, const double xx[],
 }
 
 double XSection_Virt::integrand(const double xx[]) {
-   const double x1min = 4.*Sqr(m1_/sqrtS_);
+   const double x1min = s_threshold()/Sqr(sqrtS_);
    static constexpr double xmax = 1.;
    const double x1 = x1min + (xmax-x1min)*xx[1];
-   const double x2min = 4.*Sqr(m1_/sqrtS_)/x1;
+   const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[2];
    const double s = Sqr(sqrtS_)*x1*x2;
-   const double Tmin = Sqr(m1_) - 0.5*s - std::sqrt(0.25*Sqr(s) - Sqr(m1_)*s);
-   const double Tmax = Sqr(m1_) - 0.5*s + std::sqrt(0.25*Sqr(s) - Sqr(m1_)*s);
+   const auto [Tmin, Tmax] = t_range(s);
    const double T = Tmin + (Tmax-Tmin)*xx[0];
    const double jacobian = (Tmax-Tmin)*(1.-x1min)*(1.-x2min);
 

@@ -76,12 +76,15 @@ XSection_HnonC::XSection_HnonC(
     dS_{dS}, dC_{dC}, f{std::move(f_)}, ds_{std::move(ds)}
 {
    if (ds_) {
-      if (!(ds_->width > 0.) || !(ds_->mass > m1_) || ds_->resonances.empty()) {
-         throw std::invalid_argument("diagram subtraction needs a width > 0, a gluino heavier than the squarks and at least one resonance");
+      if (!(ds_->width > 0.) || ds_->resonances.empty()) {
+         throw std::invalid_argument("diagram subtraction needs a width > 0 and at least one resonance");
       }
       for (auto const& r : ds_->resonances) {
          if (r.squark != 2 && r.squark != 3) {
-            throw std::invalid_argument("the squark of a resonance must be p[2] or p[3]");
+            throw std::invalid_argument("the decay product of a resonance must be p[2] or p[3]");
+         }
+         if (!(ds_->mass > mass(r.squark))) {
+            throw std::invalid_argument("the resonance must be heavier than its massive decay product");
          }
       }
    }
@@ -148,7 +151,7 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
 }
 
 /*
- *  2 -> 3 phase space (squarks 1 and 2 with mass m1_, massless parton j)
+ *  2 -> 3 phase space (particles 1 and 2 with masses m1_ and m2_, massless parton j)
  *  with variables that make the soft and collinear cuts the edges of the
  *  unit cube and flatten the singularities there:
  *
@@ -172,11 +175,11 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
  */
 std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::array<double, 7> const& xx) const
 {
-   const double m_sqr = Sqr(m1_);
+   const double m1_sqr = Sqr(m1_), m2_sqr = Sqr(m2_);
    const double S = Sqr(sqrtS_);
 
    // Bjorken x
-   const double tau_min = 4.*m_sqr/S;
+   const double tau_min = s_threshold()/S;
    const double x1 = tau_min      + (1. - tau_min)     *xx[5];
    const double x2 = tau_min/x1   + (1. - tau_min/x1)  *xx[6];
    const double shat = x1*x2*S;
@@ -187,7 +190,7 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
 
    // parton energy, logarithmic
    const double Ej_min = 0.5*dS_*shat_sqrt;
-   const double Ej_max = 0.5*shat_sqrt - 2.*m_sqr/shat_sqrt;
+   const double Ej_max = 0.5*(shat - s_threshold())/shat_sqrt;
    if (Ej_max <= Ej_min) {
       return std::nullopt;
    }
@@ -195,17 +198,19 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    const double Ej = Ej_min*std::exp(log_Ej*xx[0]);
    const double jac_Ej = Ej*log_Ej;
 
-   // energy of squark 1, Eq. 4.5 of the reference above
+   // energy of particle 1, between the limits of the 2-body decay of the
+   // system recoiling against the parton (invariant mass^2 c), boosted to the
+   // partonic CMS (Eq. 4.5 of the reference above for equal masses)
    const double c = shat - 2.*shat_sqrt*Ej;
-   const double sqrtc = std::sqrt(Sqr(c) - 4.*c*m_sqr);
-   const double E1_max = ((shat_sqrt - Ej)*c + Ej*sqrtc)/(2.*c);
-   const double E1_min = ((shat_sqrt - Ej)*c - Ej*sqrtc)/(2.*c);
+   const double sqrtc = std::sqrt(kallen(c, m1_sqr, m2_sqr));
+   const double E1_max = ((shat_sqrt - Ej)*(c + m1_sqr - m2_sqr) + Ej*sqrtc)/(2.*c);
+   const double E1_min = ((shat_sqrt - Ej)*(c + m1_sqr - m2_sqr) - Ej*sqrtc)/(2.*c);
    const double E1 = E1_min + (E1_max - E1_min)*xx[1];
    const double jac_E1 = E1_max - E1_min;
 
-   // angle between squark 1 and the parton
+   // angle between particle 1 and the parton, from p2^2 = m2^2
    const double p1 = std::sqrt((E1 - m1_)*(E1 + m1_));
-   const double cosx = (shat - 2*shat_sqrt*(E1 + Ej) + 2.*Ej*E1)/(2.*Ej*p1);
+   const double cosx = (shat + m1_sqr - m2_sqr - 2*shat_sqrt*(E1 + Ej) + 2.*Ej*E1)/(2.*Ej*p1);
    // check if due to numerics |cos(x)| is not > 1
    if (cosx > 1 || cosx < -1) {
       spdlog::get("console")->warn("Skipping a phase space point in the 3-body kinematics (1-|cos(θ)|={:.1e})", 1 - std::abs(cosx));
@@ -230,7 +235,7 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    const std::array<double, 3> e1 {cos5*cos_phi5, cos5*sin_phi5, -sin5};
    const std::array<double, 3> e2 {-sin_phi5, cos_phi5, 0.};
 
-   // momenta: incoming partons, squark 1, squark 2, outgoing parton
+   // momenta: incoming partons, particle 1, particle 2, outgoing parton
    auto& p = ps.p;
    p[0] = {0.5*shat_sqrt, 0., 0.,  0.5*shat_sqrt};
    p[1] = {0.5*shat_sqrt, 0., 0., -0.5*shat_sqrt};
@@ -246,7 +251,7 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    }
 
    assert(std::abs(
-      (Sqr(p[2][0]) - Sqr(p[2][1]) - Sqr(p[2][2]) - Sqr(p[2][3]))/m_sqr - 1) < 1e-10
+      (Sqr(p[2][0]) - Sqr(p[2][1]) - Sqr(p[2][2]) - Sqr(p[2][3]))/m1_sqr - 1) < 1e-10
          && p[2][0] >= m1_
    );
 
@@ -260,14 +265,14 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
 
 /*
  *  Phase space for diagram subtraction: multi-channel integration with the
- *  channel above (0) and one channel per resonance r, g q -> squark k +
+ *  channel above (0) and one channel per resonance r, e.g. g q -> squark k +
  *  gluino*(s), gluino* -> squark i + parton, with
  *
  *  xx[5], xx[6]: Bjorken x1, x2 as above
  *  xx[1]:        s along the Breit-Wigner, theta = atan((s - M^2)/(M Gamma)) flat,
- *                s in [m^2, (sqrt(shat) - m)^2]
- *  xx[2], xx[3]: polar angle (cos flat) and azimuth of squark k in the partonic CMS
- *  xx[0], xx[4]: polar angle (cos flat) and azimuth of squark i in the gluino* frame
+ *                s in [m_i^2, (sqrt(shat) - m_k)^2]
+ *  xx[2], xx[3]: polar angle (cos flat) and azimuth of particle k in the partonic CMS
+ *  xx[0], xx[4]: polar angle (cos flat) and azimuth of particle i in the resonance frame
  *
  *  Each channel is integrated separately (channel_). The points of each channel are weighted with a_c/sum_c' a_c' g_c'(p), where g_c
  *  is the density of channel c w.r.t. dE_j dE_1 (dcos/pi) dphi_j dpsi_1 (in units
@@ -282,32 +287,35 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
  *  With dPS3 = 1/(8 (2 pi)^5) dE_j dE_1 dcos dphi dpsi and
  *  dPS3 = dPS2(shat; m, sqrt(s)) ds/(2 pi) dPS2(s; m, 0), dPS2 = |p|/(16 pi^2 sqrt(shat)) dOmega,
  *  the density of channel r is p(s) pi sqrt(shat s)/(2 |p_k| |p*|), with p(s) the
- *  density of s and |p*| the momentum in the gluino* frame.
+ *  density of s and |p*| the momentum in the resonance frame.
  */
 std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::resonant_phase_space(
    std::array<double, 7> const& xx, DiagramSubtraction::Resonance const& r, bool mirror) const
 {
-   const double m = m1_;
-   const double m_sqr = Sqr(m);
+   // the resonance decays into particle i and the parton, particle k recoils
+   const int i = r.squark;
+   const int k = 5 - i;
+   const double mi_sqr = Sqr(mass(i));
+   const double mk = mass(k);
    const double S = Sqr(sqrtS_);
    const double M2 = Sqr(ds_->mass);
    const double gamma = ds_->mass*ds_->width;
 
    PhaseSpacePoint ps;
-   const double tau_min = 4.*m_sqr/S;
+   const double tau_min = s_threshold()/S;
    ps.x1 = tau_min      + (1. - tau_min)     *xx[5];
    ps.x2 = tau_min/ps.x1 + (1. - tau_min/ps.x1)*xx[6];
    ps.shat = ps.x1*ps.x2*S;
    ps.jac_x = (1. - tau_min)*(1. - tau_min/ps.x1);
    const double shat_sqrt = std::sqrt(ps.shat);
 
-   // s of the gluino*
-   const double theta_lo = std::atan((m_sqr - M2)/gamma);
-   const double theta_hi = std::atan((Sqr(shat_sqrt - m) - M2)/gamma);
+   // s of the resonance
+   const double theta_lo = std::atan((mi_sqr - M2)/gamma);
+   const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double theta = theta_lo + (theta_hi - theta_lo)*xx[1];
    ps.mirrorable = std::abs(theta) <= std::min(-theta_lo, theta_hi);
    const double s = M2 + gamma*std::tan(mirror && ps.mirrorable ? -theta : theta);
-   if (s <= m_sqr || s >= Sqr(shat_sqrt - m)) {
+   if (s <= mi_sqr || s >= Sqr(shat_sqrt - mk)) {
       return std::nullopt;
    }
    const double sqrt_s = std::sqrt(s);
@@ -317,22 +325,20 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::resonant_phase_sp
       return {sin_theta*std::cos(phi), sin_theta*std::sin(phi), cos_theta};
    };
 
-   // the other squark k and the gluino* in the partonic CMS
-   const int i = r.squark;
-   const int k = 5 - i;
-   const double pk = std::sqrt((ps.shat - Sqr(sqrt_s + m))*(ps.shat - Sqr(sqrt_s - m)))/(2.*shat_sqrt);
+   // particle k and the resonance in the partonic CMS
+   const double pk = std::sqrt((ps.shat - Sqr(sqrt_s + mk))*(ps.shat - Sqr(sqrt_s - mk)))/(2.*shat_sqrt);
    const auto nk = direction(2.*xx[2] - 1., two_pi*xx[3]);
    auto& p = ps.p;
    p[0] = {0.5*shat_sqrt, 0., 0.,  0.5*shat_sqrt};
    p[1] = {0.5*shat_sqrt, 0., 0., -0.5*shat_sqrt};
-   p[k] = {std::sqrt(m_sqr + Sqr(pk)), pk*nk[0], pk*nk[1], pk*nk[2]};
+   p[k] = {std::sqrt(Sqr(mk) + Sqr(pk)), pk*nk[0], pk*nk[1], pk*nk[2]};
    const Vec4 Q {shat_sqrt - p[k][0], -p[k][1], -p[k][2], -p[k][3]};
 
    // its decay
-   const double pstar = (s - m_sqr)/(2.*sqrt_s);
+   const double pstar = (s - mi_sqr)/(2.*sqrt_s);
    const auto ni = direction(2.*xx[0] - 1., two_pi*xx[4]);
    const std::array<double, 3> beta {Q[1]/Q[0], Q[2]/Q[0], Q[3]/Q[0]};
-   p[i] = lorentz_boost({std::sqrt(m_sqr + Sqr(pstar)), pstar*ni[0], pstar*ni[1], pstar*ni[2]}, beta);
+   p[i] = lorentz_boost({std::sqrt(mi_sqr + Sqr(pstar)), pstar*ni[0], pstar*ni[1], pstar*ni[2]}, beta);
    p[4] = lorentz_boost({pstar, -pstar*ni[0], -pstar*ni[1], -pstar*ni[2]}, beta);
    ps.jacobian = 0.; // not used, see integrand()
    return ps;
@@ -340,17 +346,16 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::resonant_phase_sp
 
 double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
    auto const& p = ps.p;
-   const double m_sqr = Sqr(m1_);
    const double shat_sqrt = std::sqrt(ps.shat);
    const double Ej_min = 0.5*dS_*shat_sqrt;
-   const double Ej_max = 0.5*shat_sqrt - 2.*m_sqr/shat_sqrt;
+   const double Ej_max = 0.5*(ps.shat - s_threshold())/shat_sqrt;
    const double Ej = p[4][0];
    const double y = 1. - std::abs(p[4][3])/Ej;
    if (Ej < Ej_min || Ej > Ej_max || y < dC_) {
       return 0.;
    }
    const double c = ps.shat - 2.*shat_sqrt*Ej;
-   const double sqrtc = std::sqrt(Sqr(c) - 4.*c*m_sqr);
+   const double sqrtc = std::sqrt(kallen(c, Sqr(m1_), Sqr(m2_)));
    const double jac_E1 = Ej*sqrtc/c; // E1_max - E1_min
    const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
    const double jac_cos = -2.*std::log(dC_)*y;
@@ -359,7 +364,8 @@ double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
 
 double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtraction::Resonance const& r) const {
    auto const& p = ps.p;
-   const double m = m1_;
+   const double mi = mass(r.squark);
+   const double mk = mass(5 - r.squark);
    const double M2 = Sqr(ds_->mass);
    const double gamma = ds_->mass*ds_->width;
    const double shat_sqrt = std::sqrt(ps.shat);
@@ -368,12 +374,12 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
       Q[nu] = p[r.squark][nu] + p[4][nu];
    }
    const double s = dot(Q, Q);
-   const double theta_lo = std::atan((Sqr(m) - M2)/gamma);
-   const double theta_hi = std::atan((Sqr(shat_sqrt - m) - M2)/gamma);
+   const double theta_lo = std::atan((Sqr(mi) - M2)/gamma);
+   const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double p_s = gamma/(Sqr(s - M2) + Sqr(gamma))/(theta_hi - theta_lo);
    const auto& pk = p[5 - r.squark];
    const double pk_abs = std::sqrt(Sqr(pk[1]) + Sqr(pk[2]) + Sqr(pk[3]));
-   const double pstar = (s - Sqr(m))/(2.*std::sqrt(s));
+   const double pstar = (s - Sqr(mi))/(2.*std::sqrt(s));
    return p_s*pi*shat_sqrt*std::sqrt(s)/(2.*pk_abs*pstar);
 }
 
@@ -403,11 +409,11 @@ double XSection_HnonC::breit_wigner(Momenta const& p, int squark) const {
 double XSection_HnonC::subtraction_term(PhaseSpacePoint const& ps, DiagramSubtraction::Resonance const& r) const {
    auto const& p = ps.p;
    const int i = r.squark;
-   const int k = 5 - i; // the other squark
+   const int k = 5 - i; // the other final-state particle
    const double M = ds_->mass;
-   const double m = m1_;
+   const double m = mass(i);
 
-   // the gluino momentum and the decay momenta in its rest frame
+   // the resonance momentum and the decay momenta in its rest frame
    Vec4 pij;
    for (int nu = 0; nu < 4; ++nu) {
       pij[nu] = p[i][nu] + p[4][nu];
@@ -422,7 +428,7 @@ double XSection_HnonC::subtraction_term(PhaseSpacePoint const& ps, DiagramSubtra
    const Vec4 qi_rest {std::sqrt(Sqr(m) + Sqr(q_abs)), resc*pi_rest[1], resc*pi_rest[2], resc*pi_rest[3]};
    const Vec4 qj_rest {q_abs, -qi_rest[1], -qi_rest[2], -qi_rest[3]};
 
-   // the gluino keeps its 3-momentum
+   // the resonance keeps its 3-momentum
    const double qij0 = std::sqrt(Sqr(M) + Sqr(pij[1]) + Sqr(pij[2]) + Sqr(pij[3]));
    const std::array<double, 3> beta_ij {pij[1]/qij0, pij[2]/qij0, pij[3]/qij0};
 
