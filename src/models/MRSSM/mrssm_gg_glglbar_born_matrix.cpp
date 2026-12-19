@@ -3,7 +3,7 @@ double MRSSM::matrixTree_gg_glglbar(const double alphas, const double S, const d
    const double U = 2.*MassGlu2 - T - S;
    double res = 0.;
    if (Dminus4SeriesCoeff == 0) {
-      res = 4.*(-9*(alphas*alphas)*(pi*pi)*(3*(S*S) + pow<2>(T - U))*(3*pow<4>(S) + pow<4>(T - U) + 12*pow<3>(S)*(T + U) + 4*S*pow<2>(T - U)*(T + U) + 4*(S*S)*(3*(T*T) + 2*T*U + 3*(U*U))))/(32.*(S*S)*pow<2>(MassGlu2 - T)*pow<2>(MassGlu2 - U));
+      res = (-9*(alphas*alphas)*(pi*pi)*(3*(S*S) + pow<2>(T - U))*(3*pow<4>(S) + pow<4>(T - U) + 12*pow<3>(S)*(T + U) + 4*S*pow<2>(T - U)*(T + U) + 4*(S*S)*(3*(T*T) + 2*T*U + 3*(U*U))))/(8.*(S*S)*pow<2>(MassGlu2 - T)*pow<2>(MassGlu2 - U));
    }
    else if (Dminus4SeriesCoeff == 1) {
       res = 0;

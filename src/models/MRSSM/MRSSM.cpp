@@ -18,7 +18,8 @@ MRSSM::MRSSM(MRSSMParameters const& params)
      MassphiO {std::sqrt(pow<2>(params.MasssigmaO) + 4*pow<2>(params.MassGlu))},
      MassSq {params.MassSq},
      eta {{std::sqrt(1.+pow<2>(params.delta)), 0., params.delta, params.eta_sign}},
-     WidthGlu {params.WidthGlu}
+     WidthGlu {params.WidthGlu},
+     WidthSq {params.WidthSq}
    {};
 
 double MRSSM::matrixTree_udbar_suLsdLdagger(double alphas, double S, double T, int Dminus4Power) const {
@@ -119,4 +120,21 @@ double MRSSM::sigmaTree_uu_suLsuR(double alphas, double s, double Dminus4) const
 #include "mrssm_gd_suLsuLdaggerd_hard.cpp"
 
 #include "mrssm_gdbar_suLsuLdaggerdbar_hard.cpp"
+
+/*
+ *  pp -> gl glbar (Dirac gluino)
+ */
+#include "mrssm_uubar_glglbar_virt_matrix.cpp"
+#include "mrssm_uubar_glglbarg_soft_dp.cpp"
+#include "mrssm_uubar_glglbarg_soft_sp.cpp"
+#include "mrssm_uubar_glglbarg_soft_finite.cpp"
+#include "mrssm_uubar_glglbarg_hard.cpp"
+#include "mrssm_gg_glglbar_virt_matrix.cpp"
+#include "mrssm_gg_glglbarg_soft_dp.cpp"
+#include "mrssm_gg_glglbarg_soft_sp.cpp"
+#include "mrssm_gg_glglbarg_soft_finite.cpp"
+#include "mrssm_gg_glglbarg_hard.cpp"
+#include "mrssm_gu_glglbaru_hard.cpp"
+#include "mrssm_gu_glglbaru_hard-DR.cpp"
+#include "mrssm_gu_glglbaru_hard-DS.cpp"
 

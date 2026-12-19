@@ -4,10 +4,10 @@ double MRSSM::matrixTree_uubar_glglbar(const double alphas, const double S, cons
    const double U = 2.*MassGlu2 - T - S;
    double res = 0.;
    if (Dminus4SeriesCoeff == 0) {
-      res = 4.*(8*(alphas*alphas)*(pi*pi)*((18*(3*(S*S) + pow<2>(T - U) + 2*S*(T + U)))/(S*S) + (2*pow<2>(S + T - U))/pow<2>(U - MassSq2) + (9*(3*(S*S) + 4*S*T + pow<2>(T - U)))/(2.*S*(U - MassSq2)) + (2*pow<2>(S - T + U))/pow<2>(T - MassSq2) + (9*(3*(S*S) + pow<2>(T - U) + 4*S*U))/(2.*S*(T - MassSq2))))/27.;
+      res = (8*(alphas*alphas)*(pi*pi)*((8*pow<2>(S + T - U))/pow<2>(MassSq2 - U) + (18*(3*(S*S) + 4*S*T + pow<2>(T - U)))/(S*(-MassSq2 + U)) + (8*pow<2>(S - T + U))/pow<2>(MassSq2 - T) + (18*(3*(S*S) + pow<2>(T - U) + 4*S*U))/(S*(-MassSq2 + T)) + (72*(3*(S*S) + pow<2>(T - U) + 2*S*(T + U)))/(S*S)))/27.;
    }
    else if (Dminus4SeriesCoeff == 1) {
-      res = 4.*(4*(alphas*alphas)*(pi*pi)*(4 + (S + T - U)/(U - MassSq2) + (S - T + U)/(T - MassSq2)))/3.;
+      res = (16*(alphas*alphas)*(pi*pi)*(4 + (S + T - U)/(-MassSq2 + U) + (S - T + U)/(-MassSq2 + T)))/3.;
    }
    else if (Dminus4SeriesCoeff == 2) {
       res = 0;

@@ -11,6 +11,7 @@ struct MRSSMParameters {
    double eta_sign;
    double delta;
    double WidthGlu;
+   double WidthSq; ///< squark width, for diagram subtraction in gluino pair production
 };
 
 class MRSSM {
@@ -90,6 +91,22 @@ public:
    // ------------------------------------------------------------------------------------
    double matrixTree_uubar_glglbar(double, double, double, int) const;
    double matrixTree_gg_glglbar(double, double, double, int) const;
+   double matrixVirt_uubar_glglbar(double, double, double, double, int, int, double) const;
+   double matrixVirt_gg_glglbar(double, double, double, double, int, int, double) const;
+   double matrixSoft_uubar_glglbarg_dp(double, double, double) const;
+   double matrixSoft_uubar_glglbarg_sp(double, double, double, double, double) const;
+   double matrixSoft_uubar_glglbarg_finite(double, double, double, double, double) const;
+   double matrixSoft_gg_glglbarg_dp(double, double, double) const;
+   double matrixSoft_gg_glglbarg_sp(double, double, double, double, double) const;
+   double matrixSoft_gg_glglbarg_finite(double, double, double, double, double) const;
+   double matrixHard_uubar_glglbarg(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gg_glglbarg(double, std::array<std::array<double, 4>, 5> const&) const;
+   // gu -> glglbar u, also used for gubar (the same ME by CP)
+   double matrixHard_gu_glglbaru(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_glglbaru_DR(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_glglbaru_DS(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_glglbaru_DS_res35(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_glglbaru_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
 
    double matrixTree_ubarg_suLdaggergl(double, double, double, int) const;
    double matrixTree_ug_suLglbar(double, double, double, int) const;
@@ -107,6 +124,7 @@ private:
       const double MassTop;
       const double MassSq;
       const double WidthGlu;
+      const double WidthSq;
 };
 
 #endif // MRSSM_H_

@@ -33,21 +33,38 @@ using namespace std::chrono_literals;
 namespace po = boost::program_options;
 using namespace std::placeholders;
 
-// diagram subtraction of the on-shell gluino in the hard real emission, if
-// the gluino is heavier than the squarks and WidthOverMass >= 0 (else DR)
+using MRSSMResonances =
+   std::vector<std::pair<int, double (MRSSM::*)(double, DiagramSubtraction::Momenta const&) const>>;
+
+// diagram subtraction of an on-shell intermediate particle (mass, width) that
+// decays into a final-state particle of mass final_mass and the emitted parton;
+// none (DR) if it can't be on shell or the width is negative
 std::optional<DiagramSubtraction> mrssm_diagram_subtraction(
-   MRSSM const& mrssm, MRSSMParameters const& params,
-   std::vector<std::pair<int, double (MRSSM::*)(double, DiagramSubtraction::Momenta const&) const>> const& resonances)
+   MRSSM const& mrssm, double mass, double width, double final_mass, MRSSMResonances const& resonances)
 {
-   if (params.MassGlu <= params.MassSq || params.WidthGlu < 0) {
+   if (mass <= final_mass || width < 0) {
       return std::nullopt;
    }
-   DiagramSubtraction ds {params.MassGlu, params.WidthGlu, {}};
-   for (auto const& [squark, numerator] : resonances) {
-      ds.resonances.push_back({squark,
+   DiagramSubtraction ds {mass, width, {}};
+   for (auto const& [particle, numerator] : resonances) {
+      ds.resonances.push_back({particle,
          [&mrssm, numerator](double alphas, DiagramSubtraction::Momenta const& p) { return (mrssm.*numerator)(alphas, p); }});
    }
    return ds;
+}
+
+// on-shell gluino in squark pair production
+std::optional<DiagramSubtraction> mrssm_diagram_subtraction(
+   MRSSM const& mrssm, MRSSMParameters const& params, MRSSMResonances const& resonances)
+{
+   return mrssm_diagram_subtraction(mrssm, params.MassGlu, params.WidthGlu, params.MassSq, resonances);
+}
+
+// on-shell squark in gluino pair production
+std::optional<DiagramSubtraction> mrssm_squark_diagram_subtraction(
+   MRSSM const& mrssm, MRSSMParameters const& params, MRSSMResonances const& resonances)
+{
+   return mrssm_diagram_subtraction(mrssm, params.MassSq, params.WidthSq, params.MassGlu, resonances);
 }
 
 int main(int argc, char* argv[]) {
@@ -181,6 +198,7 @@ int main(int argc, char* argv[]) {
       mrssm_params.eta_sign = pt.get<int>("technical parameters.eta_sign", -1);
       mrssm_params.delta = pt.get<double>("technical parameters.delta", 0.);
       mrssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mrssm_params.MassGlu;
+      mrssm_params.WidthSq = pt.get<double>("technical parameters.WidthOverMass", -1.) * mrssm_params.MassSq;
    }
    else if (pt.get<string>("process.model") == "MSSM") {
       model = Model::MSSM;
@@ -1412,6 +1430,140 @@ int main(int argc, char* argv[]) {
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqsq'*(+X)+h.c.";
+                     if(enable_sc) chan.s = sc.integrate();
+                     if(enable_hard) chan.h = hc.integrate(chan.s);
+                     print_to_terminal(chan);
+                     allChannels.push_back(std::move(chan));
+                  }
+                  break;
+               }
+               case Process::pp_glglbar:
+               {
+                  // Dirac gluino pair, the squarks degenerate and the quarks
+                  // massless, so that the uubar and gu MEs serve all flavours
+                  const double m = pt.get<double>("masses.gluino");
+                  std::vector<std::array<int, 3>> flav_qqbar {};
+                  for (int i : {1, 2, 3, 4, 5}) {
+                     flav_qqbar.push_back({i, -i, 2});
+                  }
+                  // qqbar > glglbar (+g)
+                  if (subprocess == "" || subprocess == "qqbar_glglbar") {
+                     XSection_Tree tree(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixTree_uubar_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4),
+                        flav_qqbar,
+                        born_precision, born_verbosity
+                     );
+                     XSection_Virt virt(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixVirt_uubar_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
+                        flav_qqbar,
+                        virt_precision, virt_verbosity
+                     );
+                     XSection_SC sc(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixSoft_uubar_glglbarg_finite, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
+                        dS, dC,
+                        flav_qqbar,
+                        {{
+                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_uubar_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
+                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_uubar_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
+                        }},
+                        sc_precision, sc_verbosity
+                     );
+                     XSection_HnonC hc(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixHard_uubar_glglbarg, mrssm, std::placeholders::_1, std::placeholders::_2),
+                        dS, dC,
+                        flav_qqbar,
+                        hard_precision, hard_verbosity
+                     );
+                     ChannelResult chan;
+                     chan.channel_name = "qqbar->glglbar(+g)";
+                     if(enable_born) chan.b = tree.integrate();
+                     if(enable_virt) chan.v = virt.integrate();
+                     if(enable_sc) chan.s = sc.integrate();
+                     if(enable_hard) chan.h = hc.integrate();
+                     print_to_terminal(chan);
+                     allChannels.push_back(std::move(chan));
+                  }
+                  // gg > glglbar (+g)
+                  if (subprocess == "" || subprocess == "gg_glglbar") {
+                     const std::vector<std::array<int, 3>> flav {{21, 21, 1}};
+                     XSection_Tree tree(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixTree_gg_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4),
+                        flav,
+                        born_precision, born_verbosity
+                     );
+                     XSection_Virt virt(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixVirt_gg_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
+                        flav,
+                        virt_precision, virt_verbosity
+                     );
+                     XSection_SC sc(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixSoft_gg_glglbarg_finite, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
+                        dS, dC,
+                        flav,
+                        {{
+                           {SplittingKernel::Pgg, std::bind(&MRSSM::matrixTree_gg_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
+                           {SplittingKernel::Pgg, std::bind(&MRSSM::matrixTree_gg_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
+                        }},
+                        sc_precision, sc_verbosity
+                     );
+                     XSection_HnonC hc(
+                        parameters, m, m,
+                        std::bind(&MRSSM::matrixHard_gg_glglbarg, mrssm, std::placeholders::_1, std::placeholders::_2),
+                        dS, dC,
+                        flav,
+                        hard_precision, hard_verbosity
+                     );
+                     ChannelResult chan;
+                     chan.channel_name = "gg->glglbar(+g)";
+                     if(enable_born) chan.b = tree.integrate();
+                     if(enable_virt) chan.v = virt.integrate();
+                     if(enable_sc) chan.s = sc.integrate();
+                     if(enable_hard) chan.h = hc.integrate();
+                     print_to_terminal(chan);
+                     allChannels.push_back(std::move(chan));
+                  }
+                  // gq > glglbar q and gqbar > glglbar qbar (the same ME by CP)
+                  if (subprocess == "" || subprocess == "gq_glglbarq") {
+                     std::vector<std::array<int, 3>> flav {};
+                     for (int i : {1, 2, 3, 4, 5}) {
+                        flav.push_back({21, i, 2});
+                        flav.push_back({21, -i, 2});
+                     }
+                     XSection_SC sc(
+                        parameters, m, m,
+                        std::nullopt,
+                        0., dC,
+                        flav,
+                        {{
+                           // the gluon splits into the quark that enters qqbar > glglbar
+                           {SplittingKernel::Pqg, std::bind(&MRSSM::matrixTree_uubar_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
+                           // the quark emits the gluon that enters gg > glglbar
+                           {SplittingKernel::Pgq, std::bind(&MRSSM::matrixTree_gg_glglbar, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
+                        }},
+                        sc_precision, sc_verbosity
+                     );
+                     // on-shell squarks (gq > sq glbar > gl glbar q) if heavier than the gluino
+                     auto f =
+                        mrssm_params.MassSq < mrssm_params.MassGlu
+                           ? &MRSSM::matrixHard_gu_glglbaru
+                              : (mrssm_params.WidthSq < 0 ? &MRSSM::matrixHard_gu_glglbaru_DR : &MRSSM::matrixHard_gu_glglbaru_DS);
+                     XSection_HnonC hc(
+                        parameters, m, m,
+                        std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
+                        dS0, dC,
+                        flav,
+                        hard_precision, hard_verbosity,
+                        mrssm_squark_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_glglbaru_DS_res35}, {3, &MRSSM::matrixHard_gu_glglbaru_DS_res45}})
+                     );
+                     ChannelResult chan;
+                     chan.channel_name = "gq->glglbarq";
                      if(enable_sc) chan.s = sc.integrate();
                      if(enable_hard) chan.h = hc.integrate(chan.s);
                      print_to_terminal(chan);

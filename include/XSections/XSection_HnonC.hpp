@@ -26,11 +26,11 @@
 struct DiagramSubtraction {
    using Momenta = std::array<std::array<double, 4>, 5>;
    struct Resonance {
-      int squark; ///< 2 or 3: the gluino decays into p[squark] and p[4]
+      int squark; ///< 2 or 3: the resonance decays into p[squark] and p[4]
       std::function<double(double, Momenta const&)> numerator;
    };
-   double mass;  ///< gluino mass
-   double width; ///< gluino width
+   double mass;  ///< mass of the resonance (gluino, or squark for gluino pairs)
+   double width; ///< its width
    std::vector<Resonance> resonances;
 };
 
