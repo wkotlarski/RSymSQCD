@@ -17,7 +17,8 @@ MSSM::MSSM(MSSMParameters const& params)
      MassGlu {params.MassGlu},
      MassSq {params.MassSq},
      eta {{std::sqrt(1.+pow<2>(params.delta)), 0., params.delta, params.eta_sign}},
-     WidthGlu {params.WidthGlu}
+     WidthGlu {params.WidthGlu},
+     WidthSq {params.WidthSq}
    {};
 
 #include <iostream>
