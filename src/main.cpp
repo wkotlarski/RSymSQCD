@@ -256,9 +256,9 @@ int main(int argc, char* argv[]) {
        Sgluons
    };
 
-   MSSMParameters mssm_params;
-   MRSSMParameters mrssm_params;
-   SgluonParameters sgluon_params;
+   MSSMParameters mssm_params{};
+   MRSSMParameters mrssm_params{};
+   SgluonParameters sgluon_params{};
    Model model;
    if (pt.get<string>("process.model") == "MRSSM") {
       model = Model::MRSSM;
@@ -278,7 +278,7 @@ int main(int argc, char* argv[]) {
       mssm_params.MassSq = pt.get<double>("masses.squarks");
       mssm_params.eta_sign = pt.get<int>("technical parameters.eta_sign", -1);
       mssm_params.delta = pt.get<double>("technical parameters.delta", 0.);
-      mssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mrssm_params.MassGlu;
+      mssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassGlu;
       mssm_params.WidthSq = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassSq;
    }
    else if (pt.get<string>("process.model") == "Sgluons") {
