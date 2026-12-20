@@ -98,4 +98,31 @@ set(MRSSM_MATRIX_ELEMENTS
    mrssm_uu_suLglbaru_hard.cpp
    mrssm_uu_suLglbaru_hard-DR.cpp
    mrssm_uu_suLglbaru_hard-DS.cpp
+
+   # pp -> sq sq'* (q != q')
+   mrssm_udbar_suLsdLdagger_born_matrix.cpp
+   mrssm_udbar_suLsdLdagger_virt_matrix.cpp
+   mrssm_udbar_suLsdLdaggerg_soft_dp.cpp
+   mrssm_udbar_suLsdLdaggerg_soft_sp.cpp
+   mrssm_udbar_suLsdLdaggerg_soft_finite.cpp
+   mrssm_udbar_suLsdLdaggerg_hard.cpp
+   mrssm_gu_suLsdLdaggerd_hard.cpp
+   mrssm_gu_suLsdLdaggerd_hard-DR.cpp
+   mrssm_gu_suLsdLdaggerd_hard-DS.cpp
+
+   # pp -> sigmaO sigmaO
+   mrssm_uubar_sigmaOsigmaO_born_matrix.cpp
+   mrssm_uubar_sigmaOsigmaO_virt_matrix.cpp
+   mrssm_uubar_sigmaOsigmaOg_soft_dp.cpp
+   mrssm_uubar_sigmaOsigmaOg_soft_sp.cpp
+   mrssm_uubar_sigmaOsigmaOg_soft_finite.cpp
+   mrssm_uubar_sigmaOsigmaOg_hard.cpp
+   mrssm_gg_sigmaOsigmaO_born_matrix.cpp
+   mrssm_gg_sigmaOsigmaO_virt_matrix.cpp
+   mrssm_gg_sigmaOsigmaOg_soft_dp.cpp
+   mrssm_gg_sigmaOsigmaOg_soft_sp.cpp
+   mrssm_gg_sigmaOsigmaOg_soft_finite.cpp
+   mrssm_gg_sigmaOsigmaOg_hard.cpp
+   mrssm_gu_sigmaOsigmaOu_hard.cpp
+   mrssm_gubar_sigmaOsigmaOubar_hard.cpp
 )

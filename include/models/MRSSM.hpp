@@ -87,6 +87,18 @@ public:
    double matrixHard_gubar_suLsuLdaggerubar_DS_res35(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gdbar_suLsuLdaggerdbar(double, std::array<std::array<double, 4>, 5> const&) const;
 
+   // pp > sq sq'* (q != q'): u dbar -> suL sdL* (the same for suR sdR*), and
+   // g u -> suL sdL* d with an on-shell gluino in s45
+   double matrixVirt_udbar_suLsdLdagger(double, double, double, double, int, int, double) const;
+   double matrixSoft_udbar_suLsdLdaggerg_dp(double, double, double) const;
+   double matrixSoft_udbar_suLsdLdaggerg_sp(double, double, double, double, double) const;
+   double matrixSoft_udbar_suLsdLdaggerg_finite(double, double, double, double, double) const;
+   double matrixHard_udbar_suLsdLdaggerg(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsdLdaggerd(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsdLdaggerd_DR(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsdLdaggerd_DS(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_suLsdLdaggerd_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
+
    // pp -> glglbar
    // ------------------------------------------------------------------------------------
    double matrixTree_uubar_glglbar(double, double, double, int) const;
@@ -156,6 +168,25 @@ public:
 #undef MRSSM_SQGL_HARD_DSGL
 #undef MRSSM_SQGL_HARD_DR
 #undef MRSSM_SQGL_HARD_DRGL
+
+   // pp -> sigmaO sigmaO: the pseudoscalar sgluon (mass m_O); at tree level the
+   // same as the simplified model, the virtual has gluino, squark and phi_O loops.
+   // The matrix elements contain the factor 1/2 of the identical sgluons.
+   // ------------------------------------------------------------------------------------
+   double matrixTree_uubar_sigmaOsigmaO(double, double, double, int) const;
+   double matrixTree_gg_sigmaOsigmaO(double, double, double, int) const;
+   double matrixVirt_uubar_sigmaOsigmaO(double, double, double, double, int, int, double) const;
+   double matrixVirt_gg_sigmaOsigmaO(double, double, double, double, int, int, double) const;
+   double matrixSoft_uubar_sigmaOsigmaOg_dp(double, double, double) const;
+   double matrixSoft_uubar_sigmaOsigmaOg_sp(double, double, double, double, double) const;
+   double matrixSoft_uubar_sigmaOsigmaOg_finite(double, double, double, double, double) const;
+   double matrixSoft_gg_sigmaOsigmaOg_dp(double, double, double) const;
+   double matrixSoft_gg_sigmaOsigmaOg_sp(double, double, double, double, double) const;
+   double matrixSoft_gg_sigmaOsigmaOg_finite(double, double, double, double, double) const;
+   double matrixHard_uubar_sigmaOsigmaOg(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gg_sigmaOsigmaOg(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gu_sigmaOsigmaOu(double, std::array<std::array<double, 4>, 5> const&) const;
+   double matrixHard_gubar_sigmaOsigmaOubar(double, std::array<std::array<double, 4>, 5> const&) const;
 
 private:
       // gauge vector for DR ME

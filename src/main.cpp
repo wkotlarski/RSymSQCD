@@ -124,6 +124,20 @@ struct SquarkGluinoMEs {
    SquarkGluinoHard<Model> gg, qqbar, qpqpbar, qq, qqp, qqpbar;
 };
 
+// the matrix elements of sgluon pair production at NLO (the simplified model, and
+// the pseudoscalar sgluon sigma_O in the MRSSM): q qbar and g g with a Born,
+// g q and g qbar without; they contain the factor 1/2 of the identical sgluons
+template <class Model>
+struct SgluonPairMEs {
+   double (Model::*born_qqbar)(double, double, double, int) const;
+   double (Model::*born_gg)(double, double, double, int) const;
+   double (Model::*virt_qqbar)(double, double, double, double, int, int, double) const;
+   double (Model::*virt_gg)(double, double, double, double, int, int, double) const;
+   double (Model::*soft_qqbar)(double, double, double, double, double) const;
+   double (Model::*soft_gg)(double, double, double, double, double) const;
+   HardME<Model> hard_qqbar, hard_gg, hard_gq, hard_gqbar;
+};
+
 int main(int argc, char* argv[]) {
 
    boost::program_options::positional_options_description p;
@@ -376,6 +390,27 @@ int main(int argc, char* argv[]) {
    switch (order) {
       case Order::LO:
       {
+      // sgluon pair production at LO with the sgluon mass m (pp_OO)
+      auto sgluon_pair_lo = [&](auto const& model, const double m, auto born_qqbar, auto born_gg) {
+         std::vector<std::array<int, 3>> flav {};
+         for (int i : {1, 2, 3, 4, 5}) {
+            flav.push_back({i, -i, 2});
+         }
+         const std::vector<std::pair<std::string, std::vector<std::array<int, 3>>>> channels {
+            {"qqbar->OO", flav}, {"gg->OO", {{21, 21, 1}}}};
+         for (auto const& [name, fl] : channels) {
+            XSection_Tree tree(
+               parameters, m, m,
+               std::bind(name == "gg->OO" ? born_gg : born_qqbar, &model, _1, _2, _3, _4),
+               fl, born_precision, born_verbosity
+            );
+            ChannelResult chan;
+            chan.channel_name = name;
+            if(enable_born) chan.b = tree.integrate();
+            print_to_terminal(chan);
+            allChannels.push_back(std::move(chan));
+         }
+      };
       switch(model) {
          case Model::MRSSM:
          {
@@ -529,12 +564,13 @@ int main(int argc, char* argv[]) {
                      for (int i : {1, 2, 3, 4, 5}) {
                         for (int j : {1, 2, 3, 4, 5}) {
                            if (j==i) continue;
-                           flav.push_back({i, -j, 2});
+                           // L and R squarks x the two beams (t channel only)
+                           flav.push_back({i, -j, 2*2});
                         }
                      }
                      XSection_Tree tree(
                         parameters, m1, m2,
-                        std::bind(&MRSSM::matrixTree_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
+                        std::bind(&MRSSM::matrixTree_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
                         born_precision, born_verbosity
                      );
                      ChannelResult chan;
@@ -576,6 +612,11 @@ int main(int argc, char* argv[]) {
                   }
                   break;
                }
+               // the pseudoscalar sgluon sigma_O (mass m_O)
+               case Process::pp_OO:
+                  sgluon_pair_lo(mrssm, mrssm_params.MasssigmaO,
+                     &MRSSM::matrixTree_uubar_sigmaOsigmaO, &MRSSM::matrixTree_gg_sigmaOsigmaO);
+                  break;
                case Process::pp_glglbar:
                {
                   const double m = pt.get<double>("masses.gluino");
@@ -691,27 +732,8 @@ int main(int argc, char* argv[]) {
          case Model::Sgluons:
          {
             const Sgluons sgluons(sgluon_params);
-            const double m1 = sgluon_params.mO;
             if (channel == Process::pp_OO) {
-               std::vector<std::array<int, 3>> flav {};
-               for (int i : {1, 2, 3, 4, 5}) {
-                  flav.push_back({i, -i, 2});
-               }
-               const std::vector<std::pair<std::string, std::vector<std::array<int, 3>>>> channels {
-                  {"qqbar->OO", flav}, {"gg->OO", {{21, 21, 1}}}};
-               for (auto const& [name, fl] : channels) {
-                  XSection_Tree tree(
-                     parameters, m1, m1,
-                     name == "gg->OO" ? std::bind(&Sgluons::matrixTree_gg_OO, &sgluons, _1, _2, _3, _4)
-                                      : std::bind(&Sgluons::matrixTree_uubar_OO, &sgluons, _1, _2, _3, _4),
-                     fl, born_precision, born_verbosity
-                  );
-                  ChannelResult chan;
-                  chan.channel_name = name;
-                  if(enable_born) chan.b = tree.integrate();
-                  print_to_terminal(chan);
-                  allChannels.push_back(std::move(chan));
-               }
+               sgluon_pair_lo(sgluons, sgluon_params.mO, &Sgluons::matrixTree_uubar_OO, &Sgluons::matrixTree_gg_OO);
             }
             break;
          }
@@ -882,6 +904,80 @@ int main(int argc, char* argv[]) {
             }
             real_channel("qq'bar->sqglq'bar", flav, std::nullopt, SplittingKernel::Pgq,
                mes.qqpbar);
+         }
+      };
+      // sgluon pair production at NLO with the sgluon mass m1 (pp_OO)
+      auto sgluon_pair_nlo = [&](auto const& model, const double m1, auto const& mes) {
+         auto born_qqbar = std::bind(mes.born_qqbar, &model, _1, _2, _3, _4);
+         auto born_gg = std::bind(mes.born_gg, &model, _1, _2, _3, _4);
+         // a channel with a Born: tree, virtual, soft and collinear, hard
+         auto born_channel = [&](std::string const& name, std::vector<std::array<int, 3>> const& flav,
+                                 auto const& born, auto virt, auto soft, SplittingKernel kernel, auto hard) {
+            XSection_Tree tree(parameters, m1, m1, born, flav, born_precision, born_verbosity);
+            XSection_Virt virt_xs(
+               parameters, m1, m1, std::bind(virt, &model, _1, _2, _3, _4, _5, _6, _7), flav,
+               virt_precision, virt_verbosity
+            );
+            XSection_SC sc(
+               parameters, m1, m1, std::bind(soft, &model, _1, _2, _3, _4, _5), dS, dC, flav,
+               {{{kernel, born}, {kernel, born}}},
+               sc_precision, sc_verbosity
+            );
+            XSection_HnonC hc(
+               parameters, m1, m1, std::bind(hard, &model, _1, _2), dS, dC, flav,
+               hard_precision, hard_verbosity
+            );
+            ChannelResult chan;
+            chan.channel_name = name;
+            if(enable_born) chan.b = tree.integrate();
+            if(enable_virt) chan.v = virt_xs.integrate();
+            if(enable_sc) chan.s = sc.integrate();
+            if(enable_hard) chan.h = hc.integrate();
+            print_to_terminal(chan);
+            allChannels.push_back(std::move(chan));
+         };
+         if (subprocess == "" || subprocess == "qqbar_OO") {
+            std::vector<std::array<int, 3>> flav {};
+            for (int i : {1, 2, 3, 4, 5}) {
+               flav.push_back({i, -i, 2});
+            }
+            born_channel("qqbar->OO(+g)", flav, born_qqbar,
+               mes.virt_qqbar, mes.soft_qqbar,
+               SplittingKernel::Pqq, mes.hard_qqbar);
+         }
+         if (subprocess == "" || subprocess == "gg_OO") {
+            born_channel("gg->OO(+g)", {{21, 21, 1}}, born_gg,
+               mes.virt_gg, mes.soft_gg,
+               SplittingKernel::Pgg, mes.hard_gg);
+         }
+         // g q > O O q and g qbar > O O qbar: collinear q -> g from the
+         // gluon (Born q qbar) and g from the quark (Born g g)
+         for (int sign : {1, -1}) {
+            const std::string name = sign == 1 ? "gq_OOq" : "gqbar_OOqbar";
+            if (subprocess != "" && subprocess != name) {
+               continue;
+            }
+            std::vector<std::array<int, 3>> flav {};
+            for (int i : {1, 2, 3, 4, 5}) {
+               flav.push_back({21, sign*i, 2});
+            }
+            XSection_SC sc(
+               parameters, m1, m1, std::nullopt, 0., dC, flav,
+               {{{SplittingKernel::Pqg, born_qqbar}, {SplittingKernel::Pgq, born_gg}}},
+               sc_precision, sc_verbosity
+            );
+            XSection_HnonC hc(
+               parameters, m1, m1,
+               std::bind(sign == 1 ? mes.hard_gq : mes.hard_gqbar, &model, _1, _2),
+               dS0, dC, flav,
+               hard_precision, hard_verbosity
+            );
+            ChannelResult chan;
+            chan.channel_name = sign == 1 ? "gq->OOq" : "gqbar->OOqbar";
+            if(enable_sc) chan.s = sc.integrate();
+            if(enable_hard) chan.h = hc.integrate();
+            print_to_terminal(chan);
+            allChannels.push_back(std::move(chan));
          }
       };
       switch(model) {
@@ -1447,39 +1543,41 @@ int main(int argc, char* argv[]) {
                      allChannels.push_back(std::move(chan));
                   }
 
+                  // q qbar' > sq sq'* (+g): u dbar -> suL sdL* and suR sdR*, only
+                  // the t-channel gluino (weight 2 for L/R, 2 for the beams)
                   {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
                         for (int j : {1, 2, 3, 4, 5}) {
                            if (j==i) continue;
-                           flav.push_back({i, -j, 2});
+                           flav.push_back({i, -j, 2*2});
                         }
                      }
                      XSection_Tree tree(
                         parameters, m1, m2,
-                        std::bind(&MRSSM::matrixTree_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
+                        std::bind(&MRSSM::matrixTree_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
                         born_precision, born_verbosity
                      );
                      XSection_Virt virt(
                         parameters, m1, m2,
-                        std::bind(&MRSSM::matrixVirt_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
+                        std::bind(&MRSSM::matrixVirt_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
                         flav,
                         virt_precision, virt_verbosity
                      );
                      XSection_SC sc(
                         parameters, m1, m2,
-                        std::bind(&MRSSM::matrixSoft_uu_suLsuRg_finite, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
+                        std::bind(&MRSSM::matrixSoft_udbar_suLsdLdaggerg_finite, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
                         dS, dC,
                         flav,
                         {{
-                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
+                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
+                           {SplittingKernel::Pqq, std::bind(&MRSSM::matrixTree_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
                         }},
                         sc_precision, sc_verbosity
                      );
                      XSection_HnonC hc(
                         parameters, m1, m2,
-                        std::bind(&MRSSM::matrixHard_uu_suLsuRg, mrssm, std::placeholders::_1, std::placeholders::_2),
+                        std::bind(&MRSSM::matrixHard_udbar_suLsdLdaggerg, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS, dC,
                         flav,
                         hard_precision, hard_verbosity
@@ -1638,29 +1736,31 @@ int main(int argc, char* argv[]) {
                      print_to_terminal(chan);
                      allChannels.push_back(std::move(chan));
                   }
+                  // g q > sq sq'* q' (Born q qbar', the gluon splitting into q' qbar'):
+                  // g u -> suL sdL* d, an on-shell gluino in s45 (u g -> suL gl, gl -> sdL* d)
                   {
                      std::vector<std::array<int, 3>> flav {};
-                     for( int el : { 1, -1, 2, -2, 3, -3, 4, -4, 5, -5 }) flav.push_back({21, el, 2*4});
+                     for( int el : { 1, -1, 2, -2, 3, -3, 4, -4, 5, -5 }) flav.push_back({21, el, 2*2*4 /* initial state permutation x L+R squarks x 4 flavours of q' */});
                      XSection_SC sc(
                         parameters, m1, m2,
                         std::nullopt,
                         dS0, dC, flav,
                         {{
-                           {SplittingKernel::Pqg, std::bind(&MRSSM::matrixTree_uu_suLsuR, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
+                           {SplittingKernel::Pqg, std::bind(&MRSSM::matrixTree_udbar_suLsdLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
                            {SplittingKernel::Pgq, std::nullopt}
                         }},
                         sc_precision, sc_verbosity
                      );
                      auto f =
                         mrssm_params.MassGlu < mrssm_params.MassSq
-                           ? &MRSSM::matrixHard_gu_suLsuRubar
-                              : (mrssm_params.WidthGlu < 0 ? &MRSSM::matrixHard_gu_suLsuRubar_DR : &MRSSM::matrixHard_gu_suLsuRubar_DS);
+                           ? &MRSSM::matrixHard_gu_suLsdLdaggerd
+                              : (mrssm_params.WidthGlu < 0 ? &MRSSM::matrixHard_gu_suLsdLdaggerd_DR : &MRSSM::matrixHard_gu_suLsdLdaggerd_DS);
                      XSection_HnonC hc(
                         parameters, m1, m2,
                         std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
                         dS0, dC, flav,
                         hard_precision, hard_verbosity,
-                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{2, &MRSSM::matrixHard_gu_suLsuRubar_DS_res35}, {3, &MRSSM::matrixHard_gu_suLsuRubar_DS_res45}})
+                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{3, &MRSSM::matrixHard_gu_suLsdLdaggerd_DS_res45}})
                      );
                      ChannelResult chan;
                      chan.channel_name = "gq->sqsq'*(+X)+h.c.";
@@ -1671,6 +1771,15 @@ int main(int argc, char* argv[]) {
                   }
                   break;
                }
+               // the pseudoscalar sgluon sigma_O (mass m_O)
+               case Process::pp_OO:
+                  sgluon_pair_nlo(mrssm, mrssm_params.MasssigmaO, SgluonPairMEs<MRSSM> {
+                     &MRSSM::matrixTree_uubar_sigmaOsigmaO, &MRSSM::matrixTree_gg_sigmaOsigmaO,
+                     &MRSSM::matrixVirt_uubar_sigmaOsigmaO, &MRSSM::matrixVirt_gg_sigmaOsigmaO,
+                     &MRSSM::matrixSoft_uubar_sigmaOsigmaOg_finite, &MRSSM::matrixSoft_gg_sigmaOsigmaOg_finite,
+                     &MRSSM::matrixHard_uubar_sigmaOsigmaOg, &MRSSM::matrixHard_gg_sigmaOsigmaOg,
+                     &MRSSM::matrixHard_gu_sigmaOsigmaOu, &MRSSM::matrixHard_gubar_sigmaOsigmaOubar});
+                  break;
                case Process::pp_glglbar:
                {
                   // Dirac gluino pair, the squarks degenerate and the quarks
@@ -2052,88 +2161,14 @@ int main(int argc, char* argv[]) {
          } // MSSM
          case Model::Sgluons:
          {
-            // sgluon pair in the simplified model; the matrix elements contain
-            // the factor 1/2 of the identical sgluons
             const Sgluons sgluons(sgluon_params);
-            const double m1 = sgluon_params.mO;
-            auto born_qqbar = std::bind(&Sgluons::matrixTree_uubar_OO, &sgluons, _1, _2, _3, _4);
-            auto born_gg = std::bind(&Sgluons::matrixTree_gg_OO, &sgluons, _1, _2, _3, _4);
-            // a channel with a Born: tree, virtual, soft and collinear, hard
-            auto born_channel = [&](std::string const& name, std::vector<std::array<int, 3>> const& flav,
-                                    auto const& born, auto virt, auto soft, SplittingKernel kernel, auto hard) {
-               XSection_Tree tree(parameters, m1, m1, born, flav, born_precision, born_verbosity);
-               XSection_Virt virt_xs(
-                  parameters, m1, m1, std::bind(virt, &sgluons, _1, _2, _3, _4, _5, _6, _7), flav,
-                  virt_precision, virt_verbosity
-               );
-               XSection_SC sc(
-                  parameters, m1, m1, std::bind(soft, &sgluons, _1, _2, _3, _4, _5), dS, dC, flav,
-                  {{{kernel, born}, {kernel, born}}},
-                  sc_precision, sc_verbosity
-               );
-               XSection_HnonC hc(
-                  parameters, m1, m1, std::bind(hard, &sgluons, _1, _2), dS, dC, flav,
-                  hard_precision, hard_verbosity
-               );
-               ChannelResult chan;
-               chan.channel_name = name;
-               if(enable_born) chan.b = tree.integrate();
-               if(enable_virt) chan.v = virt_xs.integrate();
-               if(enable_sc) chan.s = sc.integrate();
-               if(enable_hard) chan.h = hc.integrate();
-               print_to_terminal(chan);
-               allChannels.push_back(std::move(chan));
-            };
-            switch(channel) {
-               case Process::pp_OO:
-               {
-                  if (subprocess == "" || subprocess == "qqbar_OO") {
-                     std::vector<std::array<int, 3>> flav {};
-                     for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({i, -i, 2});
-                     }
-                     born_channel("qqbar->OO(+g)", flav, born_qqbar,
-                        &Sgluons::matrixVirt_uubar_OO, &Sgluons::matrixSoft_uubar_OOg_finite,
-                        SplittingKernel::Pqq, &Sgluons::matrixHard_uubar_OOg);
-                  }
-                  if (subprocess == "" || subprocess == "gg_OO") {
-                     born_channel("gg->OO(+g)", {{21, 21, 1}}, born_gg,
-                        &Sgluons::matrixVirt_gg_OO, &Sgluons::matrixSoft_gg_OOg_finite,
-                        SplittingKernel::Pgg, &Sgluons::matrixHard_gg_OOg);
-                  }
-                  // g q > O O q and g qbar > O O qbar: collinear q -> g from the
-                  // gluon (Born q qbar) and g from the quark (Born g g)
-                  for (int sign : {1, -1}) {
-                     const std::string name = sign == 1 ? "gq_OOq" : "gqbar_OOqbar";
-                     if (subprocess != "" && subprocess != name) {
-                        continue;
-                     }
-                     std::vector<std::array<int, 3>> flav {};
-                     for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({21, sign*i, 2});
-                     }
-                     XSection_SC sc(
-                        parameters, m1, m1, std::nullopt, 0., dC, flav,
-                        {{{SplittingKernel::Pqg, born_qqbar}, {SplittingKernel::Pgq, born_gg}}},
-                        sc_precision, sc_verbosity
-                     );
-                     XSection_HnonC hc(
-                        parameters, m1, m1,
-                        std::bind(sign == 1 ? &Sgluons::matrixHard_gu_OOu : &Sgluons::matrixHard_gubar_OOubar, &sgluons, _1, _2),
-                        dS0, dC, flav,
-                        hard_precision, hard_verbosity
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = sign == 1 ? "gq->OOq" : "gqbar->OOqbar";
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-                  break;
-               }
-               default:
-                  break;
+            if (channel == Process::pp_OO) {
+               sgluon_pair_nlo(sgluons, sgluon_params.mO, SgluonPairMEs<Sgluons> {
+                  &Sgluons::matrixTree_uubar_OO, &Sgluons::matrixTree_gg_OO,
+                  &Sgluons::matrixVirt_uubar_OO, &Sgluons::matrixVirt_gg_OO,
+                  &Sgluons::matrixSoft_uubar_OOg_finite, &Sgluons::matrixSoft_gg_OOg_finite,
+                  &Sgluons::matrixHard_uubar_OOg, &Sgluons::matrixHard_gg_OOg,
+                  &Sgluons::matrixHard_gu_OOu, &Sgluons::matrixHard_gubar_OOubar});
             }
             break;
          }

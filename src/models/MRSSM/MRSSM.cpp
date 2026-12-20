@@ -22,11 +22,6 @@ MRSSM::MRSSM(MRSSMParameters const& params)
      WidthSq {params.WidthSq}
    {};
 
-double MRSSM::matrixTree_udbar_suLsdLdagger(double alphas, double S, double T, int Dminus4Power) const {
-   double U = 2*pow<2>(MassSq) - S - T;
-   return  (315.82734083485946*pow<2>(alphas)*(-pow<4>(MassSq) + T*U))/pow<2>(-(pow<2>(MassGlu)) + T);
-}
-
 double MRSSM::sigmaTree_uubar_suLsuLdagger(double alphas, double s12, double Dminus4) const {
    const double Alfas2 = pow<2>(alphas);
    return (1+0.5*Dminus4)*(Alfas2*pi*(8*(-3*pow<2>(MassSq) + MassGlu*MassGlu - 2*s12)*sqrt(s12*(-4*pow<2>(MassSq) + s12)) +
