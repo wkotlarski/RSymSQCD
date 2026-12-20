@@ -132,8 +132,15 @@ else()
    message(STATUS "spdlog found. Using system spdlog.")
 endif()
 
+# the matrix elements listed in src/models/<model>/matrix_elements.cmake are
+# compiled one by one (in parallel), with matrix_element.hpp included in front;
+# the others are included in <model>.cpp
 foreach (MODEL MSSM MRSSM Sgluons)
-   add_library(${MODEL} SHARED "src/models/${MODEL}/${MODEL}.cpp" "src/Li2.cpp")
+   include(src/models/${MODEL}/matrix_elements.cmake)
+   list(TRANSFORM ${MODEL}_MATRIX_ELEMENTS PREPEND "src/models/${MODEL}/")
+   set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES
+      COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
+   add_library(${MODEL} SHARED "src/models/${MODEL}/${MODEL}.cpp" "src/Li2.cpp" ${${MODEL}_MATRIX_ELEMENTS})
    target_include_directories (
       ${MODEL}
       PUBLIC
