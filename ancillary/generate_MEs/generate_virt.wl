@@ -117,8 +117,11 @@ born2 =
    ];
 
 Print["Un-renormalized virtuals..."];
-colour                 = ColourME[virt, born];
-helicity               = HelicityME[virt, born];
+(* the same argument order as SquaredME[born, virt]: HelicityME[virt, born] misses the
+   products with Born chains that don't occur in the loop amplitude (not the case for
+   the full virtual, but for subsets of diagrams) *)
+colour                 = ColourME[born, virt];
+helicity               = HelicityME[born, virt];
 unrenormalizedVirtBorn = SquaredME[born, virt];
 unrenormalizedVirtBorn = PolarizationSum[unrenormalizedVirtBorn[[1]] /. unrenormalizedVirtBorn[[2]] /. helicity] /. colour //. Dispatch[SubExpr[]] //. Dispatch[Abbr[]];
 
