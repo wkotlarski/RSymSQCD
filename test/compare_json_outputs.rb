@@ -30,4 +30,4 @@ end
 
 # if the test passed (no 'exit 1') above
 # than we can delete the file
-File.delete(uuid) if File.exist?(uuid)
+File.delete("#{uuid}.json") if File.exist?("#{uuid}.json")
