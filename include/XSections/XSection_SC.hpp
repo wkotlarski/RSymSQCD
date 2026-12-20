@@ -7,6 +7,11 @@
 
 #include <optional>
 
+/// Soft and hard-collinear parts of the two-cutoff slicing (Harris-Owens,
+/// hep-ph/0102128). All parts are computed as int dtau of partonic cross
+/// sections at s = tau S (2 -> 2 Born or soft matrix elements integrated over
+/// the scattering angle) times luminosities, which carry all dependence on the
+/// momentum fractions and on z.
 class XSection_SC: public XSection {
 public:
    XSection_SC(
@@ -21,17 +26,32 @@ public:
    {};
 
    std::array<double, 3> integrate();
-   double integrand_sc(const double[]);
-   double integrand_c1(const double[]);
-   double integrand_c2A(const double[]);
-   double integrand_c2B(const double[]);
 
 private:
-   double alphas_ {}; ///< alpha_s(muR), set in integrate()
-   const double dS_;
-   const double dC_;
-   std::optional<std::function<double(double, double, double, double, double)>> f_soft_;
-   std::array<std::pair<SplittingKernel, std::optional<std::function<double(double, double, double, int)>>>, 2> sp_;
+  /// d sigma/d tau of the soft and collinear parts, in GeV^-2
+  double dsigma_dtau(double tau) const;
+  /// soft partonic cross section at s
+  double sigmahat_soft(double s) const;
+  /// Born of the splitting on leg 0 or 1 at O(eps^order), integrated over T
+  double sigmahat_born(int leg, double s, int order) const;
+  /// end-point (z = 1 - dS) collinear part of leg 0 or 1 (diagonal kernels
+  /// only)
+  double collinear_endpoint(int leg, double tau, double lumi) const;
+  /// luminosity weighted with the x-dependent end-point terms of leg 0 or 1
+  double luminosity_endpoint(int leg, double tau, double log_a) const;
+  /// int dx/x int dz/z (PDFs x splitting kernel) of leg 0 or 1 (the
+  /// hard-collinear part)
+  double luminosity_collinear(int leg, double tau, double log_a) const;
+
+  double alphas_{}; ///< alpha_s(muR), set in integrate()
+  std::optional<std::function<double(double, double, double, double, double)>>
+     f_soft_;
+  const double dS_;
+  const double dC_;
+  std::array<std::pair<SplittingKernel, std::optional<std::function<double(
+                                           double, double, double, int)>>>,
+             2>
+     sp_;
 };
 
 #endif // SRC_XSECTION_SC_H_

@@ -14,7 +14,7 @@ its numbers: check it before validating something again, and add new checks to i
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
   `--subprocess=<name>` (one partonic channel, names as in the `subprocess == "..."` tests of main.cpp),
-  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (Cuba),
+  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
   added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set "collider setup.sqrt_S=13.6e3"`).
   Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors.
@@ -50,12 +50,21 @@ its numbers: check it before validating something again, and add new checks to i
   `squark_gluino_nlo(model, params, mes)` (MRSSM and MSSM), `sgluon_pair_lo/nlo` (MRSSM σ_O and
   Sgluons), `diagram_subtraction`, `mrssm_diagram_subtraction`, `squark_gluino_hard` (picks NoDR, DR,
   DS, DRgl or DSgl from the masses and WidthOverMass; throws where no DR matrix element exists).
-- `include/XSections/`, `src/XSections/`: integrators, all with Cuba, all general in m3 != m4:
-  `XSection_Tree` (Born), `XSection_Virt` (virtual), `XSection_SC` (soft + hard-collinear, with the
-  splitting kernels of `splitting_kernels.cpp`), `XSection_HnonC` (hard non-collinear, Vegas over a log
-  phase-space map with an explicit Jacobian; with DS a multichannel integration, one Vegas run per
-  channel: channel 0 plus one per resonance, which is generated with a Breit–Wigner and reshuffled on
-  shell as in MadSTR istr=3).
+- `include/XSections/`, `src/XSections/`: integrators, all general in m3 != m4. The matrix elements
+  don't depend on the boost of the partonic system, so all parts are factorised into luminosity ×
+  partonic cross section, σ = ∫dτ L(τ) σ̂(τS) (`XSection::luminosity`, `integrate_tau`,
+  `convolve_with_luminosity`), and the PDFs enter only through luminosities.
+  `XSection_Tree` (Born) and `XSection_Virt` (virtual): adaptive Gauss–Kronrod in β = sqrt(1 − τ0/τ)
+  (`src/quadrature.cpp`), the τ nodes computed in forked processes, and Gauss–Kronrod in T at each ŝ.
+  `XSection_SC` (soft + hard-collinear, with the splitting kernels of `splitting_kernels.cpp`): the same τ
+  integral of θ- or T-integrated soft/Born functions times luminosities that carry the x and z dependence
+  (end-point terms in 1D, the hard-collinear z convolution in 2D). `XSection_HnonC` (hard non-collinear,
+  Cuba's Vegas over τ and a log phase-space map with an explicit Jacobian, L(τ) from a table; with DS a
+  multichannel integration, one Vegas run per channel: channel 0 plus one per resonance, which is
+  generated with a Breit–Wigner and reshuffled on shell as in MadSTR istr=3. The subtraction term uses
+  L(τ·resc²); for resc < 1 MadSTR's rescaled x stay below resc, so the two tails x > resc are subtracted,
+  sampled with one point per event in a 7th Vegas dimension (unused without DS). Leaving them out moved
+  q′q̄′ → q̃ g̃ q̄ by 0.85 %, integrating them exactly per point made DS 10 times slower).
 - `include/models/<Model>.hpp`, `src/models/<Model>/`: one class per model. The generated matrix
   elements `src/models/<Model>/<model>_*.cpp` have no includes of their own: those listed in
   `src/models/<Model>/matrix_elements.cmake` are compiled one by one with
@@ -169,13 +178,22 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 
 - `XSection_Virt` clears the LoopTools cache after every point (`clearcache()`): without it the cache
   grows with the number of points until the run is killed for lack of memory.
-- Cuba forks worker processes (number from `CUBACORES`, default all cores) in Tree, Virt and SC;
-  `XSection_HnonC` evaluates its integrand in threads (`std::execution::par_unseq`, oneTBB) with
-  Cuba's forking off. A fork after the TBB pool exists can hang (child stuck in a futex, CPU time frozen):
-  rerun, or set `CUBACORES=0`.
-- Cuhre's error estimate for S+HC is up to ~10 times too small; `--precision-sc` 6 keeps the bias below
-  the other errors (5 doesn't). Cuba is deterministic: identical runs give identical numbers, so rerunning
-  doesn't test the error estimate; vary δS, δC or the precision instead.
+- Virt and SC compute their τ nodes in forked processes (`quadrature::map_in_processes`, number from
+  `CUBACORES`, default all cores; LoopTools can't run in threads); `XSection_HnonC` evaluates its integrand
+  in threads (`std::execution::par_unseq`, oneTBB) with Cuba's forking off. A fork after the TBB pool exists
+  can hang (child stuck in a futex, CPU time frozen): rerun, or set `CUBACORES=0`.
+- PDFs are interpolated between grid knots (LHAPDF: cubic in ln x), with jumps in the derivatives at the
+  knots. Integrals over momentum fractions are split at the knots (`pdf_x_knots`, `luminosity_breakpoints`,
+  `quadrature::breakpoints`) and use fixed Gauss rules on each piece; without the split adaptive rules
+  don't converge (the collinear subtraction (f(x/z) − f(x))/(1 − z) acts like a derivative), and the old
+  Cuhre integration had biases of up to ~10 times its error estimate in S+HC. Near z -> 1 the
+  hard-collinear integrand has only the integrable log(1 − z): its map 1 − z = δS + (1 − x − δS)(1 − v)³
+  handles that also for δS = 0 (off-diagonal kernels); a log map in 1 − z down to δS made the integrand
+  fall exponentially and 7-point rules missed 4·10⁻⁴ with δS = 1e-9.
+- MSHT20 PDFs turn negative at large x, so L(τ) is negative for τ -> 1 (below 1e-15 of its value at
+  threshold): the hard part's table of ln L stops there.
+- The τ integrals are deterministic and their error estimates (|Kronrod − Gauss|) are conservative;
+  vary δS, δC or the precision to test the numerics.
 - Results needn't be bitwise identical after a change of the numerics; compare channels within errors.
 
 ## Comparing with other codes
