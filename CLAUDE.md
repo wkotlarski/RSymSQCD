@@ -144,6 +144,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - In the model files `dMGl1` is δm_g̃ (mass dimension 1) and `dMO21` is δm² (dimension 2).
   The φ_O mass isn't a parameter of its own: its mass counterterm is δm_O² + 8 m_g̃ δm_g̃ (m_O, m_g̃
   on shell), which has the UV divergence of the on-shell δm_φ² but not its finite part.
+- In the MRSSM the squark mass counterterm δm²_q̃ has no UV pole (Dirac gluino, "supersoft"), so a
+  missing or wrong squark mass counterterm passes every pole check (UV finiteness, IR pole cancellation):
+  only the finite part, compared with an independent calculation, shows it.
 - The Dirac gluino: squark loops renormalise only its λ component, so δZ_L != δZ_R in general (equal for
   degenerate squarks). The MRSSM SQCD one-loop beta function vanishes, so δg_s is UV finite by design;
   the simplified sgluon model needs the MS-bar pole in δg_s.
@@ -188,4 +191,20 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets.
 - Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
 - The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
+- The cross sections in 1707.04557 (Sec. 5, Tabs. 3-5) were computed with MadGraph5_aMC@NLO + GoSam and
+  hand-written counterterms in `ancillary/MG-validation/matrix.f90` ("method 2"); RSymSQCD (slicing) was
+  the cross-check. The original file (git 2d21a2f) had a wrong gg -> q̃ q̃* counterterm (fixed in c79f0a4):
+  its gg block multiplies the gluino mass counterterm by the squark-mass derivative factor, so the squark
+  mass counterterm is effectively missing. Tab. 4 (ũL ũR) agrees with the current references; Tab. 5
+  (ũL ũL*) differs at BM1 (0.512 vs 0.5145 fb) and BM3 (502 vs 520 fb); the wrong gg counterterm isn't the
+  cause (with it MadGraph + GoSam gives +0.1 %, +0.6 %, +7.3 % at BM1-3, while the current counterterms reproduce
+  RSymSQCD at all three). The paper's BM1 and BM3 values remain unexplained. See `VALIDATION.md`.
 - The gg -> q̃ q̃* virtual of 1707.04557 (App. C) was wrong; the unit-test reference agrees with MadLoop.
+- MadGraph5_aMC@NLO + GoSam + MadSTR (on-shell gluino in the real emission): MadSTR needs a gluino width in MG's
+  param card, but GoSam puts it into the t-channel gluino propagators of the virtual (Born off by 1e-5..1e-4,
+  then the PSP check zeroes the finite part). Give the OLP its own zero-width card through the `ModelFile` line
+  of `OLP_virtuals/OLE_order.olc` (the `P0_*/OLE_order.olc` are links to it). Launch MadSTR runs with
+  `<proc>/bin/aMCatNLO`, not from the MG shell. Put `set OLP GoSam` in the generation script: if
+  `mg5_configuration.txt` says MadLoop, MG silently generates the virtuals with MadLoop.
+- GoSam process directories: the Makefile doesn't track files `#include`d in `matrix/matrix.f90` (e.g. a
+  counterterm include), so touch `matrix.f90` after changing one, or the old object file is linked.

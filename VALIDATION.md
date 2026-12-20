@@ -65,6 +65,8 @@ Dirac gluino are wrong, so GoSam is the reference for gluino-exchange channels.
 | Process | Setup | RSymSQCD | Reference | Agreement |
 | --- | --- | --- | --- | --- |
 | pp → ũL ũL* | BMP1, μ = 1500 GeV | 0.514494(28) | MG5_aMC + GoSam 0.514428(91) | 0.7σ |
+| pp → ũL ũL* | BMP2, μ = 1500 GeV, DR | 0.30107(20) | MG5_aMC + GoSam + MadSTR istr=1 0.300923(55) | 0.7σ |
+| pp → ũL ũL* | BMP3, μ = 500 GeV, DR | 520.2(7) | MG5_aMC + GoSam + MadSTR istr=1 520.31(9) | 0.2σ |
 | pp → q̃ q̃ (ss) | m_q̃ 1500, m_g̃ 2000, m_O 100 TeV, DR | 6.4324(39) | MadSTR istr=1 (DR) 6.4331(36) | 0.13σ |
 | pp → q̃ q̃ (ss) | same, DS, Γ/m 1e-2 / 1e-3 / 1e-4 | 6.3580 / 6.3557 / 6.3555 | MadSTR istr=3 6.3601(38); grid 6.3536 | 0.1-0.6σ |
 | pp → q̃ q̃* (sb) | same, DS, Γ/m 1e-2 | 3.2287 | NNLL-fast grid 3.2393 | 0.3 % |
@@ -120,6 +122,12 @@ m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
 
 ## Open deviations and what isn't covered
 
+- Tab. 5 of 1707.04557 (ũL ũL*, MMHT2014nlo, 13 TeV) gives 0.512 / 0.301 / 502 fb at BM1-3, against 0.5145 / 0.3011 /
+  520.2 fb here and in MG5_aMC + GoSam with the current counterterms (rows above; values in fb). The paper's numbers
+  came from MG5_aMC + GoSam with the counterterms of `ancillary/MG-validation/matrix.f90` before c79f0a4, whose gg
+  block lacks the squark mass counterterm. Rerun with that gg counterterm (2026-12-20): 0.51491(9), 0.30261(6) and
+  558.30(9) fb, i.e. +0.1 %, +0.6 % and +7.3 %, while the paper is −0.5 %, 0 % and −3.5 %. So the old counterterm
+  isn't the cause, and the paper's BM1 and BM3 values are not reproduced. Tab. 4 (ũL ũR) agrees.
 - Four NLO test references (ũL ũL* BMP1 and BMP2, q̃L q̃R BMP2, q̃L q̃R + c.c. BMP2) differ in the soft+collinear part by about 5e-6 relative (2-6σ). The references predate the precision
   change of commit b728b4a and quote errors 10 times smaller than the current ones.
 - gg → q̃ g̃ with DR isn't generated (FORM runs out of memory); DS is available for that channel.
