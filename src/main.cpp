@@ -1,4 +1,5 @@
 #include "version.hpp"
+#include "card.hpp"
 #include "XSections/XSection_Tree.hpp"
 #include "XSections/XSection_Virt.hpp"
 #include "XSections/XSection_SC.hpp"
@@ -161,6 +162,9 @@ int main(int argc, char* argv[]) {
       ("enable-sc",   po::value<bool>() -> default_value(true), "")
       ("enable-hard", po::value<bool>() -> default_value(true), "")
       ("card,f", po::value<string>()->required(), "path to a run card")
+      ("set", po::value<std::vector<string>>()->composing(),
+       "override a run-card entry, \"section.key=value\" (e.g. --set masses.gluino=2500 or "
+       "--set \"collider setup.sqrt_S=13.6e3\"); can be repeated, a later one wins")
       ("subprocess", po::value<string>() -> default_value(""), "")
       ("log-level", po::value<string>() -> default_value("info"), "")
    ;
@@ -235,6 +239,21 @@ int main(int argc, char* argv[]) {
    catch (const std::exception& e) {
       std::cerr << "Error while trying to parse " << card << " (" << e.what() << ")\n";
       return 1;
+   }
+
+   if (vm.count("set")) {
+      try {
+         for (auto const& o : apply_card_overrides(pt, vm["set"].as<std::vector<string>>())) {
+            console->info("Run card entry {} = {} (set on the command line)", o.key, o.value);
+            if (o.added) {
+               console->warn("Run card entry {} isn't in the run card: added", o.key);
+            }
+         }
+      }
+      catch (const std::invalid_argument& e) {
+         console->error("{}", e.what());
+         return 1;
+      }
    }
 
    enum class Order {LO, NLO/*, NLO+NLL*/};

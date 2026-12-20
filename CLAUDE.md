@@ -14,7 +14,9 @@ its numbers: check it before validating something again, and add new checks to i
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
   `--subprocess=<name>` (one partonic channel, names as in the `subprocess == "..."` tests of main.cpp),
-  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (Cuba).
+  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (Cuba),
+  `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
+  added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set "collider setup.sqrt_S=13.6e3"`).
   Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors.
 - Run card (`run_cards/<Model>/<process>/*.ini`): `[collider setup]` sqrt_S, pdf (LHAPDF name), mu_r,
   mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO, NLO); `[masses]` squarks, gluino,

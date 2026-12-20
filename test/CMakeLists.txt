@@ -7,6 +7,14 @@ cmake_policy(SET CMP0110 NEW)
 
 find_program(RUBY_EXECUTABLE NAMES ruby REQUIRED)
 
+# run-card overrides (--set)
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(card_overrides card_overrides.cpp ${PROJECT_SOURCE_DIR}/src/card.cpp)
+target_include_directories(card_overrides PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(card_overrides GTest::gtest GTest::gtest_main Boost::boost)
+add_test("run-card overrides" card_overrides)
+
 # test matrix elements
 # ------------------------------------------------------------------------------------------------------
 
