@@ -29,16 +29,26 @@ Switch[processNr,
    (* squark gluino *)
    12, process = {F[3, {1}], V[5]} -> {S[13, {1}], -F[15]}; fileName = "ug_suLglbar",
    13, process = {F[3, {1}], V[5]} -> {S[13, {4}], F[15]}; fileName = "ug_suRgl",
+   (* sgluon pair in the simplified model (S[25] = real colour-octet scalar O) *)
+   14, process = {F[3, {1}], -F[3, {1}]} -> {S[25], S[25]}; fileName = "uubar_OO",
+   15, process = {V[5], V[5]} -> {S[25], S[25]}; fileName = "gg_OO",
    _, Print["Unknown process ", processNr]
+];
+
+(* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
+   u g -> suL gl (fileName without "bar") *)
+If[model === "MSSM" && MemberQ[{12}, processNr],
+   process = process /. -F[15] -> F[15];
+   fileName = StringReplace[fileName, "glbar" -> "gl"]
 ];
 
 colPolAverage =
    Switch[processNr,
       1, 1/9,
       2, 1/8^2 1/2^2,
-      3|5|6|8|9|10, 1/3^2,
+      3|5|6|8|9|10|14, 1/3^2,
       (* 7, 1/8^2*1/(Dminus4+2)^2, *)
-      7|11, 1/8^2*1/2^2,
+      7|11|15, 1/8^2*1/2^2,
       (* the quark helicity is averaged by FormCalc *)
       12|13, 1/(3*8)*1/2,
       _, Print["Unknown color/polarization averaging factor"]; Quit[1]
@@ -48,6 +58,8 @@ finalStateSymmetry =
    Switch[processNr,
       1|2, 1/2,
       3|4|5|6|7|8|9|10|11|12|13, 1,
+      (* identical sgluons *)
+      14|15, 1/2,
       _, Print["Unknown final state symmetry factor"]; Quit[1]
    ];
 
@@ -60,7 +72,7 @@ Neglect[Yu[__]] = 0;
 Neglect[Yd[__]] = 0;
 
 (* masses of the final-state particles 3 and 4 *)
-massOf[f_] := If[MatchQ[f, (-1)^_. F[15, ___] | -F[15, ___]], MassGlu, MassSq];
+massOf[f_] := Which[MatchQ[f, F[15, ___] | -F[15, ___]], MassGlu, MatchQ[f, S[25, ___]] && model === "Sgluons", MassO, True, MassSq];
 {mass3, mass4} = massOf /@ List @@ process[[2]];
 (* FormCalc averages over the helicities of all external fermions: sum over
    those of the outgoing gluinos *)
@@ -144,7 +156,7 @@ total = total /. MassFu[1|2]|MassFd[_]|Yu[_,_]|Yd[_,_]|g1|g2 ->0 /. Den[x_,y_]:>
 If[!FreeQ[total, _eta],
    WriteString["stdout", "Checking gauge invariance... "];
    (* 7 is *probably* to complicated to prove cancellation or eta terms *)
-   If[MemberQ[{7, 11, 12, 13}, processNr],
+   If[MemberQ[{7, 11, 12, 13, 15}, processNr],
       total = total /. gaugeVectorRules //. momReplaceRules //. bornPairRules;
    ];
    (*
@@ -195,7 +207,7 @@ total = total*colPolAverage*finalStateSymmetry*helSum;
 Unprotect[Power];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
-squareAbbreviation = {MassGlu, MassSq, MassTop, MasssigmaO, MassphiO, mu};
+squareAbbreviation = {MassGlu, MassSq, MassO, MassTop, MasssigmaO, MassphiO, mu};
 (Format[Power[#, 2], CForm] := Format[ToString[#] <> "2", OutputForm])& /@ squareAbbreviation;
 Format[Power[mu, -2], CForm] := Format["1/mu2", OutputForm];
 Format[Power[x_ /; MemberQ[squareAbbreviation, x], i_Integer /; EvenQ[i]], CForm] := Format["pow<" <> ToString[i/2] <> ">(" <> ToString@CForm[x^2] <> ")", OutputForm];
@@ -225,14 +237,44 @@ total = phaseSpaceDminus4pow1*total /. abbrFinalStateMasses /. MassSu[_]|MassSd[
 totalRef =
    Refine[
       Re[total],
-      Assumptions->And@@(Element[#, Reals]& /@ {S,T,U,Dminus4,MassGlu,MassSq,MassTop,FiniteGs,alphas,Divergence})&& And@@(#>0& /@ {MassSq, MasssigmaO, MassphiO, MassTop, MassGlu, mu})&&T!=MassGlu^2&&U!=MassGlu^2&&S>0&&Dminus4!=-2&&S!=MassphiO^2&&T!=MassSq^2&&U!=MassSq^2&&T*U>mass3^2*mass4^2
+      Assumptions->And@@(Element[#, Reals]& /@ {S,T,U,Dminus4,MassGlu,MassSq,MassO,MassTop,FiniteGs,alphas,Divergence})&& And@@(#>0& /@ {MassSq, MassO, MasssigmaO, MassphiO, MassTop, MassGlu, mu})&&T!=MassGlu^2&&U!=MassGlu^2&&S>0&&Dminus4!=-2&&S!=MassphiO^2&&T!=MassSq^2&&U!=MassSq^2&&T*U>mass3^2*mass4^2
    ];
 
 Print["Expanding B*V to order Dminus4^", $Dminus4MaxPower];
 (* Include Dminus4 offset of 2-body phase space.
    4d phase space will be included in the integration routine *)
-totalSeries = Series[totalRef, {Dminus4, 0, $Dminus4MaxPower}];
-If[SeriesCoefficient[total, 2] =!= 0,
+(* Refine leaves Re around sums of loop functions with Dminus4-dependent
+   coefficients (g g -> O O): Collect can't see the loop functions inside, and
+   Series of such Re[...] ran for hours. Everything but the loop functions is
+   real, so distribute Re over sums and real factors. *)
+realFactorQ[x_] := FreeQ[x, _A0|_B0i|_C0i|_D0i|Complex];
+totalRef = totalRef //. {
+   Re[x_Plus] :> (Re /@ x),
+   Re[x_Times] :> With[{r = Select[x, realFactorQ]}, r*Re[x/r] /; r =!= 1],
+   Re[x_?realFactorQ] :> x};
+
+(* The loop functions don't depend on Dminus4: expand only their coefficients.
+   With a gluino or a sgluon in the final state FullSimplify of the whole
+   expression doesn't finish in many hours (more mass scales), so simplify
+   the coefficient of each loop function here, with a time limit. The
+   TimeConstraint of Simplify limits each transformation, not the call: on a
+   large coefficient (u g -> suL gl in the MSSM) it ran for hours, so limit the
+   wall-clock time with TimeConstrained and keep the coefficient unsimplified
+   when it runs out (a dot is printed for each). Collecting the result once more
+   didn't finish for u g -> suL gl in the MSSM, so it's done only here. *)
+virtLoopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
+simplifyCoefficientsQ = MemberQ[{mass3, mass4}, MassGlu | MassO];
+simplifyCoefficient[c_] :=
+   TimeConstrained[Simplify[c, Assumptions -> U == uOfST, TimeConstraint -> 5], 5,
+      WriteString["stdout", "."]; c];
+virtCoefficients = Table[
+   Module[{t0 = AbsoluteTime[], res},
+      res = Collect[totalRef, virtLoopFunction,
+         If[simplifyCoefficientsQ, simplifyCoefficient, Identity][SeriesCoefficient[#, {Dminus4, 0, n}]]&];
+      Print["  Dminus4^", n, ": ", Round[AbsoluteTime[] - t0], " s"];
+      res],
+   {n, 0, $Dminus4MaxPower}];
+If[virtCoefficients[[3]] =!= 0,
    Print["INFO: There are O(Dminus4^2) terms"]
 ];
 
@@ -246,6 +288,7 @@ WriteString[
 "double " <> model <> "::matrixTree_" <> fileName <> "(const double alphas, const double S, const double T, const int Dminus4SeriesCoeff) const {\n" <>
    If[!FreeQ[dDimBorn, MassGlu^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassGlu], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassSq],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassTop^n_ /; EvenQ[n]],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
    If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassphiO^n_ /; EvenQ[n]],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
@@ -276,27 +319,22 @@ WriteString[
    }\n}\n"
 ];
 
-(* With the gluino pair in the final state FullSimplify of the whole
-   expression doesn't finish in many hours (more mass scales), so simplify
-   only the coefficient of each loop function, with a time limit. *)
-loopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
 simplifyVirt[expr_] :=
-   If[MemberQ[{mass3, mass4}, MassGlu],
-      Collect[expr, loopFunction,
-         Simplify[#, Assumptions -> U == uOfST, TimeConstraint -> 10]&],
+   If[simplifyCoefficientsQ,
+      expr,
       FullSimplify[expr, Assumptions -> U == uOfST, TimeConstraint -> Infinity]
    ];
 
 (* WRITE VIRT ME TO ORD(eps^2) *)
 Print["Dminus4^0"];
 total0 =
-   simplifyVirt[SeriesCoefficient[totalSeries, 0]];
+   simplifyVirt[virtCoefficients[[1]]];
 Print["Dminus4^1"];
 totalDm4 =
-   simplifyVirt[SeriesCoefficient[totalSeries, 1]];
+   simplifyVirt[virtCoefficients[[2]]];
 Print["Dminus4^2"];
 totalDm4Sq =
-   simplifyVirt[SeriesCoefficient[totalSeries, 2]];
+   simplifyVirt[virtCoefficients[[3]]];
 
 filePath = FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> fileName <> "_virt_matrix.cpp"}];
 Print["Writing ME to " <> filePath];
@@ -309,6 +347,7 @@ WriteString[
    If[!FreeQ[total, MassTop^2],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
    If[!FreeQ[total, MasssigmaO^2],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[total, MassphiO^2],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
+   If[!FreeQ[total, MassO^2] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
 "   const double mu2 = pow<2>(mu);
    const double U = " <> uOfSTC <> ";
    setmudim(mu2);
@@ -335,6 +374,7 @@ numerics = {
   S -> 6000^2, T -> -22208172,
   mu->1500,
   MassTop->172,
+  MassO->1000,
   MasssigmaO->5000,
   MassphiO->Sqrt[5000^2 + 4*1000^2]
 };

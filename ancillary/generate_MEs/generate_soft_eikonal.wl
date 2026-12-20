@@ -49,12 +49,28 @@ Switch[processNr,
    19,
       process = {F[3, {1}], V[5]} -> {S[13, {1}], -F[15]};
       procName = "ug_suLglbarg",
+   (* sgluon pair in the simplified model (S[25] = real colour-octet scalar O) *)
+   26,
+      process = {F[3, {1}], -F[3, {1}]} -> {S[25], S[25]};
+      procName = "uubar_OOg",
+   27,
+      process = {V[5], V[5]} -> {S[25], S[25]};
+      procName = "gg_OOg",
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
+(* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
+   u g -> suL gl (fileName without "bar") *)
+If[model === "MSSM" && MemberQ[{19}, processNr],
+   process = process /. -F[15] -> F[15];
+   procName = StringReplace[procName, "glbar" -> "gl"]
+];
+
 (* averaging factors as in generate_soft2.wl *)
-colAverage = Switch[processNr, 5|15, 1/9, 7|16, 1/8^2, 19, 1/(3*8)];
-polAverage = Switch[processNr, 5|15, 1, 7|16, 1/2^2, 19, 1/2];
+colAverage = Switch[processNr, 5|15|26, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
+polAverage = Switch[processNr, 5|15|26, 1, 7|16|27, 1/2^2, 19, 1/2];
+(* identical particles in the final state (the sgluon pair) *)
+finalStateSymmetry = If[process[[2, 1]] === process[[2, 2]], 1/2, 1];
 (* FormCalc averages over the helicities of all external fermions: sum over
    those of the outgoing gluinos *)
 helSum = 2^Count[List @@ process[[2]], F[15] | -F[15]];
@@ -75,9 +91,10 @@ born2 = PolarizationSum[born2[[1]] /. born2[[2]] /. HelicityME[born]];
 (* ---- colour ---- *)
 legs = Flatten[List @@ process];
 (* the colour index FeynArts gives each leg, and its dimension *)
-colIndex[i_] := If[MatchQ[legs[[i]], V[5] | F[15] | -F[15]],
+adjointQ[f_] := MatchQ[f, V[5] | F[15] | -F[15] | S[25]];
+colIndex[i_] := If[adjointQ[legs[[i]]],
    ToExpression["Glu" <> ToString[i]], ToExpression["Col" <> ToString[i]]];
-colDim[i_] := If[MatchQ[legs[[i]], V[5] | F[15] | -F[15]], 8, 3];
+colDim[i_] := If[adjointQ[legs[[i]]], 8, 3];
 
 lambda = {
    {{0,1,0},{1,0,0},{0,0,0}}, {{0,-I,0},{I,0,0},{0,0,0}}, {{1,0,0},{0,-1,0},{0,0,0}},
@@ -169,7 +186,7 @@ bornCorr[i_, j_] := bornCorr[i, j] =
 
 (* checks: T_k.T_k = C_k and Sum_l T_k.T_l = 0 *)
 casimir[i_] := If[colDim[i] == 8, 3, 4/3];
-numPoint = {S -> 7^2, T -> -11, MassGlu -> 3, MassSq -> 4, Dminus4 -> 1/7};
+numPoint = {S -> 7^2, T -> -11, MassGlu -> 3, MassSq -> 4, MassO -> 3, Dminus4 -> 1/7};
 Do[
    (* TrueQ: a symbol left in the expression must fail the check *)
    If[!TrueQ[Chop[N[(bornCorr[i, i] - casimir[i] bornIdentity) /. numPoint, 30]] == 0],
@@ -185,7 +202,7 @@ Conjugate[alphas] ^= alphas;
 result = -4 Pi alphas Sum[
    bornCorr[i, j] dotBorn[i, j]/(dotSoft[[i]] dotSoft[[j]]),
    {i, 4}, {j, 4}];
-result = result/(alphas*Pi)^3*colAverage*polAverage*helSum;
+result = result/(alphas*Pi)^3*colAverage*polAverage*helSum*finalStateSymmetry;
 (* the couplings enter only as (4 Pi alphas)^3/(alphas Pi)^3: cancel them *)
 result = result /. alphas -> 1/Pi;
 If[!FreeQ[result, alphas | Pi], Print["Error: alphas or Pi left"]; Quit[1]];

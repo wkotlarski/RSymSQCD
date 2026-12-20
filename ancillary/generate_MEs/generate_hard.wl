@@ -23,7 +23,7 @@ diagSubtraction = StringStartsQ[scheme, "DS"];
 
 Switch[model,
    (* exclude W, Z, gamma *)
-   "MSSM"|"MRSSM", SetOptions[InsertFields, Model -> model <> "EWSB_myRenConst", InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}],
+   "MSSM"|"MRSSM"|"Sgluons", SetOptions[InsertFields, Model -> model <> "EWSB_myRenConst", InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}],
    (* exclude W, Z *)
    "SMQEDQCD", SetOptions[InsertFields, Model -> "SMQCD", InsertionLevel -> {Particles}, ExcludeParticles -> {V[2], V[3]}],
    "SMQCD", SetOptions[InsertFields, Model -> "SMQCD", InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}],
@@ -110,7 +110,27 @@ Switch[processNr,
    25,
       process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -F[15], -F[4, {1}]};
       procName = "udbar_suLglbardbar";,
+   (* sgluon pair in the simplified model (S[25] = real colour-octet scalar O) *)
+   26,
+      process = {F[3, {1}], -F[3, {1}]} -> {S[25], S[25], V[5]};
+      procName = "uubar_OOg";,
+   27,
+      process = {V[5], V[5]} -> {S[25], S[25], V[5]};
+      procName = "gg_OOg";,
+   28,
+      process = {V[5], F[3, {1}]} -> {S[25], S[25], F[3, {1}]};
+      procName = "gu_OOu";,
+   29,
+      process = {V[5], -F[3, {1}]} -> {S[25], S[25], -F[3, {1}]};
+      procName = "gubar_OOubar";,
    _, Print["Unknown process ", processNr]; Quit[1]
+];
+
+(* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
+   u g -> suL gl g etc. (procName without "bar" for the gluino) *)
+If[model === "MSSM" && 19 <= processNr <= 25,
+   process = process /. -F[15] -> F[15];
+   procName = StringReplace[procName, "glbar" -> "gl"]
 ];
 
 gluinoQ[f_] := MatchQ[f, F[15, ___] | -F[15, ___]];
@@ -127,7 +147,9 @@ If[StringEndsQ[scheme, "gl"] && !squarkGluino,
    If[gluinoPair || (squarkGluino && !StringEndsQ[scheme, "gl"]),
       {S[13], MassSq, WidthSq}, {F[15], MassGlu, WidthGlu}];
 (* masses of the final-state particles 3 and 4 *)
-{mass3, mass4} = If[gluinoQ[#], MassGlu, MassSq]& /@ (List @@ process[[2]])[[{1, 2}]];
+{mass3, mass4} = Which[gluinoQ[#], MassGlu, MatchQ[#, S[25, ___]], MassO, True, MassSq]& /@ (List @@ process[[2]])[[{1, 2}]];
+(* identical particles in the final state (the sgluon pair) *)
+finalStateSymmetry = If[process[[2, 1]] === process[[2, 2]], 1/2, 1];
 
 (* For gg->gluino gluino* g, FormCalc's TermCollect (pulling common factors
    out of the sums read back from FORM) cycles in its //. and hits the
@@ -353,8 +375,9 @@ colAverage =
       6, 1/9,
       7, 1/8^2,
       9|10|11|12|13|14|17|18|19, 1/8*1/3,
-      15|21|22|23|24|25, 1/9,
-      16|20, 1/8^2,
+      15|21|22|23|24|25|26, 1/9,
+      16|20|27, 1/8^2,
+      28|29, 1/8*1/3,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -367,8 +390,9 @@ polAverage =
       6, 1,
       7, 1/2^2,
       9|10|11|12|13|14|17|18|19, 1/2,
-      15|21|22|23|24|25, 1,
-      16|20, 1/2^2,
+      15|21|22|23|24|25|26, 1,
+      16|20|27, 1/2^2,
+      28|29, 1/2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
@@ -381,10 +405,13 @@ helSum =
       (* outgoing gluino (and quark) *)
       19, 2,
       20|21|22|23|24|25, 4,
+      (* sgluon pair (and outgoing quark) *)
+      26|27, 1,
+      28|29, 2,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
-result = result*colAverage*helSum*polAverage;
+result = result*colAverage*helSum*polAverage*finalStateSymmetry;
 
 Needs["MultivariateApart`", FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "MultivariateApart.wl"}]];
 result = result /. MassSu[_]|MassSd[_]->MassSq;
@@ -412,7 +439,7 @@ If[diagSubtraction,
 Unprotect[Power];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
-squareAbbreviation = {MassGlu, MassSq, MassTop, MasssigmaO, MassphiO, mu};
+squareAbbreviation = {MassGlu, MassSq, MassO, MassTop, MasssigmaO, MassphiO, mu};
 (Format[Power[#, 2], CForm] := Format[ToString[#] <> "2", OutputForm])& /@ squareAbbreviation;
 Format[Power[x_ /; MemberQ[squareAbbreviation, x], i_Integer /; EvenQ[i]], CForm] := Format["pow<" <> ToString[i/2] <> ">(" <> ToString@CForm[x^2] <> ")", OutputForm];
 Protect[Power];
@@ -433,7 +460,8 @@ preamble[expr_] :=
    const double T   = pow<2>(" <> ToString[mass3] <> ") - 2*k13;
    const double S35 = pow<2>(" <> ToString[mass3] <> ") + 2*k35;\n" <>
    If[!FreeQ[expr, MassGlu^n_ /; EvenQ[n]], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
-   If[!FreeQ[expr, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""];
+   If[!FreeQ[expr, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[expr, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""];
 
 (* Breit-Wigner factors of the DS functions, see above *)
 widthPreamble[expr_] := StringJoin[

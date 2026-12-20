@@ -3,6 +3,7 @@ expr = Get[$ScriptCommandLine[[2]]];
    pairs (glglbar), squark + gluino (gl), squark pairs *)
 {mass3, mass4} = Which[
    StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], {MassGlu, MassGlu},
+   StringContainsQ[$ScriptCommandLine[[2]], "_OO"], {MassO, MassO},
    StringContainsQ[Last@StringSplit[$ScriptCommandLine[[2]], "/"], "gl"], {MassSq, MassGlu},
    True, {MassSq, MassSq}];
 equalMasses = mass3 === mass4;
@@ -136,12 +137,15 @@ resAllOrd = TimeConstrained[FullSimplify[resAllOrd], 600,
 Unprotect[Power];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
 Format[Power[x_, i_Integer], CForm] := Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
-squareAbbreviation = {MassGlu, MassSq, MassTop, MasssigmaO, MassphiO, mu};
+squareAbbreviation = {MassGlu, MassSq, MassO, MassTop, MasssigmaO, MassphiO, mu};
 (Format[Power[#, 2], CForm] := Format[ToString[#] <> "2", OutputForm])& /@ squareAbbreviation;
 Format[Power[x_ /; MemberQ[squareAbbreviation, x], i_Integer /; EvenQ[i]], CForm] := Format["pow<" <> ToString[i/2] <> ">(" <> ToString@CForm[x^2] <> ")", OutputForm];
 Protect[Power];
 
-model="MRSSM";
+(* the model from the directory of the input, soft_mes/<model>/ *)
+model = FileNameTake[DirectoryName[$ScriptCommandLine[[2]]]] /.
+   {"mssm" -> "MSSM", "mrssm" -> "MRSSM", "sgluons" -> "Sgluons"};
+If[!MemberQ[{"MSSM", "MRSSM", "Sgluons"}, model], Print["Unknown model ", model]; Quit[1]];
 tempName=Last@StringSplit[$ScriptCommandLine[[2]], "/"];
 tempName=StringSplit[tempName, "_"];
 fileName=tempName[[1]] <> "_" <> tempName[[2]];
@@ -167,6 +171,7 @@ WriteString[
    If[!FreeQ[resOrd, mu2],  "   const double mu2 = pow<2>(mu);\n", ""] <>
    If[!FreeQ[resOrd, alphas3],  "   const double alphas3 = pow<3>(alphas);\n", ""] <>
    If[!FreeQ[resOrd, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[resOrd, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
 "   const double res = " <>
    StringReplace[
       ToString@CForm[

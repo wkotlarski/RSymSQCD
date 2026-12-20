@@ -1,8 +1,11 @@
 Get[FileNameJoin[{DirectoryName @ $InputFileName, "Apart.m"}]];
 
 (* mass of the final-state particle 3 (S35 = (p3 + p5)^2): a gluino for gluino
-   pairs, else a squark *)
-mass3 = If[StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu, MassSq];
+   pairs, a sgluon for sgluon pairs, else a squark *)
+mass3 = Which[
+   StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu,
+   StringContainsQ[$ScriptCommandLine[[2]], "_OO"], MassO,
+   True, MassSq];
 origExpr = Expand[Get[$ScriptCommandLine[[2]]] /. S35 -> S35p + mass3^2];
 
 findPower[expr_]:=Module[{res, x},
