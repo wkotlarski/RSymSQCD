@@ -123,6 +123,7 @@ m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
 - Four NLO test references (ũL ũL* BMP1 and BMP2, q̃L q̃R BMP2, q̃L q̃R + c.c. BMP2) differ in the soft+collinear part by about 5e-6 relative (2-6σ). The references predate the precision
   change of commit b728b4a and quote errors 10 times smaller than the current ones.
 - gg → q̃ g̃ with DR isn't generated (FORM runs out of memory); DS is available for that channel.
-- The φ_O (scalar sgluon) mass counterterm in the MRSSM model file is wrong; φ_O pair production isn't implemented.
+- φ_O (scalar sgluon) pair production isn't implemented. Its mass counterterm, δm_O² + 8 m_g̃ δm_g̃, is checked only
+  for its UV divergence (equal to that of the on-shell δm_φ²).
 - No external NLO reference exists for the Dirac gluino pair, MRSSM squark + gluino or the σ_O pair; they rest on the
   matrix-element, pole, cutoff and decoupling checks above.

@@ -432,7 +432,7 @@ C[-S[13, {gt1,ct1}], S[13, {gt2, ct2}]] ==
   {{0, (-I)*(dZPOc1)*
      IndexDelta[ct1, ct2]}, 
    {0, (-I/2)*IndexDelta[ct1, ct2]*
-     (2*dMO21+8*dMGl1 + dZPOc1*
+     (2*dMO21 + 16*MassGlu*dMGl1 + dZPOc1*
        TheMass[S[25, {ct1}]]^2 + dZPOc1*
        TheMass[S[25, {ct2}]]^2)}}, 
 
@@ -590,11 +590,15 @@ dZgs1restore := g3^2/(16*Pi^2)*(-2/3*Dminus4*Divergence);
 RenConst[dZGG1] := FieldRC[V[5]];
 
 (* the pseudoscalar sgluon sigma_O = S[26], on shell; dMO21 is delta m_O^2 (mass
-   dimension 2), m_sigmaO = m_O. The scalar phi_O = S[25] (dZPOc1) isn't
-   renormalized yet: its mass counterterm 2*dMO21+8*dMGl1 above is wrong, with
-   m_phiO^2 = m_O^2 + 4 m_gl^2 it is 2*dMO21 + 16*MassGlu*dMGl1. *)
+   dimension 2), m_sigmaO = m_O. *)
 RenConst[dZSOc1] := FieldRC[S[26]];
 RenConst[dMO21] := MassRC[S[26]];
+(* the scalar sgluon phi_O = S[25]: field on shell; its mass is not a parameter of
+   its own, m_phiO^2 = m_O^2 + 4 m_gl^2, so its mass counterterm above is
+   delta m_O^2 + 8 m_gl delta m_gl (2*dMO21 + 16*MassGlu*dMGl1 in the bracket),
+   with m_O and m_gl on shell. The UV divergences of the on-shell delta m_phiO^2
+   agree with it; the finite part differs from an on-shell phi_O mass. *)
+RenConst[dZPOc1] := FieldRC[S[25]];
 (*-------------------------------------------------------------------*)
 
 (*Set mixing matrices to identities*) 
