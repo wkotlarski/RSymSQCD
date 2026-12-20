@@ -3,59 +3,137 @@
 NLO (S)QCD corrections to pair production of coloured particles at the LHC in the MRSSM, the MSSM and
 a sgluon simplified model, with two-cutoff phase-space slicing (δS, δC; Harris–Owens, hep-ph/0102128).
 Reference calculation: arXiv:1707.04557 (squark production in the MRSSM); the renormalisation
-constants are collected in Sec. 4 there.
+constants are collected in Sec. 4 there. `VALIDATION.md` lists every comparison with other codes and
+its numbers: check it before validating something again, and add new checks to it.
+
+## Building, running, testing
+
+- Build: `cmake -Bbuild -DCMAKE_PREFIX_PATH="<Cuba>;<LoopTools>" -DENABLE_TESTS=On` (or `CUBA_PREFIX`,
+  `LT_PREFIX`, `LHAPDF6_ROOT_DIR`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
+  Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
+- Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
+  (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
+  `--subprocess=<name>` (one partonic channel, names as in the `subprocess == "..."` tests of main.cpp),
+  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (Cuba).
+  Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors.
+- Run card (`run_cards/<Model>/<process>/*.ini`): `[collider setup]` sqrt_S, pdf (LHAPDF name), mu_r,
+  mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO, NLO); `[masses]` squarks, gluino,
+  top, and pseudoscalar_sgluon (MRSSM, = m_O) or sgluon (Sgluons); `[technical parameters]` dS, dC,
+  WidthOverMass (< 0: diagram removal (DR), > 0: diagram subtraction (DS) with Γ = WidthOverMass·m),
+  eta_sign, delta.
+- Implemented processes (`process = ...`):
+
+  | Process | MRSSM | MSSM | Sgluons |
+  | --- | --- | --- | --- |
+  | pp_suLsuR, pp_sqLsqR, pp_sqLsqR+cc, pp_sqsqdagger | LO, NLO | | |
+  | pp_suLsuLdagger | LO, NLO | NLO | |
+  | pp_glglbar (Dirac gluino pair) | LO, NLO | | |
+  | pp_sqgl+cc (squark + gluino) | LO, NLO | NLO | |
+  | pp_OO (MRSSM: σ_O pair) | LO, NLO | | LO, NLO |
+
+  The MSSM has no LO branch in main.cpp (`case Model::MSSM: break`).
+- Tests: `ctest --test-dir build` (`-R <regex>`, `-j`). GoogleTest unit tests of the matrix elements
+  (tree, virtual, soft, hard against stored values; pole cancellation), then LO and NLO cross sections
+  run from the cards and compared with `test/ref_outputs/{LO,NLO}/*.json` by `test/compare_json_outputs.rb`
+  (each part of each channel within 2σ). NLO tests take minutes each. Sgluon cross sections are compared
+  with fixed numbers by `test/compare_total_xsection.rb`. Some unit tests compare doubles exactly and fail
+  in the last bits on other compilers or flags.
+- To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
+  commit why (a new matrix element, a bug fix) and by how much the channels moved.
 
 ## Layout
 
 - `src/main.cpp`: reads the INI run card, selects model and process, sets up the integrators per
-  partonic channel and writes the JSON output. The squark–gluino NLO block is a generic lambda
-  `squark_gluino_nlo(model, params, mes)` shared by the MRSSM and the MSSM.
-- `include/XSection*.hpp`, `src/XSection*.cpp`: integrators (Born, virtual, soft+collinear (SC),
-  hard non-collinear (HnonC)), with Cuba; unequal final-state masses are supported.
+  partonic channel and writes the JSON output. Shared pieces are generic lambdas and helpers:
+  `squark_gluino_nlo(model, params, mes)` (MRSSM and MSSM), `sgluon_pair_lo/nlo` (MRSSM σ_O and
+  Sgluons), `diagram_subtraction`, `mrssm_diagram_subtraction`, `squark_gluino_hard` (picks NoDR, DR,
+  DS, DRgl or DSgl from the masses and WidthOverMass; throws where no DR matrix element exists).
+- `include/XSections/`, `src/XSections/`: integrators, all with Cuba, all general in m3 != m4:
+  `XSection_Tree` (Born), `XSection_Virt` (virtual), `XSection_SC` (soft + hard-collinear, with the
+  splitting kernels of `splitting_kernels.cpp`), `XSection_HnonC` (hard non-collinear, Vegas over a log
+  phase-space map with an explicit Jacobian; with DS a multichannel integration, one Vegas run per
+  channel: channel 0 plus one per resonance, which is generated with a Breit–Wigner and reshuffled on
+  shell as in MadSTR istr=3).
 - `include/models/<Model>.hpp`, `src/models/<Model>/`: one class per model. The generated matrix
   elements `src/models/<Model>/<model>_*.cpp` have no includes of their own: those listed in
   `src/models/<Model>/matrix_elements.cmake` are compiled one by one with
   `src/models/<Model>/matrix_element.hpp` included in front (`-include`); the rest are
   `#include`d in `<Model>.cpp`. Add new generated files to `matrix_elements.cmake`.
 - `ancillary/`: not distributed. FeynArts model files with counterterms
-  (`<Model>EWSB_myRenConst.mod`) and the Mathematica generators in `ancillary/generate_MEs/`.
-- `run_cards/<Model>/<process>/*.ini`, `test/` (GoogleTest unit tests; LO/NLO cross sections
-  compared with `test/ref_outputs/` by `test/compare_json_outputs.rb`).
+  (`<Model>EWSB_myRenConst.mod`) and the Mathematica generators in `ancillary/generate_MEs/`
+  (intermediate soft-limit files in `ancillary/generate_MEs/soft_mes/<model>/`).
+- `run_cards/<Model>/<process>/*.ini`, `test/`, `test/ref_outputs/`.
+
+## Matrix-element conventions
+
+- Virtual: `matrixVirt_*(alphas, s, t, FiniteGs, n, k, mu)` returns the coefficient of Dminus4^n ε^k
+  (k = 0, −1, −2; Dminus4 = −2ε). `XSection_Virt` builds the finite part as
+  V(0,0) − 2 V(1,−1) + π²/6 V(0,−2) + 4 V(2,−2) (the π²/6 term from the different ε prefactors of the
+  virtual and the soft part), with `FiniteGs = 1` only in the first term. Accordingly the single pole is
+  V(0,−1) − 2 V(1,−2) when the Born has O(ε) parts; leaving the second term out leaves −2 C_F B_ε/B.
+- Pole cancellation, in units of (α_s/2π)·Born: double pole V + S = 0; single pole V + S + 2·A1 = 0 with
+  A1_q = C_F(2 ln δS + 3/2) and A1_g = 2 C_A ln δS + (11 C_A − 2 n_f)/6 for each initial-state parton.
+- Soft: `matrixSoft_*_{dp,sp,finite}`. Hard: `matrixHard_*` (NoDR), `_DR`, `_DS` with the resonant
+  numerators `_DS_res35` (gluino in s35) and `_DS_res45` (squark in s45).
+- Flavour weights `{i, j, weight}` in the channel lists: charge-conjugate processes have the same
+  matrix element but antiquark PDFs, so they need their own entries (negative PDG codes); only for
+  q q̄ and g g initial states does CP map the conjugate onto the same initial state. Weights count
+  the L/R squarks, the two beam orderings and equal-ME flavours (e.g. 2·2·4 for g q -> q̃ q̃′* q′).
+- q q̄′ -> q̃ q̃′* is t-channel gluino exchange only (crossing of q q̃ scattering): use the u d̄ MEs
+  (process 16/28/30/31), not the uu -> ũL ũR ones, which agree only at Born level. q_i q_j -> q̃ q̃ may use
+  the uu -> ũL ũR ME (no t/u interference for massless quarks, exact also at one loop).
+- R-symmetry: u g -> ũL g̃̄ and u g -> ũR g̃ only; the two have identical MEs (factor 2 for L/R).
 
 ## Generating matrix elements (`ancillary/generate_MEs/`)
 
 Run with `wolframscript -file <script> <args>` from a directory that contains the model file
 `<Model>EWSB_myRenConst.mod`: FeynArts loads it from the working directory. Output goes to
 `src/models/<Model>/` relative to the working directory, so copy the results into the repository.
+Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and `.mx` dumps are left there).
 
 - `generate_virt.wl <Model> <nr>`: Born and virtual (with counterterms) to O(Dminus4^2); checks
   gauge invariance and UV finiteness and prints the IR poles at a numerical point.
 - `generate_soft_eikonal.wl <Model> <nr>` → `partial_fraction_soft.wl <file>` →
   `integrate_soft.wl <file-fractioned>`: soft limit from colour-correlated Borns, integrated over the
   soft region (writes `matrixSoft_*_{dp,sp,finite}`). `generate_soft2.wl` is the older route via the
-  full 2→3 matrix element.
+  full 2→3 matrix element (`SoftLimit` keeps only the leading E5^-2 term before the partial fractions).
 - `generate_hard.wl <Model> <nr> <NoDR|DR|DS|DRgl|DSgl>`: 2→3 real emission; DR/DS (diagram
   removal/subtraction) for an on-shell squark (s45), DRgl/DSgl for an on-shell gluino (s35).
 - Process numbers differ between the scripts; see the `Switch[processNr, ...]` at their top.
 - The MSSM shares the process numbers with the MRSSM: for the Majorana gluino `-F[15] -> F[15]`
   and "glbar" → "gl" in the names.
+- Adding a process: a `Switch` entry in each script (process, file name, colour/spin average, final-state
+  symmetry factor, helicity factor for external fermions), masses in `massOf`/`mass3`/`mass4`, then
+  generate born+virt, the soft chain and the hards; declare the functions in `<Model>.hpp`, add the files
+  to `matrix_elements.cmake`, wire the channels in main.cpp, add a run card. Then check, in this order:
+  Born and real emission against MadGraph standalone at phase-space points, pole cancellation at many
+  points, δS/δC independence of the cross section, DS: Γ -> 0 limit equals NoDR and the result is stable
+  in Γ/m at O(Γ/m).
 - `generate_virt.wl` distributes `Re` over sums and real factors after `Refine` and expands only
   the coefficients of the loop functions in Dminus4: `Re[...]` around sums of loop functions with
   Dminus4-dependent coefficients made `Series` run for hours (gg -> sgluon pair: 2 min now).
+- Performance of the generators: use `Dispatch[Abbr[]]`/`Dispatch[Subexpr[]]` for the replacements
+  (an undispatched list of ~15k rules is O(leaves × rules)); FormCalc's `TermCollect` can cycle in `//.`
+  for large expressions (switched off for gluino pairs); `MultivariateApart` is the slow step of the hard
+  MEs: `termwiseApart` applies it term by term, since its default `Together` on the whole expression doesn't
+  finish for gg -> gluino pair + g.
+  Unbounded `Simplify`/`FullSimplify` calls can run for hours: use `TimeConstraint`, simplify per
+  loop-function coefficient, or check numerically.
 - Large expressions: FORM overflows MaxTermSize for gg DR in squark+gluino (not generated; the C++
-  throws if DR is requested there). Unbounded `Simplify`/`FullSimplify` calls can run for hours:
-  use `TimeConstraint` or numerical checks instead.
-  Larger MaxTermSize (>= 30M) makes FORM fail allocating its sort buffers, and defining `eta[i] = k[j]`
-  before `PolarizationSum` (so that FormCalc substitutes the gauge vectors in FORM) breaks ReadForm
-  in the helicity step, leaving an empty function: keep the substitution after `PolarizationSum`.
+  throws if DR is requested there, DS works). Larger MaxTermSize (>= 30M) makes FORM fail allocating its
+  sort buffers, and defining `eta[i] = k[j]` before `PolarizationSum` (so that FormCalc substitutes the
+  gauge vectors in FORM) breaks ReadForm in the helicity step, leaving an empty function: keep the
+  substitution after `PolarizationSum`. That channel would need numerical helicity amplitudes.
+- Gauge vectors: the physical polarisation sums use eta[1] -> k[2], eta[2] -> k[1]. In FormCalc `Eps`
+  stands for −i ε(...), so in the real squared ME terms with a single `Eps` must vanish (checked
+  numerically, then dropped); `Eps^2` is replaced by the Gram determinant.
 
-## Conventions and pitfalls
+## Physics conventions and pitfalls
 
-- Flavour weights `{i, j, weight}` in the channel lists: charge-conjugate processes have the same
-  matrix element but antiquark PDFs, so they need their own entries (negative PDG codes); only for
-  q q̄ and g g initial states does CP map the conjugate onto the same initial state.
-- `WidthOverMass` sets the widths used in diagram subtraction (DS); results must not depend on it
-  at O(Γ/m).
+- `WidthOverMass` sets the widths used in DS; results must not depend on it at O(Γ/m). DR and DS differ
+  by a few per cent when the gluino is just above the squark mass: that is a scheme difference, not a bug.
+  The DS hard part is integrated to an absolute accuracy 10^-precision-hard · |S+HC| / sqrt(n channels),
+  since it is much smaller than S+HC, with which the log δ terms cancel.
 - The MRSSM sgluons: S[25] = φ_O, the CP-even scalar, m² = m_O² + 4 m_g̃²; S[26] = σ_O, the
   pseudoscalar, m = m_O. In counterterm names (`dZPOc1`, `dZSOc1`) P/S stand for φ/σ, not for
   pseudoscalar/scalar.
@@ -63,11 +141,12 @@ Run with `wolframscript -file <script> <args>` from a directory that contains th
   shared with the simplified model and mapped to σ_O (S[25] -> S[26], names "sigmaOsigmaO"). At tree
   level σ_O couples like the simplified model's octet, so the Born and real emission equal it with
   m_O -> m_σ, and the virtual approaches it for heavy gluino and squarks (a useful check).
-- q q̄′ -> q̃ q̃′* is t-channel gluino exchange only (crossing of q q̃ scattering): use the u d̄ MEs
-  (process 16/28/30/31), not the uu -> ũL ũR ones, which agree only at Born level.
 - In the model files `dMGl1` is δm_g̃ (mass dimension 1) and `dMO21` is δm² (dimension 2).
   The φ_O mass isn't a parameter of its own: its mass counterterm is δm_O² + 8 m_g̃ δm_g̃ (m_O, m_g̃
   on shell), which has the UV divergence of the on-shell δm_φ² but not its finite part.
+- The Dirac gluino: squark loops renormalise only its λ component, so δZ_L != δZ_R in general (equal for
+  degenerate squarks). The MRSSM SQCD one-loop beta function vanishes, so δg_s is UV finite by design;
+  the simplified sgluon model needs the MS-bar pole in δg_s.
 - The virtuals are CDR (`Dimension->0`): the Born and the colour-correlated Borns have O(D-4)
   parts, and the soft (generate_soft_eikonal) and collinear (`XSection_SC`) pieces use them
   consistently. One-loop programs (GoSam, MadLoop, OpenLoops) return the finite part normalised to
@@ -77,6 +156,36 @@ Run with `wolframscript -file <script> <args>` from a directory that contains th
 - FormCalc: `HelicityME` and `ColourME` need the same argument order as `SquaredME[born, virt]`.
   Keep `FermionOrder->None`: Fierz reordering (`Automatic`) is wrong in D dimensions and shifts the
   IR poles.
-- Pole cancellation (virtual + soft + collinear) and δS/δC independence are the basic checks of
-  every new process; compare matrix elements at phase-space points with MadGraph5_aMC@NLO
-  (standalone output) before integrating.
+- Soft integrals with massive legs depend only on the energies and velocities of those legs; the
+  massive-massive one is [(−1/2ε + ln δS)(L3+L4) + G3 + G4]/(4 E3 E4 (β3+β4)) with
+  G = −Li2(2β/(1+β)) − L²/4.
+
+## Numerics and performance
+
+- `XSection_Virt` clears the LoopTools cache after every point (`clearcache()`): without it the cache
+  grows with the number of points until the run is killed for lack of memory.
+- Cuba forks worker processes (number from `CUBACORES`, default all cores) in Tree, Virt and SC;
+  `XSection_HnonC` evaluates its integrand in threads (`std::execution::par_unseq`, oneTBB) with
+  Cuba's forking off. A fork after the TBB pool exists can hang (child stuck in a futex, CPU time frozen):
+  rerun, or set `CUBACORES=0`.
+- Cuhre's error estimate for S+HC is up to ~10 times too small; `--precision-sc` 6 keeps the bias below
+  the other errors (5 doesn't). Cuba is deterministic: identical runs give identical numbers, so rerunning
+  doesn't test the error estimate; vary δS, δC or the precision instead.
+- Results needn't be bitwise identical after a change of the numerics; compare channels within errors.
+
+## Comparing with other codes
+
+- MadGraph5_aMC@NLO standalone for Born and real-emission MEs: param-card values must fit 20 characters
+  (longer mantissas silently truncate the exponent); compile point-check drivers inside each `P*`
+  directory (they need `nexternal.inc`). In the MRSSM UFO the gluino is `go`, the antigluino `xglu~`,
+  the squarks `ul`, `ur`, `dl`, ...
+- MadGraph5_aMC@NLO 2.x (incl. 2.9.27) has a bug for massive colour-octet final states: `fks_Sij.f`
+  applies the g -> gg damping h_damp when j_fks is a massive octet, which loses part of the hard real
+  emission (−0.4 % for sgluon pairs at 1 TeV, −1.5 % at 300 GeV). Patch it (`pmass(jj_fks).eq.zero`) before
+  comparing sgluon or gluino pairs. 3.x tests the PDG code in `fks_Sij` (but not in `fks_Hij`, MC@NLO).
+- MadLoop's counterterms with the Dirac gluino (MRSSM NLO UFO) are wrong: use it only for channels
+  without gluino counterterms (gg, d d̄ -> ũ ũ*). GoSam with hand-written counterterms is the reference
+  for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets.
+- Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
+- The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
+- The gg -> q̃ q̃* virtual of 1707.04557 (App. C) was wrong; the unit-test reference agrees with MadLoop.
