@@ -5,7 +5,7 @@ find_package(GTest REQUIRED)
 # allow whitespaces in test names
 cmake_policy(SET CMP0110 NEW)
 
-find_program(Ruby REQUIRED NAMES ruby)
+find_program(RUBY_EXECUTABLE NAMES ruby REQUIRED)
 
 # test matrix elements
 # ------------------------------------------------------------------------------------------------------
