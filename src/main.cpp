@@ -1615,10 +1615,14 @@ int main(int argc, char* argv[]) {
                {
                   // squark (particle 3) + gluino (particle 4). The matrix
                   // elements are those of u g -> suL glbar (+X); u g -> suR gl
-                  // has the same, and the charge-conjugate processes too: a
-                  // factor 4 in the flavour weights. qbar q is included in q
-                  // qbar through the weight 2 (the same total cross section).
-                  constexpr int nproc = 4;
+                  // has the same (factor 2 = nLR in the flavour weights). The
+                  // charge-conjugate processes have the same matrix elements
+                  // but antiquarks for quarks in the initial state: their own
+                  // flavour entries, except for q qbar (and g g), where CP maps
+                  // the conjugate onto the same initial state with the beams
+                  // swapped. A factor 2 for the swapped beams where the two
+                  // partons differ.
+                  constexpr int nLR = 2;
                   const double msq = mrssm_params.MassSq;
                   const double mgl = mrssm_params.MassGlu;
                   auto born = std::bind(&MRSSM::matrixTree_ug_suLglbar, mrssm, _1, _2, _3, _4);
@@ -1662,7 +1666,8 @@ int main(int argc, char* argv[]) {
                   if (subprocess == "" || subprocess == "qg_sqgl") {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({i, 21, 2*nproc});
+                        flav.push_back({i, 21, 2*nLR});
+                        flav.push_back({-i, 21, 2*nLR});
                      }
                      XSection_Tree tree(parameters, msq, mgl, born, flav, born_precision, born_verbosity);
                      XSection_Virt virt(
@@ -1697,7 +1702,7 @@ int main(int argc, char* argv[]) {
                   }
                   // gg > sq gl qbar: either gluon splits into the quark of the Born
                   if (subprocess == "" || subprocess == "gg_sqglqbar") {
-                     real_channel("gg->sqglqbar", {{21, 21, 5*nproc}}, SplittingKernel::Pqg, SplittingKernel::Pqg,
+                     real_channel("gg->sqglqbar", {{21, 21, 5*2*nLR}}, SplittingKernel::Pqg, SplittingKernel::Pqg,
                         {&MRSSM::matrixHard_gg_suLglbarubar,
                          nullptr, &MRSSM::matrixHard_gg_suLglbarubar_DS, &MRSSM::matrixHard_gg_suLglbarubar_DS_res45,
                          nullptr, &MRSSM::matrixHard_gg_suLglbarubar_DSgl, &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35});
@@ -1707,7 +1712,7 @@ int main(int argc, char* argv[]) {
                   if (subprocess == "" || subprocess == "qqbar_sqglqbar") {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({i, -i, 2*nproc});
+                        flav.push_back({i, -i, 2*2*nLR});
                      }
                      real_channel("qqbar->sqglqbar", flav, std::nullopt, SplittingKernel::Pgq,
                         {&MRSSM::matrixHard_uubar_suLglbarubar,
@@ -1719,7 +1724,7 @@ int main(int argc, char* argv[]) {
                   if (subprocess == "" || subprocess == "qpqpbar_sqglqbar") {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({i, -i, 2*4*nproc});
+                        flav.push_back({i, -i, 4*2*2*nLR});
                      }
                      real_channel("q'q'bar->sqglqbar", flav, std::nullopt, std::nullopt,
                         {&MRSSM::matrixHard_ddbar_suLglbarubar,
@@ -1730,7 +1735,8 @@ int main(int argc, char* argv[]) {
                   if (subprocess == "" || subprocess == "qq_sqglq") {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
-                        flav.push_back({i, i, nproc});
+                        flav.push_back({i, i, nLR});
+                        flav.push_back({-i, -i, nLR});
                      }
                      real_channel("qq->sqglq", flav, SplittingKernel::Pgq, SplittingKernel::Pgq,
                         {&MRSSM::matrixHard_uu_suLglbaru,
@@ -1743,7 +1749,8 @@ int main(int argc, char* argv[]) {
                      for (int i : {1, 2, 3, 4, 5}) {
                         for (int j : {1, 2, 3, 4, 5}) {
                            if (i != j) {
-                              flav.push_back({i, j, 2*nproc});
+                              flav.push_back({i, j, 2*nLR});
+                              flav.push_back({-i, -j, 2*nLR});
                            }
                         }
                      }
@@ -1756,7 +1763,8 @@ int main(int argc, char* argv[]) {
                      for (int i : {1, 2, 3, 4, 5}) {
                         for (int j : {1, 2, 3, 4, 5}) {
                            if (i != j) {
-                              flav.push_back({i, -j, 2*nproc});
+                              flav.push_back({i, -j, 2*nLR});
+                              flav.push_back({-i, j, 2*nLR});
                            }
                         }
                      }
