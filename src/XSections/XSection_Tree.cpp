@@ -31,11 +31,7 @@ int XSection_Tree::integrand(const int *ndim, const double xx[],
    const double x2 = x2min + (xmax - x2min) * xx[1];
    const double s = Sqr(sqrtS_) * x1 * x2;     //partonic
 
-   double pdf_flux = 0.0;
-   for (const auto& inner : flav_) {
-      pdf_flux += inner.at(2) * pdf_->xfxQ(inner.at(0), x1, muF_) * pdf_->xfxQ(inner.at(1), x2, muF_);
-   }
-   pdf_flux /= (x1 * x2);
+   const double pdf_flux = parton_luminosity(x1, x2);
 
    const double alphas = pdf_->alphasQ(muR_);
    /* integration of |M^B|^2 */

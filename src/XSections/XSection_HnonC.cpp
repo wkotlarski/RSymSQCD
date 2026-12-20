@@ -394,14 +394,6 @@ bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {
    return Ej >= 0.5*dS_*std::sqrt(ps.shat) && std::abs(p[4][3]) <= (1. - dC_)*Ej;
 }
 
-double XSection_HnonC::parton_luminosity(double x1, double x2) const {
-   double lumi = 0.0;
-   for (const auto& fl : flav_) {
-      lumi += fl.at(2) * pdf_->xfxQ(fl.at(0), x1, muF_) * pdf_->xfxQ(fl.at(1), x2, muF_);
-   }
-   return lumi/(x1*x2);
-}
-
 double XSection_HnonC::breit_wigner(Momenta const& p, int squark) const {
    Vec4 pij;
    for (int nu = 0; nu < 4; ++nu) {

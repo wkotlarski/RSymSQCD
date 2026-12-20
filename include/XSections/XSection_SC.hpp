@@ -27,6 +27,7 @@ public:
    double integrand_c2B(const double[]);
 
 private:
+   double alphas_ {}; ///< alpha_s(muR), set in integrate()
    const double dS_;
    const double dC_;
    std::optional<std::function<double(double, double, double, double, double)>> f_soft_;

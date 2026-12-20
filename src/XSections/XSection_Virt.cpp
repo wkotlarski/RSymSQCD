@@ -61,11 +61,7 @@ double XSection_Virt::integrand(const double xx[]) {
 
    const double dSigmaHad = (dSigmaPart1 + dSigmaPart2 + dSigmaPart3 + dSigmaPart4)/(16.*pi*Sqr(s));
 
-   double pdf_flux = 0.0;
-   for (const auto& fv : flav_) {
-      pdf_flux += fv.at(2) * pdf_->xfxQ(fv.at(0), x1, muF_) * pdf_->xfxQ(fv.at(1), x2, muF_);
-   }
-   pdf_flux /= x1*x2;
+   const double pdf_flux = parton_luminosity(x1, x2);
 
    // return result in femtobarns
    return dSigmaHad * jacobian * pdf_flux * to_fb;

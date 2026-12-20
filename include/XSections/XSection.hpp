@@ -57,6 +57,16 @@ protected:
       return std::sqrt(kallen(s, m1_*m1_, m2_*m2_))/s;
    }
 
+   // index of the parton with PDG code pid in the vectors filled by xfx_all
+   // (LHAPDF5 convention: pid + 6, the gluon at 6)
+   static int pdf_index(int pid) { return pid == 21 ? 6 : pid + 6; }
+   // x f(x, muF) of all 13 partons in one LHAPDF call: one knot search and one
+   // set of logarithms instead of one per parton (the PDF lookups dominate the
+   // soft-collinear and hard integrands)
+   void xfx_all(double x, std::vector<double>& xf) const;
+   // sum over flav_ of weight f_i(x1) f_j(x2), divided by x1 x2
+   double parton_luminosity(double x1, double x2) const;
+
    const double sqrtS_;
    const double m1_;
    const double m2_;

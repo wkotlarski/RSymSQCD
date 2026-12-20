@@ -76,7 +76,6 @@ private:
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
    /// sum over the flavours of f(x1) f(x2)
-   double parton_luminosity(double x1, double x2) const;
    /// the integrand at one phase-space point, without the jacobian
    double weight(PhaseSpacePoint const&) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]

@@ -9,6 +9,7 @@
 #include "LHAPDF/LHAPDF.h"
 
 #include <thread>
+#include <vector>
 
 using boost::math::pow;
 
@@ -54,6 +55,8 @@ std::array<double, 3> XSection_SC::integrate() {
    static constexpr long long int neval_max {1'000'000'000};
 
    int nregions, fail;
+
+   alphas_ = pdf_->alphasQ(muR_);
 
    const char* env_cubacores = std::getenv("CUBACORES");
    const int ncores = env_cubacores ? std::atoi(env_cubacores) : std::thread::hardware_concurrency();
@@ -111,15 +114,11 @@ double XSection_SC::integrand_sc(const double xx[]) {
    const double x2min = x1min/x1;
    const double x2 = x2min + (xmax-x2min)*xx[1];
 
-   double pdf_flux = 0.0;
-   for (const auto& f : flav_) {
-      pdf_flux += f.at(2) * pdf_->xfxQ(f.at(0), x1, muF_) * pdf_->xfxQ(f.at(1), x2, muF_);
-   }
-   pdf_flux /= x1 * x2;
+   const double pdf_flux = parton_luminosity(x1, x2);
 
    const double s12 = x1 * x2 * pow<2>(sqrtS_);
    const double th = xx[2] * pi;
-   const double alphas = pdf_->alphasQ(muR_);
+   const double alphas = alphas_;
    double result = pdf_flux * f_soft_.value()(alphas, s12, th, dS_, muR_);
    result *= to_fb;
    result *= 0.5/s12 * 1/(16.*pi) * std::sin(th) * beta(s12);
@@ -143,13 +142,9 @@ double XSection_SC::integrand_c1(const double xx[]) {
    const auto [Tmin, Tmax] = t_range(s12);
    const double T = Tmin + (Tmax-Tmin)*xx[2];
 
-   double pdf_flux = 0.0;
-   for (const auto& inner : flav_) {
-      pdf_flux += inner.at(2) * pdf_->xfxQ(inner.at(0), x1, muF_) * pdf_->xfxQ(inner.at(1), x2, muF_);
-   }
-   pdf_flux /= x1 * x2;
+   const double pdf_flux = parton_luminosity(x1, x2);
 
-   const double alphas = pdf_->alphasQ(muR_);
+   const double alphas = alphas_;
    const double a = s12/pow<2>(muF_)*0.5*dC_;
    static constexpr int Nf = 5;
    double result = 0.;
@@ -216,23 +211,30 @@ double XSection_SC::integrand_c2A(const double xx[]) {
       return 0.;
    }
 
-   double result = 0.;
-   const double alphas = pdf_->alphasQ(muR_);
-   for (const auto& f : flav_) {
-      if (sp_.at(0).second) {
-         double rem = 0.;
-         if (sp_.at(0).first == SplittingKernel::Pqq) {
-            rem = 2*CF/(1-z)*pdf_->xfxQ(f.at(0), x1, muF_)/x1;
-         }
-         else if (sp_.at(0).first == SplittingKernel::Pgg) {
-            rem = 2*CA/(1-z)*pdf_->xfxQ(f.at(0), x1, muF_)/x1;
-         }
-
-         result += f.at(2) * pdf_->xfxQ(f.at(1), x2, muF_)/x2 * (
-               (pdf_->xfxQ(f.at(0), x1/z, muF_)/(x1/z)*get_sp(sp_.at(0).first, z).at(0) -  rem) * std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z ) -
-               pdf_->xfxQ(f.at(0), x1/z, muF_)/(x1/z)*get_sp(sp_.at(0).first, z).at(1)) * sp_.at(0).second.value()(alphas, s12, T, 0)*phaseFlux;
-      }
+   if (!sp_.at(0).second) {
+      return 0.;
    }
+   const double alphas = alphas_;
+   const SplittingKernel kernel = sp_.at(0).first;
+   const auto P = get_sp(kernel, z);
+   const double born = sp_.at(0).second.value()(alphas, s12, T, 0);
+   const double log_coll = std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z);
+   // the z -> 1 subtraction of the diagonal kernels
+   const double c_rem = kernel == SplittingKernel::Pqq ? 2*CF/(1-z)
+                      : kernel == SplittingKernel::Pgg ? 2*CA/(1-z) : 0.;
+   // PDFs of all partons at x1, x1/z and x2, one LHAPDF call each
+   thread_local std::vector<double> fa(13), fa_z(13), fb(13);
+   xfx_all(x1, fa);
+   xfx_all(x1/z, fa_z);
+   xfx_all(x2, fb);
+   double result = 0.;
+   for (const auto& f : flav_) {
+      const int pa = pdf_index(f.at(0)), pb = pdf_index(f.at(1));
+      const double fz = fa_z[pa]/(x1/z);
+      const double rem = c_rem*fa[pa]/x1;
+      result += f.at(2) * fb[pb]/x2 * ((fz*P.at(0) - rem)*log_coll - fz*P.at(1));
+   }
+   result *= born*phaseFlux;
 
    result *= alphas/two_pi * 1/z * to_fb;
 
@@ -263,23 +265,30 @@ double XSection_SC::integrand_c2B(const double xx[]) {
       return 0.;
    }
 
-   double result = 0.;
-   const double alphas = pdf_->alphasQ(muR_);
-   for (const auto& f : flav_) {
-      if (sp_.at(1).second) {
-         double rem = 0.;
-         if (sp_.at(1).first == SplittingKernel::Pqq) {
-            rem = 2*CF/(1-z)*pdf_->xfxQ(f.at(1), x2, muF_)/x2;
-         }
-         else if (sp_.at(1).first == SplittingKernel::Pgg) {
-            rem = 2*CA/(1-z)*pdf_->xfxQ(f.at(1), x2, muF_)/x2;
-         }
-
-         result += f.at(2) * pdf_->xfxQ(f.at(0), x1, muF_)/x1 * (
-               (pdf_->xfxQ(f.at(1), x2/z, muF_)/(x2/z)*get_sp(sp_.at(1).first, z).at(0) -  rem) * std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z ) -
-               pdf_->xfxQ(f.at(1), x2/z, muF_)/(x2/z)*get_sp(sp_.at(1).first, z).at(1)) * sp_.at(1).second.value()(alphas, s12, T, 0)*phaseFlux;
-      }
+   if (!sp_.at(1).second) {
+      return 0.;
    }
+   const double alphas = alphas_;
+   const SplittingKernel kernel = sp_.at(1).first;
+   const auto P = get_sp(kernel, z);
+   const double born = sp_.at(1).second.value()(alphas, s12, T, 0);
+   const double log_coll = std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z);
+   // the z -> 1 subtraction of the diagonal kernels
+   const double c_rem = kernel == SplittingKernel::Pqq ? 2*CF/(1-z)
+                      : kernel == SplittingKernel::Pgg ? 2*CA/(1-z) : 0.;
+   // PDFs of all partons at x2, x2/z and x1, one LHAPDF call each
+   thread_local std::vector<double> fa(13), fa_z(13), fb(13);
+   xfx_all(x2, fa);
+   xfx_all(x2/z, fa_z);
+   xfx_all(x1, fb);
+   double result = 0.;
+   for (const auto& f : flav_) {
+      const int pa = pdf_index(f.at(1)), pb = pdf_index(f.at(0));
+      const double fz = fa_z[pa]/(x2/z);
+      const double rem = c_rem*fa[pa]/x2;
+      result += f.at(2) * fb[pb]/x1 * ((fz*P.at(0) - rem)*log_coll - fz*P.at(1));
+   }
+   result *= born*phaseFlux;
 
    result *= alphas/two_pi * 1/z * to_fb;
 
