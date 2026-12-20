@@ -1,0 +1,128 @@
+# Validation of RSymSQCD: comparison data
+
+As of 2026-12-20. All three models (MRSSM, MSSM, sgluon simplified model) agree with independent codes: matrix
+elements to 3e-11 or better, cross sections within the statistical errors. The open deviations are listed at the end.
+
+Cross sections are in fb. Unless stated otherwise: 13 TeV, MMHT2014nlo68cl, two-cutoff slicing with δS = 1e-4 to 1e-5
+and δC = 1e-5 to 1e-6, top mass 172-173 GeV. Benchmark of the MRSSM point checks: m_q̃ = 1500 GeV (all squarks),
+m_g̃ = 1000 GeV, m_O = 5000 GeV, α_s = 0.1184.
+
+## References
+
+| Reference | Version | Used for |
+| --- | --- | --- |
+| MadGraph5_aMC@NLO standalone | 2.9.27 | Born and real-emission matrix elements at phase-space points |
+| MadGraph5_aMC@NLO + GoSam OLP | 2.9.27 + 2.1.1 | Full NLO cross section of a squark pair |
+| MadGraph5_aMC@NLO + GoSam + MadSTR | 2.9.27 + 2.1.1 | Squark pairs with an on-shell gluino (DR and DS) |
+| GoSam, with hand-coded counterterms | 2.1.1 | Virtuals with gluino exchange |
+| MadLoop | 2.9.27 | Virtuals without gluino counterterms (gg, d d̄) |
+| Prospino | 2.1 | MSSM squark + gluino |
+| NNLL-fast-MRSSM NLO grids | | MRSSM squark pairs |
+| PhD thesis, arXiv:1611.06622, Tab. 7.1 and 7.2 | | Sgluon simplified model |
+| arXiv:1707.04557 | | MRSSM squark pairs |
+
+## Matrix elements vs MadGraph standalone
+
+Each Born and real-emission matrix element agrees with MadGraph at 8 or more phase-space points. DS rows use a width
+of 1e-9 off resonance, so they test the full matrix element of the DS code.
+
+| Model | Process | Matrix elements | Max. relative deviation |
+| --- | --- | --- | --- |
+| MRSSM | q q̄, gg → q̃ q̃*; qq → q̃ q̃ | Born, all channels | 1e-15 |
+| MRSSM | Squark pairs | Real emission, 9 channels (uu, gu → ũL ũR ū, u ū, d d̄, gg, gu, g ū, gd, g d̄) | 3e-11 |
+| MRSSM | u d̄ → ũL d̃L* | Born | 9e-16 |
+| MRSSM | u d̄ → ũL d̃L* g | Real emission | 9e-13 |
+| MRSSM | g u → ũL d̃L* d | Real emission, no DR / DS | 1.7e-11 / 2.5e-13 |
+| MRSSM | Dirac gluino pair | Born u ū, gg; real u ū, gg, gu (no DR and DS) | 2.4e-13 |
+| MRSSM | u g → ũL g̃̄ | Born; real ug; no DR and DS/DSgl for 6 channels | 2e-13 |
+| MRSSM | σ_O pair | Born u ū, gg | 1e-14 |
+| MRSSM | σ_O pair | Real u ū, gg, gu, g ū | 1.3e-13 |
+| Sgluon model | O pair | Real emission, all channels | 4e-12 |
+
+## Virtuals
+
+The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in every process, in units of
+(α_s/2π)·Born, with A1_q = C_F(2 ln δS + 3/2) and A1_g = 2 C_A ln δS + (11 C_A − 10)/6.
+
+| Model | Process | Reference | Max. relative deviation |
+| --- | --- | --- | --- |
+| MRSSM | u ū, d d̄ → ũL ũL*; uu → ũL ũR (finite and poles) | GoSam | 5e-11 |
+| MRSSM | ud → ũL d̃R, θ and π − θ | uu → ũL ũR | 5e-11 |
+| MRSSM | gg → ũL ũL* (finite and poles) | MadLoop / GoSam | 1e-13 / 6e-13 |
+| MRSSM | u ū → g̃ g̃̄, finite (HV-like virtual) | GoSam | 3e-6 (numerical derivative of the gluino mass counterterm) |
+| MRSSM | gg → g̃ g̃̄ | MadLoop, integrated virtual (m_g̃ 500) | 8048.8(3.1) vs 8046.3 fb |
+| MRSSM | Squark pairs, gluino pair, u g → ũL g̃̄, σ_O pair, u d̄ → ũL d̃L* | Pole cancellation | 2e-11 |
+| MRSSM | σ_O pair, finite part for m_g̃ = m_q̃ = 1e5 GeV | Sgluon model | 1.4e-4 (gg), 3.6e-4 (u ū), falling as 1/M² |
+| Sgluon model | gg, q q̄ → O O | MG5_aMC virtual-only run (integrated) | 6.689 vs 6.690 fb |
+| Sgluon model | gg, q q̄ → O O | Pole cancellation, 50 points | 1e-13 |
+
+The gluino-pair finite parts can only be compared with a 4-dimensional (HV-like) Born: in CDR each colour-correlated
+Born has its own O(ε) part. The CDR and HV results for V + S + C agree to 1e-11. MadLoop's own counterterms with the
+Dirac gluino are wrong, so GoSam is the reference for gluino-exchange channels.
+
+## MRSSM cross sections
+
+| Process | Setup | RSymSQCD | Reference | Agreement |
+| --- | --- | --- | --- | --- |
+| pp → ũL ũL* | BMP1, μ = 1500 GeV | 0.514494(28) | MG5_aMC + GoSam 0.514428(91) | 0.7σ |
+| pp → q̃ q̃ (ss) | m_q̃ 1500, m_g̃ 2000, m_O 100 TeV, DR | 6.4324(39) | MadSTR istr=1 (DR) 6.4331(36) | 0.13σ |
+| pp → q̃ q̃ (ss) | same, DS, Γ/m 1e-2 / 1e-3 / 1e-4 | 6.3580 / 6.3557 / 6.3555 | MadSTR istr=3 6.3601(38); grid 6.3536 | 0.1-0.6σ |
+| pp → q̃ q̃* (sb) | same, DS, Γ/m 1e-2 | 3.2287 | NNLL-fast grid 3.2393 | 0.3 % |
+| pp → q̃ q̃, q̃ q̃* | NNLL-fast points without an on-shell gluino | | NNLL-fast grid | ≤ 0.25 % |
+| Paper tables, squark pairs | 1707.04557 draft setup | | Draft tables | within 1σ, except the BMP1 gu (DR) row of the draft, which predates the DR fix |
+
+The NNLL-fast grids use DS (MadSTR istr=3). With m_g̃ just above m_q̃, RSymSQCD with DR is up to 2 % higher; that is
+the DR − DS difference, shown by the MadSTR runs above.
+
+MRSSM processes without an external NLO reference are checked by pole cancellation, δS/δC independence and, where
+possible, a limit:
+
+| Process | Setup | LO | NLO | K | Checks |
+| --- | --- | --- | --- | --- | --- |
+| pp → g̃ g̃̄ | m_q̃ 1500, m_g̃ 1000, μ 1000, DR / DS 1 % | 296.606 | 493.52(52) / 491.12(52) | 1.664 / 1.656 | δS 1e-4 vs 1e-5, δC 1e-6 vs 1e-7 |
+| pp → q̃ g̃ + c.c. | m_q̃ 1500, m_g̃ 1000, μ 1250 | 152.01 | 247.272(242) | 1.627 | δS, δC 1e-4..1e-6 within 0.5σ |
+| pp → q̃ g̃ + c.c. | m_q̃ 1000, m_g̃ 1500, μ 1250 | 111.59 | 163.388(176) | 1.464 | |
+| pp → σ_O σ_O | m_σ 1000, m_g̃ 1500, m_q̃ 2000, μ 1000 | 30.484 | 51.081(38) (δS 1e-4), 51.111(60) (δS 1e-5) | 1.676 | |
+| pp → σ_O σ_O | m_g̃ = m_q̃ = 30 TeV | | 50.9843(380) | | Sgluon model 50.9840(380) |
+| pp → q̃ q̃* | BMP1 | 3.74682 | 4.44035 | | q q̄′ channel 1.73274(94), δS 1e-4: 1.73225(61) |
+
+With the LO PDF, the σ_O LO cross section equals the sgluon model exactly (36.2079 fb).
+
+## MSSM vs Prospino
+
+Squark + gluino, 13 TeV, m_q̃ = 1500 GeV (degenerate), m_g̃ = 1000 GeV, μ = 1250 GeV. Prospino leaves the b quark out of
+the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
+
+| Order | PDF | RSymSQCD | Prospino 2.1 | Agreement |
+| --- | --- | --- | --- | --- |
+| LO | CTEQ6L1 | 151.73 | 151.6(1) | 0.08 % |
+| NLO | CTEQ6.6 | 249.05(29) | 248.5(25) | 0.2 % (1.4σ) |
+
+With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
+
+## Sgluon simplified model
+
+Thesis setup: 13 TeV, MMHT2014nlo, μR = μF = m_O. MG5_aMC 2.9.27 has a bug for massive colour-octet final states
+(`fks_Sij.f` applies the g → gg energy damping when j_fks is a massive octet); with it fixed, MadGraph agrees with
+RSymSQCD. The thesis table used the unpatched MadGraph.
+
+| m_O (GeV) | RSymSQCD | MG5_aMC, patched | Thesis Tab. 7.2 (unpatched MG5_aMC) |
+| --- | --- | --- | --- |
+| 1000 | 50.98(4) | 51.00(1) | 50.79 |
+| 1500 | 1.7315(11) | 1.732(1) | 1.726 |
+| 2000 | 0.08841(5) | 0.08845(3) | 0.08832 |
+
+LO vs thesis Tab. 7.1 (MMHT2014lo): +0.2, +1.0 and −0.3 permille at 1, 1.5 and 2 TeV.
+
+Single channels, MG5_aMC patched vs RSymSQCD: gg only at m_O = 300 GeV 83507(15) vs 83522(200) fb; gg only at 1 TeV
+48.45(2) vs 48.42; q q̄ only at 1 TeV 5.426(2) vs 5.427(2). The same bug affected the Dirac gluino pair: gg only at
+m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
+
+## Open deviations and what isn't covered
+
+- Four NLO test references (ũL ũL* BMP1 and BMP2, q̃L q̃R BMP2, q̃L q̃R + c.c. BMP2) differ in the soft+collinear part by about 5e-6 relative (2-6σ). The references predate the precision
+  change of commit b728b4a and quote errors 10 times smaller than the current ones.
+- gg → q̃ g̃ with DR isn't generated (FORM runs out of memory); DS is available for that channel.
+- The φ_O (scalar sgluon) mass counterterm in the MRSSM model file is wrong; φ_O pair production isn't implemented.
+- No external NLO reference exists for the Dirac gluino pair, MRSSM squark + gluino or the σ_O pair; they rest on the
+  matrix-element, pole, cutoff and decoupling checks above.
