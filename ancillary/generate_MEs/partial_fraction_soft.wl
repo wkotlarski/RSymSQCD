@@ -5,6 +5,7 @@ Get[FileNameJoin[{DirectoryName @ $InputFileName, "Apart.m"}]];
 mass3 = Which[
    StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu,
    StringContainsQ[$ScriptCommandLine[[2]], "_OO"], MassO,
+   StringContainsQ[$ScriptCommandLine[[2]], "_sigmaOsigmaO"], MasssigmaO,
    True, MassSq];
 origExpr = Expand[Get[$ScriptCommandLine[[2]]] /. S35 -> S35p + mass3^2];
 

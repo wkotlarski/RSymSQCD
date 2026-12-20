@@ -4,6 +4,7 @@ expr = Get[$ScriptCommandLine[[2]]];
 {mass3, mass4} = Which[
    StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], {MassGlu, MassGlu},
    StringContainsQ[$ScriptCommandLine[[2]], "_OO"], {MassO, MassO},
+   StringContainsQ[$ScriptCommandLine[[2]], "_sigmaOsigmaO"], {MasssigmaO, MasssigmaO},
    StringContainsQ[Last@StringSplit[$ScriptCommandLine[[2]], "/"], "gl"], {MassSq, MassGlu},
    True, {MassSq, MassSq}];
 equalMasses = mass3 === mass4;
@@ -172,6 +173,7 @@ WriteString[
    If[!FreeQ[resOrd, alphas3],  "   const double alphas3 = pow<3>(alphas);\n", ""] <>
    If[!FreeQ[resOrd, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
    If[!FreeQ[resOrd, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
+   If[!FreeQ[resOrd, MasssigmaO^n_ /; EvenQ[n]],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
 "   const double res = " <>
    StringReplace[
       ToString@CForm[

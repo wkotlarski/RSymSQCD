@@ -32,7 +32,17 @@ Switch[processNr,
    (* sgluon pair in the simplified model (S[25] = real colour-octet scalar O) *)
    14, process = {F[3, {1}], -F[3, {1}]} -> {S[25], S[25]}; fileName = "uubar_OO",
    15, process = {V[5], V[5]} -> {S[25], S[25]}; fileName = "gg_OO",
+   (* squark + antisquark of another flavour: u dbar -> suL conj(sdL); suR conj(sdR)
+      has the same matrix element, R-symmetry forbids suL conj(sdR) *)
+   16, process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {1}]}; fileName = "udbar_suLsdLdagger",
    _, Print["Unknown process ", processNr]
+];
+
+(* sgluon pair in the MRSSM: the pseudoscalar sgluon sigma_O = S[26] (mass
+   MasssigmaO), the phenomenologically relevant one *)
+If[model === "MRSSM" && MemberQ[{14, 15}, processNr],
+   process = process /. S[25] -> S[26];
+   fileName = StringReplace[fileName, "OO" -> "sigmaOsigmaO"]
 ];
 
 (* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
@@ -46,7 +56,7 @@ colPolAverage =
    Switch[processNr,
       1, 1/9,
       2, 1/8^2 1/2^2,
-      3|5|6|8|9|10|14, 1/3^2,
+      3|5|6|8|9|10|14|16, 1/3^2,
       (* 7, 1/8^2*1/(Dminus4+2)^2, *)
       7|11|15, 1/8^2*1/2^2,
       (* the quark helicity is averaged by FormCalc *)
@@ -57,7 +67,7 @@ colPolAverage =
 finalStateSymmetry =
    Switch[processNr,
       1|2, 1/2,
-      3|4|5|6|7|8|9|10|11|12|13, 1,
+      3|4|5|6|7|8|9|10|11|12|13|16, 1,
       (* identical sgluons *)
       14|15, 1/2,
       _, Print["Unknown final state symmetry factor"]; Quit[1]
@@ -72,7 +82,12 @@ Neglect[Yu[__]] = 0;
 Neglect[Yd[__]] = 0;
 
 (* masses of the final-state particles 3 and 4 *)
-massOf[f_] := Which[MatchQ[f, F[15, ___] | -F[15, ___]], MassGlu, MatchQ[f, S[25, ___]] && model === "Sgluons", MassO, True, MassSq];
+massOf[f_] := Which[
+   MatchQ[f, F[15, ___] | -F[15, ___]], MassGlu,
+   MatchQ[f, S[25, ___]] && model === "Sgluons", MassO,
+   MatchQ[f, S[25, ___]], MassphiO,
+   MatchQ[f, S[26, ___]], MasssigmaO,
+   True, MassSq];
 {mass3, mass4} = massOf /@ List @@ process[[2]];
 (* FormCalc averages over the helicities of all external fermions: sum over
    those of the outgoing gluinos *)
@@ -263,7 +278,7 @@ totalRef = totalRef //. {
    when it runs out (a dot is printed for each). Collecting the result once more
    didn't finish for u g -> suL gl in the MSSM, so it's done only here. *)
 virtLoopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
-simplifyCoefficientsQ = MemberQ[{mass3, mass4}, MassGlu | MassO];
+simplifyCoefficientsQ = MemberQ[{mass3, mass4}, MassGlu | MassO | MasssigmaO];
 simplifyCoefficient[c_] :=
    TimeConstrained[Simplify[c, Assumptions -> U == uOfST, TimeConstraint -> 5], 5,
       WriteString["stdout", "."]; c];
@@ -290,7 +305,7 @@ WriteString[
    If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassSq],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
    If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassTop^n_ /; EvenQ[n]],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
-   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
+   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MasssigmaO],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassphiO^n_ /; EvenQ[n]],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
    If[!FreeQ[dDimBorn, U],  "   const double U = " <> uOfSTC <> ";\n", ""] <>
 "   double res = 0.;
@@ -345,7 +360,7 @@ WriteString[
    If[!FreeQ[total, MassGlu^2] || MemberQ[{mass3, mass4}, MassGlu], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[total, MassSq^2] || MemberQ[{mass3, mass4}, MassSq],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
    If[!FreeQ[total, MassTop^2],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
-   If[!FreeQ[total, MasssigmaO^2],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
+   If[!FreeQ[total, MasssigmaO^2] || MemberQ[{mass3, mass4}, MasssigmaO],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[total, MassphiO^2],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
    If[!FreeQ[total, MassO^2] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
 "   const double mu2 = pow<2>(mu);
@@ -378,6 +393,10 @@ numerics = {
   MasssigmaO->5000,
   MassphiO->Sqrt[5000^2 + 4*1000^2]
 };
+(* sgluon pair: light enough for S = 6000^2 *)
+If[MemberQ[{mass3, mass4}, MasssigmaO],
+   numerics = numerics /. {(MasssigmaO -> _) -> (MasssigmaO -> 1000), (MassphiO -> _) -> (MassphiO -> Sqrt[1000^2 + 4*1000^2])}
+];
 
 Block[{U = uOfST},
 normalization = born2*alphas/(2*Pi) /. numerics /. FiniteGs|Dminus4->0;

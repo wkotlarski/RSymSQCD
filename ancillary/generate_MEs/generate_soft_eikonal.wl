@@ -56,6 +56,10 @@ Switch[processNr,
    27,
       process = {V[5], V[5]} -> {S[25], S[25]};
       procName = "gg_OOg",
+   (* squark + antisquark of another flavour *)
+   28,
+      process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {1}]};
+      procName = "udbar_suLsdLdaggerg",
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
@@ -65,10 +69,15 @@ If[model === "MSSM" && MemberQ[{19}, processNr],
    process = process /. -F[15] -> F[15];
    procName = StringReplace[procName, "glbar" -> "gl"]
 ];
+(* sgluon pair in the MRSSM: the pseudoscalar sigma_O = S[26] *)
+If[model === "MRSSM" && MemberQ[{26, 27}, processNr],
+   process = process /. S[25] -> S[26];
+   procName = StringReplace[procName, "OO" -> "sigmaOsigmaO"]
+];
 
 (* averaging factors as in generate_soft2.wl *)
-colAverage = Switch[processNr, 5|15|26, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
-polAverage = Switch[processNr, 5|15|26, 1, 7|16|27, 1/2^2, 19, 1/2];
+colAverage = Switch[processNr, 5|15|26|28, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
+polAverage = Switch[processNr, 5|15|26|28, 1, 7|16|27, 1/2^2, 19, 1/2];
 (* identical particles in the final state (the sgluon pair) *)
 finalStateSymmetry = If[process[[2, 1]] === process[[2, 2]], 1/2, 1];
 (* FormCalc averages over the helicities of all external fermions: sum over
@@ -91,7 +100,7 @@ born2 = PolarizationSum[born2[[1]] /. born2[[2]] /. HelicityME[born]];
 (* ---- colour ---- *)
 legs = Flatten[List @@ process];
 (* the colour index FeynArts gives each leg, and its dimension *)
-adjointQ[f_] := MatchQ[f, V[5] | F[15] | -F[15] | S[25]];
+adjointQ[f_] := MatchQ[f, V[5] | F[15] | -F[15] | S[25] | S[26]];
 colIndex[i_] := If[adjointQ[legs[[i]]],
    ToExpression["Glu" <> ToString[i]], ToExpression["Col" <> ToString[i]]];
 colDim[i_] := If[adjointQ[legs[[i]]], 8, 3];
@@ -186,7 +195,7 @@ bornCorr[i_, j_] := bornCorr[i, j] =
 
 (* checks: T_k.T_k = C_k and Sum_l T_k.T_l = 0 *)
 casimir[i_] := If[colDim[i] == 8, 3, 4/3];
-numPoint = {S -> 7^2, T -> -11, MassGlu -> 3, MassSq -> 4, MassO -> 3, Dminus4 -> 1/7};
+numPoint = {S -> 7^2, T -> -11, MassGlu -> 3, MassSq -> 4, MassO -> 3, MasssigmaO -> 3, Dminus4 -> 1/7};
 Do[
    (* TrueQ: a symbol left in the expression must fail the check *)
    If[!TrueQ[Chop[N[(bornCorr[i, i] - casimir[i] bornIdentity) /. numPoint, 30]] == 0],

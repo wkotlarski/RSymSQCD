@@ -123,6 +123,14 @@ Switch[processNr,
    29,
       process = {V[5], -F[3, {1}]} -> {S[25], S[25], -F[3, {1}]};
       procName = "gubar_OOubar";,
+   (* squark + antisquark of another flavour; g u -> suL sdL* d has an on-shell
+      gluino in s45 (u g -> suL gl, gl -> sdL* d) *)
+   30,
+      process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {1}], V[5]};
+      procName = "udbar_suLsdLdaggerg";,
+   31,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], -S[14, {1}], F[4, {1}]};
+      procName = "gu_suLsdLdaggerd";,
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
@@ -131,6 +139,11 @@ Switch[processNr,
 If[model === "MSSM" && 19 <= processNr <= 25,
    process = process /. -F[15] -> F[15];
    procName = StringReplace[procName, "glbar" -> "gl"]
+];
+(* sgluon pair in the MRSSM: the pseudoscalar sigma_O = S[26] *)
+If[model === "MRSSM" && 26 <= processNr <= 29,
+   process = process /. S[25] -> S[26];
+   procName = StringReplace[procName, "OO" -> "sigmaOsigmaO"]
 ];
 
 gluinoQ[f_] := MatchQ[f, F[15, ___] | -F[15, ___]];
@@ -147,7 +160,7 @@ If[StringEndsQ[scheme, "gl"] && !squarkGluino,
    If[gluinoPair || (squarkGluino && !StringEndsQ[scheme, "gl"]),
       {S[13], MassSq, WidthSq}, {F[15], MassGlu, WidthGlu}];
 (* masses of the final-state particles 3 and 4 *)
-{mass3, mass4} = Which[gluinoQ[#], MassGlu, MatchQ[#, S[25, ___]], MassO, True, MassSq]& /@ (List @@ process[[2]])[[{1, 2}]];
+{mass3, mass4} = Which[gluinoQ[#], MassGlu, MatchQ[#, S[25, ___]], MassO, MatchQ[#, S[26, ___]], MasssigmaO, True, MassSq]& /@ (List @@ process[[2]])[[{1, 2}]];
 (* identical particles in the final state (the sgluon pair) *)
 finalStateSymmetry = If[process[[2, 1]] === process[[2, 2]], 1/2, 1];
 
@@ -333,7 +346,7 @@ If[!FreeQ[result, _Eps] &&
       even = Sum[coef[[n + 1]] gramDet^(n/2), {n, 0, maxPow, 2}];
       odd = Sum[coef[[n + 1]], {n, 1, maxPow, 2}];
       point = {S -> 113/7, T -> -23/11, T15 -> -17/13, T25 -> -29/17, S35 -> 41/19,
-         MassGlu -> 5/3, MassSq -> 7/4, alphas -> 1/9, Dminus4 -> 0};
+         MassGlu -> 5/3, MassSq -> 7/4, MassO -> 13/5, MasssigmaO -> 13/5, alphas -> 1/9, Dminus4 -> 0};
       num = N[# /. Den[x_, y_] :> 1/(x - y) /. MassSu[_]|MassSd[_] -> MassSq /. point, 50] &;
       oddN = num[odd]; evenN = num[even];
       (* TrueQ: a symbol without a value must fail the check *)
@@ -378,6 +391,8 @@ colAverage =
       15|21|22|23|24|25|26, 1/9,
       16|20|27, 1/8^2,
       28|29, 1/8*1/3,
+      30, 1/9,
+      31, 1/8*1/3,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -393,6 +408,8 @@ polAverage =
       15|21|22|23|24|25|26, 1,
       16|20|27, 1/2^2,
       28|29, 1/2,
+      30, 1,
+      31, 1/2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
@@ -408,6 +425,9 @@ helSum =
       (* sgluon pair (and outgoing quark) *)
       26|27, 1,
       28|29, 2,
+      (* squark + antisquark (and outgoing quark) *)
+      30, 1,
+      31, 2,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
@@ -461,7 +481,8 @@ preamble[expr_] :=
    const double S35 = pow<2>(" <> ToString[mass3] <> ") + 2*k35;\n" <>
    If[!FreeQ[expr, MassGlu^n_ /; EvenQ[n]], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[expr, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
-   If[!FreeQ[expr, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""];
+   If[!FreeQ[expr, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
+   If[!FreeQ[expr, MasssigmaO^n_ /; EvenQ[n]],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""];
 
 (* Breit-Wigner factors of the DS functions, see above *)
 widthPreamble[expr_] := StringJoin[

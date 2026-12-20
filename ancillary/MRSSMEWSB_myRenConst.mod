@@ -588,6 +588,13 @@ RenConst[dZgs1] := 0 - FiniteGs * g3*g3/(16*Pi*Pi)*(2*Log[(MassGlu/mu)^2]
 dZgs1restore := g3^2/(16*Pi^2)*(-2/3*Dminus4*Divergence);
 
 RenConst[dZGG1] := FieldRC[V[5]];
+
+(* the pseudoscalar sgluon sigma_O = S[26], on shell; dMO21 is delta m_O^2 (mass
+   dimension 2), m_sigmaO = m_O. The scalar phi_O = S[25] (dZPOc1) isn't
+   renormalized yet: its mass counterterm 2*dMO21+8*dMGl1 above is wrong, with
+   m_phiO^2 = m_O^2 + 4 m_gl^2 it is 2*dMO21 + 16*MassGlu*dMGl1. *)
+RenConst[dZSOc1] := FieldRC[S[26]];
+RenConst[dMO21] := MassRC[S[26]];
 (*-------------------------------------------------------------------*)
 
 (*Set mixing matrices to identities*) 
