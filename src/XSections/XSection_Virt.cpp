@@ -72,6 +72,9 @@ double XSection_Virt::integrand(const double xx[]) {
 }
 
 std::array<double, 3> XSection_Virt::integrate() {
+   if (kinematically_closed()) {
+      return {};
+   }
    static constexpr int ndim = 3;
    static constexpr int ncomp = 1;
    static constexpr int nvec = 1;

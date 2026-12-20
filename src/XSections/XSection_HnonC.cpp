@@ -91,6 +91,9 @@ XSection_HnonC::XSection_HnonC(
 }
 
 std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double, 3>> const& soft_collinear) {
+   if (kinematically_closed()) {
+      return {};
+   }
 
    //  integral dimension, number of integrands
    static constexpr int ndim = 7;

@@ -38,6 +38,9 @@ int forwarder_c2B(const int *, const double xx[],
 } // anonymous
 
 std::array<double, 3> XSection_SC::integrate() {
+   if (kinematically_closed()) {
+      return {};
+   }
 
    // integrals dimensions, number of integrands
    static constexpr int ncomp = 1;

@@ -36,6 +36,9 @@ protected:
    }
    // threshold of the partonic s
    double s_threshold() const { return (m1_ + m2_)*(m1_ + m2_); }
+   // final state heavier than the collider energy: the cross section vanishes
+   // (integrating anyway asks the PDFs for x > 1)
+   bool kinematically_closed() const { return m1_ + m2_ >= sqrtS_; }
    // range of T = (p1 - p3)^2 at partonic s
    std::array<double, 2> t_range(double s) const {
       const double m1_sqr = m1_*m1_, m2_sqr = m2_*m2_;

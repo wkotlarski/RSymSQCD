@@ -56,6 +56,9 @@ int XSection_Tree::integrand(const int *ndim, const double xx[],
 }
 
  std::array<double, 3> XSection_Tree::integrate() {
+   if (kinematically_closed()) {
+      return {};
+   }
    constexpr int ndim = 3;
    constexpr int ncomp = 1;
    constexpr int nvec = 1;
