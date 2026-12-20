@@ -34,6 +34,11 @@ protected:
    static double kallen(double a, double b, double c) {
       return a*a + b*b + c*c - 2.*(a*b + a*c + b*c);
    }
+   // lambda(s, m1^2, m2^2) factorised: accurate near threshold, where the
+   // expanded form loses digits
+   double kallen_final(double s) const {
+      return (s - (m1_ + m2_)*(m1_ + m2_))*(s - (m1_ - m2_)*(m1_ - m2_));
+   }
    // threshold of the partonic s
    double s_threshold() const { return (m1_ + m2_)*(m1_ + m2_); }
    // final state heavier than the collider energy: the cross section vanishes

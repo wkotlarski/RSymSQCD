@@ -201,25 +201,28 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    const double Ej = Ej_min*std::exp(log_Ej*xx[0]);
    const double jac_Ej = Ej*log_Ej;
 
-   // energy of particle 1, between the limits of the 2-body decay of the
-   // system recoiling against the parton (invariant mass^2 c), boosted to the
-   // partonic CMS (Eq. 4.5 of the reference above for equal masses)
+   // Particles 1 and 2 recoil against the parton as a system of invariant
+   // mass^2 c. Particle 1 is generated in its rest frame, at the polar angle
+   // theta* to the boost axis -n (cos(theta*) = 2 xx[1] - 1) and the azimuth
+   // 2 pi xx[4], and boosted to the partonic CMS (gamma = (sqrt(shat) - Ej)/sqrt(c),
+   // gamma beta = Ej/sqrt(c)). E1 is linear in cos(theta*), so this is the flat
+   // E1 between its limits with jacobian E1_max - E1_min = 2 gamma beta p*.
+   // Computing E1 first and the angle between particle 1 and the parton from
+   // the mass shell of particle 2 cancels badly near threshold (|cos| > 1 by up
+   // to 1e-3).
    const double c = shat - 2.*shat_sqrt*Ej;
-   const double sqrtc = std::sqrt(kallen(c, m1_sqr, m2_sqr));
-   const double E1_max = ((shat_sqrt - Ej)*(c + m1_sqr - m2_sqr) + Ej*sqrtc)/(2.*c);
-   const double E1_min = ((shat_sqrt - Ej)*(c + m1_sqr - m2_sqr) - Ej*sqrtc)/(2.*c);
-   const double E1 = E1_min + (E1_max - E1_min)*xx[1];
-   const double jac_E1 = E1_max - E1_min;
-
-   // angle between particle 1 and the parton, from p2^2 = m2^2
-   const double p1 = std::sqrt((E1 - m1_)*(E1 + m1_));
-   const double cosx = (shat + m1_sqr - m2_sqr - 2*shat_sqrt*(E1 + Ej) + 2.*Ej*E1)/(2.*Ej*p1);
-   // check if due to numerics |cos(x)| is not > 1
-   if (cosx > 1 || cosx < -1) {
-      spdlog::get("console")->warn("Skipping a phase space point in the 3-body kinematics (1-|cos(θ)|={:.1e})", 1 - std::abs(cosx));
-      return std::nullopt;
-   }
-   const double sinx = std::sqrt((1. - cosx)*(1. + cosx));
+   const double sqrt_c = std::sqrt(c);
+   const double pstar = 0.5*std::sqrt(kallen_final(c))/sqrt_c;
+   const double E1star = 0.5*(c + m1_sqr - m2_sqr)/sqrt_c;
+   const double gamma = (shat_sqrt - Ej)/sqrt_c;
+   const double gamma_beta = Ej/sqrt_c;
+   const double jac_E1 = 2.*gamma_beta*pstar;
+   const double cos_star = 2.*xx[1] - 1.;
+   const double sin_star = std::sqrt((1. - cos_star)*(1. + cos_star));
+   const double E1 = gamma*E1star + gamma_beta*pstar*cos_star;
+   // component of particle 1 along the parton direction n, and transverse to it
+   const double p1_par = -(gamma*pstar*cos_star + gamma_beta*E1star);
+   const double p1_perp = pstar*sin_star;
 
    // parton polar angle, logarithmic towards both beams
    const double log_dC = -std::log(dC_);
@@ -246,7 +249,7 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    p[4][0] = Ej;
    for (int i = 0; i < 3; ++i) {
       p[4][i+1] = Ej*n[i];
-      p[2][i+1] = p1*(cosx*n[i] + sinx*(cos_psi*e1[i] + sin_psi*e2[i]));
+      p[2][i+1] = p1_par*n[i] + p1_perp*(cos_psi*e1[i] + sin_psi*e2[i]);
    }
    p[3][0] = shat_sqrt - E1 - Ej;
    for (int i = 1; i < 4; ++i) {
@@ -358,8 +361,7 @@ double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
       return 0.;
    }
    const double c = ps.shat - 2.*shat_sqrt*Ej;
-   const double sqrtc = std::sqrt(kallen(c, Sqr(m1_), Sqr(m2_)));
-   const double jac_E1 = Ej*sqrtc/c; // E1_max - E1_min
+   const double jac_E1 = Ej*std::sqrt(kallen_final(c))/c; // E1_max - E1_min
    const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
    const double jac_cos = -2.*std::log(dC_)*y;
    return pi/(jac_Ej*jac_E1*jac_cos);
