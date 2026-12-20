@@ -35,6 +35,11 @@ target_include_directories(Sgluons_hard_matrix_elements PUBLIC ${PROJECT_SOURCE_
 target_link_libraries(Sgluons_hard_matrix_elements GTest::gtest GTest::gtest_main Sgluons)
 add_test("Sgluons hard and non-colinear matrix elements" Sgluons_hard_matrix_elements)
 
+add_executable(Sgluons_pole_cancelation Sgluons_pole_cancelation.cpp)
+target_include_directories(Sgluons_pole_cancelation PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(Sgluons_pole_cancelation GTest::gtest GTest::gtest_main Sgluons)
+add_test("Sgluons pole cancelation" Sgluons_pole_cancelation)
+
 add_executable(MRSSM_tree_xsections MRSSM_tree_xsections.cpp)
 target_include_directories(MRSSM_tree_xsections PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(MRSSM_tree_xsections GTest::gtest GTest::gtest_main MRSSM)
@@ -115,4 +120,25 @@ add_test(
          ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/compare_json_outputs.rb
             $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/run_cards/${el_0}.ini ${CMAKE_SOURCE_DIR}/test/ref_outputs/NLO/${el_1}.json
 )
+endforeach()
+
+# sgluon pair production in the simplified model against arXiv:1611.06622
+# (13 TeV, MMHT2014, mu_R = mu_F = m_O): LO from Tab. 7.1 (MadGraph5_aMC@NLO). The NLO
+# of Tab. 7.2 is about 3 permille too low: MadGraph5_aMC@NLO (2.9.27, fks_Sij.f) applies the
+# g -> gg energy damping h_damp also when j_fks is a massive colour octet, which removes part
+# of the hard real emission. The NLO references are MadGraph5_aMC@NLO 2.9.27 with that fixed
+# (h_damp only for massless j_fks), +-0.3 permille.
+# ------------------------------------------------------------------------------------------------------
+
+foreach(el IN ITEMS "1000_LO;36.2" "1500_LO;1.208" "2000_LO;0.05868"
+                    "1000_NLO;51.00" "1500_NLO;1.732" "2000_NLO;0.08845")
+   list(GET el 0 card)
+   list(GET el 1 ref)
+   add_test(
+      NAME
+         "sgluon pair cross-section for m_O, order = ${card}"
+      COMMAND
+         ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/compare_total_xsection.rb
+            $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/run_cards/Sgluons/pp_OO/pp_OO_${card}.ini ${ref} 2e-3
+   )
 endforeach()
