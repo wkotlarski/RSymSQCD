@@ -138,11 +138,15 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
    }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {
-      llVegas(ndim, ncomp, (integrand_t)forwarder, this, nvec_,
-         accuracy_rel, accuracy_abs, integration_verbosity_, seed,
-         neval_min, neval_max, nstart, nincrease, nbatch,
-         gridno, state_file, nullptr,
-         &neval, &fail, integral, error, prob );
+      // Vegas calls the integrand with the arguments of forwarder, more than
+      // integrand_t declares; the cast through void (*)() says that this is
+      // intended
+      llVegas(
+         ndim, ncomp,
+         reinterpret_cast<integrand_t>(reinterpret_cast<void (*)()>(forwarder)),
+         this, nvec_, accuracy_rel, accuracy_abs, integration_verbosity_, seed,
+         neval_min, neval_max, nstart, nincrease, nbatch, gridno, state_file,
+         nullptr, &neval, &fail, integral, error, prob);
       result[0] += integral[0];
       result[1] += Sqr(error[0]);
       result[2] = std::max(result[2], prob[0]);
