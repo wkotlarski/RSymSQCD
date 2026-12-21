@@ -1,4 +1,5 @@
 ![tests](https://github.com/wkotlarski/RSymSQCD/actions/workflows/test.yml/badge.svg)
+![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/wkotlarski/RSymSQCD/badges/coverage-development.json)
 
 # RSymSQCD
 

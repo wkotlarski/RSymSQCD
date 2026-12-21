@@ -7,7 +7,7 @@
 # prints the line coverage per source file of src/ and include/ (generated matrix elements
 # summarised per model directory). Output directory (default <build>/coverage):
 # - Clang build: the merged profile and an HTML report (index.html). The tools are llvm-profdata and
-#   llvm-cov, or llvm-*-<clang major version>; override with LLVM_PROFDATA and LLVM_COV.
+#   llvm-cov (llvm-*-<clang major version> if it exists, else llvm-*); override with LLVM_PROFDATA and LLVM_COV.
 # - GCC build: the annotated *.gcov files (gcov, override with GCOV). Run ctest with few jobs: the
 #   forked integrator processes all merge into the same .gcda files.
 
@@ -51,7 +51,8 @@ if [ -d "$build/profiles" ]; then
    version=$(sed -n 's/^CMAKE_CXX_COMPILER_VERSION:[A-Z]*=\([0-9]*\).*/\1/p' "$build/CMakeCache.txt" 2>/dev/null || true)
    [ -z "$version" ] && version=$("$(sed -n 's/^CMAKE_CXX_COMPILER:[A-Z]*=//p' "$build/CMakeCache.txt")" -dumpversion | cut -d. -f1)
    tool() { # name, override
-      if [ -n "$2" ]; then echo "$2"; elif command -v "$1" > /dev/null; then echo "$1"; else echo "$1-$version"; fi
+      # the version of the compiler first: the profile format changes between versions
+      if [ -n "$2" ]; then echo "$2"; elif command -v "$1-$version" > /dev/null; then echo "$1-$version"; else echo "$1"; fi
    }
    profdata=$(tool llvm-profdata "${LLVM_PROFDATA:-}")
    cov=$(tool llvm-cov "${LLVM_COV:-}")
