@@ -5,7 +5,7 @@
 #include "models/MSSM.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 
@@ -75,7 +75,7 @@ MSSMParameters make_parameters(double mgl, double msq) {
 }
 
 TEST(MSSM, PoleCancelation) {
-   ltini();
+   loop_functions::initialize();
    for (auto const& [mgl, msq] : {std::pair {1000., 1500.}, std::pair {2000., 1500.}}) {
       const MSSM m {make_parameters(mgl, msq)};
       for (auto const& ch : channels) {
@@ -99,7 +99,7 @@ TEST(MSSM, PoleCancelation) {
 
 // u g -> suL gluino: unequal final-state masses, one quark and one gluon in the initial state
 TEST(MSSM, PoleCancelationSquarkGluino) {
-   ltini();
+   loop_functions::initialize();
    for (auto const& [mgl, msq] : {std::pair {1000., 1500.}, std::pair {2000., 1500.}, std::pair {300., 2000.}}) {
       const MSSM m {make_parameters(mgl, msq)};
       for (auto const& [x, th, dS, mu] : points) {

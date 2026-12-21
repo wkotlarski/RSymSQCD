@@ -1,0 +1,69 @@
+// List of the tensor coefficients the generated virtual matrix elements use, with
+// LoopTools' names and the indices (n0, n1, n2, n3) of Collier's coefficient arrays:
+// n0 = number of index pairs 00, n_i = number of indices i (e.g. cc112 -> (0, 2, 1)).
+// Included with LOOP_COEFF_B/DB/C/D defined; the order is the enumerator order.
+
+#ifndef LOOP_COEFF_B
+#define LOOP_COEFF_B(name, n0, n1)
+#endif
+#ifndef LOOP_COEFF_DB
+#define LOOP_COEFF_DB(name, n0, n1)
+#endif
+#ifndef LOOP_COEFF_C
+#define LOOP_COEFF_C(name, n0, n1, n2)
+#endif
+#ifndef LOOP_COEFF_D
+#define LOOP_COEFF_D(name, n0, n1, n2, n3)
+#endif
+
+LOOP_COEFF_B(bb0, 0, 0)
+LOOP_COEFF_B(bb1, 0, 1)
+LOOP_COEFF_B(bb00, 1, 0)
+
+LOOP_COEFF_DB(dbb0, 0, 0)
+LOOP_COEFF_DB(dbb1, 0, 1)
+LOOP_COEFF_DB(dbb00, 1, 0)
+
+LOOP_COEFF_C(cc0, 0, 0, 0)
+LOOP_COEFF_C(cc1, 0, 1, 0)
+LOOP_COEFF_C(cc2, 0, 0, 1)
+LOOP_COEFF_C(cc00, 1, 0, 0)
+LOOP_COEFF_C(cc11, 0, 2, 0)
+LOOP_COEFF_C(cc12, 0, 1, 1)
+LOOP_COEFF_C(cc22, 0, 0, 2)
+LOOP_COEFF_C(cc001, 1, 1, 0)
+LOOP_COEFF_C(cc002, 1, 0, 1)
+LOOP_COEFF_C(cc111, 0, 3, 0)
+LOOP_COEFF_C(cc112, 0, 2, 1)
+LOOP_COEFF_C(cc122, 0, 1, 2)
+LOOP_COEFF_C(cc222, 0, 0, 3)
+
+LOOP_COEFF_D(dd0, 0, 0, 0, 0)
+LOOP_COEFF_D(dd1, 0, 1, 0, 0)
+LOOP_COEFF_D(dd2, 0, 0, 1, 0)
+LOOP_COEFF_D(dd3, 0, 0, 0, 1)
+LOOP_COEFF_D(dd00, 1, 0, 0, 0)
+LOOP_COEFF_D(dd11, 0, 2, 0, 0)
+LOOP_COEFF_D(dd12, 0, 1, 1, 0)
+LOOP_COEFF_D(dd13, 0, 1, 0, 1)
+LOOP_COEFF_D(dd22, 0, 0, 2, 0)
+LOOP_COEFF_D(dd23, 0, 0, 1, 1)
+LOOP_COEFF_D(dd33, 0, 0, 0, 2)
+LOOP_COEFF_D(dd001, 1, 1, 0, 0)
+LOOP_COEFF_D(dd002, 1, 0, 1, 0)
+LOOP_COEFF_D(dd003, 1, 0, 0, 1)
+LOOP_COEFF_D(dd111, 0, 3, 0, 0)
+LOOP_COEFF_D(dd112, 0, 2, 1, 0)
+LOOP_COEFF_D(dd113, 0, 2, 0, 1)
+LOOP_COEFF_D(dd122, 0, 1, 2, 0)
+LOOP_COEFF_D(dd123, 0, 1, 1, 1)
+LOOP_COEFF_D(dd133, 0, 1, 0, 2)
+LOOP_COEFF_D(dd222, 0, 0, 3, 0)
+LOOP_COEFF_D(dd223, 0, 0, 2, 1)
+LOOP_COEFF_D(dd233, 0, 0, 1, 2)
+LOOP_COEFF_D(dd333, 0, 0, 0, 3)
+
+#undef LOOP_COEFF_B
+#undef LOOP_COEFF_DB
+#undef LOOP_COEFF_C
+#undef LOOP_COEFF_D

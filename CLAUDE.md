@@ -10,6 +10,7 @@ its numbers: check it before validating something again, and add new checks to i
 
 - Build: `cmake -Bbuild -DCMAKE_PREFIX_PATH="<Cuba>;<LoopTools>" -DENABLE_TESTS=On` (or `CUBA_PREFIX`,
   `LT_PREFIX`, `LHAPDF6_ROOT_DIR`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
+  `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=<Collier>` adds Collier (needs a Fortran compiler), selected per run.
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
@@ -22,7 +23,7 @@ its numbers: check it before validating something again, and add new checks to i
   mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO, NLO); `[masses]` squarks, gluino,
   top, and pseudoscalar_sgluon (MRSSM, = m_O) or sgluon (Sgluons); `[technical parameters]` dS, dC,
   WidthOverMass (< 0: diagram removal (DR), > 0: diagram subtraction (DS) with Γ = WidthOverMass·m),
-  eta_sign, delta.
+  eta_sign, delta, loop_library (LoopTools (default) or Collier).
 - Implemented processes (`process = ...`):
 
   | Process | MRSSM | MSSM | Sgluons |
@@ -186,7 +187,19 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 
 ## Numerics and performance
 
-- `XSection_Virt` clears the LoopTools cache after every point (`clearcache()`): without it the cache
+- One-loop integrals go through `include/loop_functions.hpp` (`src/loop_functions/`): LoopTools' C++
+  interface (`A0`, `B0i(bb0, ...)`, `C0i`, `D0i`, `setmudim`, `setlambda`, `clearcache`) and conventions,
+  computed by LoopTools or Collier (`loop_library` in the run card; in the tests the environment variable
+  `RSYMSQCD_LOOP_LIBRARY`, which ctest sets for the "(Collier)" copies of the ME tests). The generated MEs
+  get the names from `using namespace loop_functions` in `matrix_element.hpp`; only
+  `src/loop_functions/looptools_backend.cpp` includes `clooptools.h` (it defines the coefficient names and
+  `Re` as macros). The coefficient list with Collier's array indices is `include/loop_coefficients.def`.
+- Collier backend: Collier normalises with Γ(1+ε), LoopTools with r_Γ; the finite parts differ by π²/6 times
+  the 1/ε² coefficient, absorbed by Δ_IR2 = π²/6. The 1/ε and 1/ε² coefficients come from evaluations with
+  (Δ_UV, Δ_IR1, Δ_IR2) = (1, 1, π²/6) and (0, 0, 1 + π²/6) minus the finite one, cached per kinematics:
+  Collier's separate Δ_UV coefficients can't be used, they are 0 for scaleless integrals (DB00(0,0,0)
+  is (Δ_IR − Δ_UV)/12). LoopTools returns 1e123 for the single pole of DB0/DB1(0,0,0) (no ME uses them).
+- `XSection_Virt` clears the loop-integral cache after every point (`clearcache()`): without it the cache
   grows with the number of points until the run is killed for lack of memory.
 - Cuba forks worker processes (number from `CUBACORES`, default all cores) in Tree, Virt and SC;
   `XSection_HnonC` evaluates its integrand in threads (`std::execution::par_unseq`, oneTBB) with

@@ -8,11 +8,12 @@
 #include "utils.hpp"
 
 // models
+#include "loop_functions.hpp"
+#include "models/MRSSM.hpp"
 #include "models/MSSM.hpp"
 #include "models/MSSM_channels.hpp"
-#include "nlo_channel.hpp"
-#include "models/MRSSM.hpp"
 #include "models/Sgluons.hpp"
+#include "nlo_channel.hpp"
 
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/ini_parser.hpp>
@@ -246,6 +247,16 @@ int main(int argc, char* argv[]) {
    }
    else {
       std::cerr << "Error: Unknown order \"" << pt.get<string>("process.order") << "\". Allowed values are LO and NLO. Please check the input card.\n";
+      return 1;
+   }
+
+   try {
+      const auto library = loop_functions::library_from_name(
+         pt.get<string>("technical parameters.loop_library", "LoopTools"));
+      loop_functions::set_library(library);
+      console->info("Loop library: {}", loop_functions::library_name(library));
+   } catch (const std::exception &e) {
+      console->error("{}", e.what());
       return 1;
    }
 
@@ -2085,10 +2096,12 @@ int main(int argc, char* argv[]) {
       j["technical parameters"] = {
          {"dS", dS},
          {"dC", dC},
-         {"WidthOverMass", pt.get<double>("technical parameters.WidthOverMass")},
+         {"WidthOverMass",
+          pt.get<double>("technical parameters.WidthOverMass")},
          {"eta_sign", eta_sign},
-         {"delta", delta}
-      };
+         {"delta", delta},
+         {"loop_library",
+          loop_functions::library_name(loop_functions::get_library())}};
       break;
    }
    }

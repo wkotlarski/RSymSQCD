@@ -4,9 +4,12 @@
 #include <boost/math/special_functions/pow.hpp>
 #include "Li2.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 using boost::math::pow;
+// the generated virtual matrix elements call A0, B0i, ... and use the
+// coefficient names unqualified
+using namespace loop_functions;
 
 double inline Power(double x, int i) {
    return pow(x, i);

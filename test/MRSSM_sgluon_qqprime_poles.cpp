@@ -8,7 +8,7 @@
 #include "models/Sgluons.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 #include <cmath>
@@ -47,7 +47,7 @@ double mandelstam_t(double S, double theta, double m2) {
 }
 
 TEST(MRSSMSgluonPair, PoleCancelation) {
-   ltini();
+   loop_functions::initialize();
    const MRSSM m {make_parameters(1500., 2000., 1000.)};
    const double m2 = pow<2>(1000.);
    for (auto const& [S, th, dS, mu] : points) {
@@ -70,7 +70,7 @@ TEST(MRSSMSgluonPair, PoleCancelation) {
 }
 
 TEST(MRSSMSgluonPair, Decoupling) {
-   ltini();
+   loop_functions::initialize();
    SgluonParameters sp;
    sp.mO = 1000.;
    sp.mt = 173.;
@@ -90,7 +90,7 @@ TEST(MRSSMSgluonPair, Decoupling) {
 }
 
 TEST(MRSSMQQprimeSquarkPair, PoleCancelation) {
-   ltini();
+   loop_functions::initialize();
    const double m2 = pow<2>(1500.);
    for (const double mgl : {1000., 2000.}) {
       const MRSSM m {make_parameters(mgl, 1500., 5000.)};

@@ -2,9 +2,9 @@
 #include "constants.hpp"
 #include "mathematica_wrapper.hpp"
 
-#include "clooptools.h"
-#include "cuba.h"
 #include "LHAPDF/LHAPDF.h"
+#include "cuba.h"
+#include "loop_functions.hpp"
 
 #include <cstdlib>
 #include <thread>
@@ -48,7 +48,7 @@ double XSection_Virt::integrand(const double xx[]) {
    // LoopTools integrals are shared only by the 4 calls below (same
    // kinematics): clearing the cache keeps it from growing with the number of
    // phase-space points (GBs per channel) and keeps the lookups fast
-   clearcache();
+   loop_functions::clearcache();
 
    int FiniteGs = 1;
    int Divergence = 0;
@@ -122,13 +122,12 @@ std::array<double, 3> XSection_Virt::integrate() {
 
    alphas_ = pdf_->alphasQ(muR_);
 
-   static bool looptools_initialized = false;
-   if(!looptools_initialized) {
+   static bool loop_library_initialized = false;
+   if (!loop_library_initialized) {
       std::cout << std::endl;
-      ltini();
-      setuvdiv(1);
+      loop_functions::initialize();
       flush_fortran_output();
-      looptools_initialized = true;
+      loop_library_initialized = true;
    }
    /*
     *    LoopTools fails for phase space points near the border.
@@ -144,7 +143,7 @@ std::array<double, 3> XSection_Virt::integrate() {
         nullptr, nullptr,
         &nregions, &neval, &fail, integral, error, prob);
 
-   clearcache();
+   loop_functions::clearcache();
 
    return {integral[0], error[0], prob[0]};
 }
