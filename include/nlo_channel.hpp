@@ -1,0 +1,176 @@
+#ifndef NLO_CHANNEL_H_
+#define NLO_CHANNEL_H_
+
+// A partonic channel at LO or NLO as data: its flavour weights and matrix
+// elements, and the function that integrates it. Processes then are lists of
+// channels (see src/models/MSSM/channels.cpp).
+
+#include "XSections/XSection.hpp"
+#include "XSections/XSection_HnonC.hpp"
+#include "XSections/XSection_SC.hpp"
+#include "XSections/XSection_Tree.hpp"
+#include "XSections/XSection_Virt.hpp"
+#include "splitting_kernels.hpp"
+#include "utils.hpp"
+
+#include <array>
+#include <functional>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+template <class Model>
+using BornME = double (Model::*)(double, double, double, int) const;
+template <class Model>
+using VirtME = double (Model::*)(double, double, double, double, int, int, double) const;
+template <class Model>
+using SoftME = double (Model::*)(double, double, double, double, double) const;
+template <class Model>
+using HardME = double (Model::*)(double, DiagramSubtraction::Momenta const&) const;
+template <class Model>
+using Resonances = std::vector<std::pair<int, HardME<Model>>>;
+
+// diagram subtraction of an on-shell intermediate particle (mass, width) that
+// decays into a final-state particle of mass final_mass and the emitted parton;
+// none (DR) if it can't be on shell or the width is negative
+template <class Model>
+std::optional<DiagramSubtraction> diagram_subtraction(
+   Model const& model, double mass, double width, double final_mass, Resonances<Model> const& resonances)
+{
+   if (mass <= final_mass || width < 0) {
+      return std::nullopt;
+   }
+   DiagramSubtraction ds {mass, width, {}};
+   for (auto const& [particle, numerator] : resonances) {
+      ds.resonances.push_back(
+         {particle, [&model, f = numerator](double alphas, DiagramSubtraction::Momenta const& p) {
+             return (model.*f)(alphas, p);
+          }});
+   }
+   return ds;
+}
+
+// the hard matrix elements of a channel: all diagrams (no_dr) and, if an
+// intermediate particle can go on shell, diagram removal (dr) and subtraction
+// (ds, with the numerators of the subtraction terms of the resonances in s35
+// and s45)
+template <class Model>
+struct HardMEs {
+   HardME<Model> no_dr {};
+   HardME<Model> dr {}, ds {}, ds_res35 {}, ds_res45 {};
+};
+
+// the intermediate particle that can go on shell in the real emission: its
+// mass and width, and the mass of the final-state particle it decays into
+struct Resonance {
+   double mass;
+   double width; ///< < 0: diagram removal
+   double final_mass;
+};
+
+// a partonic channel: with a Born (born, virt, soft set) or real emission only
+template <class Model>
+struct NLOChannel {
+   std::string name; ///< also the name of --subprocess
+   std::vector<std::array<int, 3>> flav;
+   BornME<Model> born {};
+   VirtME<Model> virt {};
+   SoftME<Model> soft {};
+   /// collinear splittings of the two initial-state partons, each with the
+   /// Born it factorises onto (none: no collinear singularity on that leg)
+   std::array<std::pair<SplittingKernel, BornME<Model>>, 2> kernels {};
+   HardMEs<Model> hard {};
+};
+
+struct ChannelSettings {
+   XSectionParameters const& parameters;
+   double dS, dC;
+   double dS0; ///< dS for parts that are regular for dS -> 0 (the threshold isn't allowed)
+   int born_precision, virt_precision, sc_precision, hard_precision;
+   int born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity;
+   bool enable_born, enable_virt, enable_sc, enable_hard;
+};
+
+// the hard matrix element and the diagram subtraction of a channel: DR or DS
+// if the resonance can be on shell (DS for a width >= 0)
+template <class Model>
+std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
+   Model const& model, HardMEs<Model> const& h, Resonance const& res)
+{
+   if (!h.ds || res.mass <= res.final_mass) {
+      return {h.no_dr, std::nullopt};
+   }
+   if (res.width < 0) {
+      if (!h.dr) {
+         throw std::runtime_error("diagram removal isn't available for this channel: use WidthOverMass > 0 (diagram subtraction)");
+      }
+      return {h.dr, std::nullopt};
+   }
+   Resonances<Model> resonances;
+   if (h.ds_res35) {
+      resonances.push_back({2, h.ds_res35});
+   }
+   if (h.ds_res45) {
+      resonances.push_back({3, h.ds_res45});
+   }
+   return {h.ds, diagram_subtraction(model, res.mass, res.width, res.final_mass, resonances)};
+}
+
+// integrates a channel with final-state masses m3 and m4: the Born only at LO,
+// all parts at NLO
+template <class Model>
+ChannelResult integrate_channel(Model const& model, double m3, double m4, Resonance const& res,
+                                NLOChannel<Model> const& ch, ChannelSettings const& s, bool nlo)
+{
+   using namespace std::placeholders;
+   using Born = std::function<double(double, double, double, int)>;
+   auto bind_born = [&model](BornME<Model> f) -> std::optional<Born> {
+      if (!f) {
+         return std::nullopt;
+      }
+      return Born(std::bind(f, &model, _1, _2, _3, _4));
+   };
+   ChannelResult chan;
+   chan.channel_name = ch.name;
+   if (ch.born && s.enable_born) {
+      XSection_Tree tree(s.parameters, m3, m4, *bind_born(ch.born), ch.flav, s.born_precision, s.born_verbosity);
+      chan.b = tree.integrate();
+   }
+   if (!nlo) {
+      return chan;
+   }
+   if (ch.virt && s.enable_virt) {
+      XSection_Virt virt(s.parameters, m3, m4, std::bind(ch.virt, &model, _1, _2, _3, _4, _5, _6, _7), ch.flav,
+                         s.virt_precision, s.virt_verbosity);
+      chan.v = virt.integrate();
+   }
+   // with a Born: soft and collinear; without: the collinear subtraction only
+   // (a leg without a Born gets Pqg without a Born: XSection_SC integrates the
+   // diagonal kernels Pqq and Pgg even then)
+   const bool has_born = ch.born != nullptr;
+   const bool collinear = ch.kernels[0].second || ch.kernels[1].second;
+   if ((has_born || collinear) && s.enable_sc) {
+      std::optional<std::function<double(double, double, double, double, double)>> soft;
+      if (ch.soft) {
+         soft = std::bind(ch.soft, &model, _1, _2, _3, _4, _5);
+      }
+      auto kernel = [&](int leg) {
+         auto const& [k, b] = ch.kernels[leg];
+         return std::make_pair(b ? k : SplittingKernel::Pqg, bind_born(b));
+      };
+      XSection_SC sc(s.parameters, m3, m4, soft, has_born ? s.dS : 0., s.dC, ch.flav, {{kernel(0), kernel(1)}},
+                     s.sc_precision, s.sc_verbosity);
+      chan.s = sc.integrate();
+   }
+   if (s.enable_hard) {
+      auto [f, ds] = select_hard(model, ch.hard, res);
+      XSection_HnonC hc(s.parameters, m3, m4, std::bind(f, &model, _1, _2), has_born ? s.dS : s.dS0, s.dC,
+                        ch.flav, s.hard_precision, s.hard_verbosity, ds);
+      chan.h = hc.integrate(chan.s);
+   }
+   return chan;
+}
+
+#endif // NLO_CHANNEL_H_

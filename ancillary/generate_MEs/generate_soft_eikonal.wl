@@ -40,6 +40,29 @@ Switch[processNr,
    7,
       process = {V[5], V[5]} -> {S[13, {1}], -S[13, {1}]};
       procName = "gg_suLsuLdaggerg",
+   (* further squark pairs, numbered as in generate_hard.wl *)
+   3,
+      process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], S[13, {4}]};
+      procName = "uu_suLsuRg",
+   4,
+      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {4}]};
+      procName = "ud_suLsdRg",
+   6,
+      process = {F[4, {1}], -F[4, {1}]} -> {S[13, {1}], -S[13, {1}]};
+      procName = "ddbar_suLsuLdaggerg",
+   (* MSSM only: chirality flips by the Majorana gluino mass *)
+   32,
+      process = {F[3, {1}], -F[3, {1}]} -> {S[13, {1}], -S[13, {4}]};
+      procName = "uubar_suLsuRdaggerg",
+   33,
+      process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {4}]};
+      procName = "udbar_suLsdRdaggerg",
+   34,
+      process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], S[13, {1}]};
+      procName = "uu_suLsuLg",
+   35,
+      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {1}]};
+      procName = "ud_suLsdLg",
    15,
       process = {F[3, {1}], -F[3, {1}]} -> {F[15], -F[15]};
       procName = "uubar_glglbarg",
@@ -63,9 +86,12 @@ Switch[processNr,
    _, Print["Unknown process ", processNr]; Quit[1]
 ];
 
-(* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
-   u g -> suL gl (fileName without "bar") *)
-If[model === "MSSM" && MemberQ[{19}, processNr],
+If[model =!= "MSSM" && MemberQ[{32, 33, 34, 35}, processNr],
+   Print["Process ", processNr, " exists only in the MSSM"]; Quit[1]
+];
+(* gluino pairs and squark + gluino in the MSSM: the Majorana gluino is its own
+   antiparticle, g g -> gl gl, u g -> suL gl (fileName without "bar") *)
+If[model === "MSSM" && MemberQ[{15, 16, 19}, processNr],
    process = process /. -F[15] -> F[15];
    procName = StringReplace[procName, "glbar" -> "gl"]
 ];
@@ -76,8 +102,8 @@ If[model === "MRSSM" && MemberQ[{26, 27}, processNr],
 ];
 
 (* averaging factors as in generate_soft2.wl *)
-colAverage = Switch[processNr, 5|15|26|28, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
-polAverage = Switch[processNr, 5|15|26|28, 1, 7|16|27, 1/2^2, 19, 1/2];
+colAverage = Switch[processNr, 3|4|5|6|15|26|28|32|33|34|35, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
+polAverage = Switch[processNr, 3|4|5|6|15|26|28|32|33|34|35, 1, 7|16|27, 1/2^2, 19, 1/2];
 (* identical particles in the final state (the sgluon pair) *)
 finalStateSymmetry = If[process[[2, 1]] === process[[2, 2]], 1/2, 1];
 (* FormCalc averages over the helicities of all external fermions: sum over

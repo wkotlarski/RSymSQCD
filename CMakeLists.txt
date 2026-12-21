@@ -186,7 +186,7 @@ foreach (MODEL MSSM MRSSM Sgluons)
    )
 endforeach()
 
-add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/splitting_kernels.cpp")
+add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp")
 target_include_directories(
       RSymSQCD
    PUBLIC

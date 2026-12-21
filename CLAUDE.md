@@ -132,6 +132,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   finish for gg -> gluino pair + g.
   Unbounded `Simplify`/`FullSimplify` calls can run for hours: use `TimeConstraint`, simplify per
   loop-function coefficient, or check numerically.
+- DR (`generate_hard.wl`) must remove every squark that can be resonant: in u d → ũL g̃ d the s-channel
+  squark is a d̃ (S[14]), not an ũ. Until 2026-12-21 only S[13] was removed, and those DR MEs kept the
+  non-integrable d̃ pole. Check new DR MEs against MadGraph with all squarks excluded (`$$ ul ur dl ...`).
 - Large expressions: FORM overflows MaxTermSize for gg DR in squark+gluino (not generated; the C++
   throws if DR is requested there, DS works). Larger MaxTermSize (>= 30M) makes FORM fail allocating its
   sort buffers, and defining `eta[i] = k[j]` before `PolarizationSum` (so that FormCalc substitutes the
@@ -203,6 +206,17 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   without gluino counterterms (gg, d d̄ -> ũ ũ*). GoSam with hand-written counterterms is the reference
   for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets.
 - Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
+- Prospino evaluates the derivative of the top-stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP
+  INUM=5) with made-up widths (gluino, squark 0.2 m, top 1.5 m): this shifts gluino-pair NLO by -0.4 % at
+  (m_q̃, m_g̃) = (1000, 1500). For exact comparisons scale the widths there by 1e-9 (= the principal value).
+- MG5_aMC + MSSMatNLO UFO (arXiv:1907.04898, Python 2, MG 3.x converts it) is an independent NLO reference for
+  the MSSM: use `restrict_default` (distinct masses), widths 0. MadLoop normalises the poles to the 4-dimensional
+  Born: where our Born has an O(D-4) part (u ū → g̃ g̃) the single poles differ by (16/3) B₁/B₀ and the finite
+  parts aren't comparable. MG names: MSSM `go ul ur dl ... b1 b2 t1 t2`; MRSSM UFO `go xglu~ sig8p`; sgluon UFO
+  `sig8p`. The NLO generation of all squark pairs (190 FKS processes) needs more than 21 GB.
+- `test/{MSSM,MRSSM,Sgluons}_matrix_elements.cpp` cover every defined matrix-element function (MG references,
+  MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
+  them when a matrix element changes, and add new functions to them.
 - The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
 - The cross sections in 1707.04557 (Sec. 5, Tabs. 3-5) were computed with MadGraph5_aMC@NLO + GoSam and
   hand-written counterterms in `ancillary/MG-validation/matrix.f90` ("method 2"); RSymSQCD (slicing) was

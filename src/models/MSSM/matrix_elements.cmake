@@ -1,22 +1,97 @@
 # The generated MSSM matrix elements, each compiled on its own with
 # matrix_element.hpp included in front by CMakeLists.txt. Add new ones here.
 set(MSSM_MATRIX_ELEMENTS
-   # pp -> squark + gluino
-   mssm_ug_suLgl_born_matrix.cpp
    mssm_ddbar_suLglubar_hard-DR.cpp
    mssm_ddbar_suLglubar_hard-DRgl.cpp
    mssm_ddbar_suLglubar_hard-DS.cpp
    mssm_ddbar_suLglubar_hard-DSgl.cpp
    mssm_ddbar_suLglubar_hard.cpp
+   mssm_ddbar_suLsuLdagger_born_matrix.cpp
+   mssm_ddbar_suLsuLdagger_virt_matrix.cpp
+   mssm_ddbar_suLsuLdaggerg_hard.cpp
+   mssm_ddbar_suLsuLdaggerg_soft_dp.cpp
+   mssm_ddbar_suLsuLdaggerg_soft_finite.cpp
+   mssm_ddbar_suLsuLdaggerg_soft_sp.cpp
+   mssm_gd_suLsuLdaggerd_hard.cpp
+   mssm_gg_glgl_born_matrix.cpp
+   mssm_gg_glgl_virt_matrix.cpp
+   mssm_gg_glglg_hard.cpp
+   mssm_gg_glglg_soft_dp.cpp
+   mssm_gg_glglg_soft_finite.cpp
+   mssm_gg_glglg_soft_sp.cpp
    mssm_gg_suLglubar_hard-DS.cpp
    mssm_gg_suLglubar_hard-DSgl.cpp
    mssm_gg_suLglubar_hard.cpp
+   mssm_gg_suLsuLdagger_born_matrix.cpp
+   mssm_gg_suLsuLdagger_virt_matrix.cpp
+   mssm_gg_suLsuLdaggerg_hard.cpp
+   mssm_gg_suLsuLdaggerg_soft_dp.cpp
+   mssm_gg_suLsuLdaggerg_soft_finite.cpp
+   mssm_gg_suLsuLdaggerg_soft_sp.cpp
+   mssm_gu_glglu_hard-DR.cpp
+   mssm_gu_glglu_hard-DS.cpp
+   mssm_gu_glglu_hard.cpp
+   mssm_gu_suLsdLdaggerd_hard-DR.cpp
+   mssm_gu_suLsdLdaggerd_hard-DS.cpp
+   mssm_gu_suLsdLdaggerd_hard.cpp
+   mssm_gu_suLsdLdbar_hard-DR.cpp
+   mssm_gu_suLsdLdbar_hard-DS.cpp
+   mssm_gu_suLsdLdbar_hard.cpp
+   mssm_gu_suLsdRdaggerd_hard-DR.cpp
+   mssm_gu_suLsdRdaggerd_hard-DS.cpp
+   mssm_gu_suLsdRdaggerd_hard.cpp
+   mssm_gu_suLsdRdbar_hard-DR.cpp
+   mssm_gu_suLsdRdbar_hard-DS.cpp
+   mssm_gu_suLsdRdbar_hard.cpp
+   mssm_gu_suLsuLdaggeru_hard-DR.cpp
+   mssm_gu_suLsuLdaggeru_hard-DS.cpp
+   mssm_gu_suLsuLdaggeru_hard.cpp
+   mssm_gu_suLsuLubar_hard-DR.cpp
+   mssm_gu_suLsuLubar_hard-DS.cpp
+   mssm_gu_suLsuLubar_hard.cpp
+   mssm_gu_suLsuRdaggeru_hard-DR.cpp
+   mssm_gu_suLsuRdaggeru_hard-DS.cpp
+   mssm_gu_suLsuRdaggeru_hard.cpp
+   mssm_gu_suLsuRubar_hard-DR.cpp
+   mssm_gu_suLsuRubar_hard-DS.cpp
+   mssm_gu_suLsuRubar_hard.cpp
+   mssm_gubar_glglubar_hard-DR.cpp
+   mssm_gubar_glglubar_hard-DS.cpp
+   mssm_gubar_glglubar_hard.cpp
+   mssm_gubar_suLsuLdaggerubar_hard-DR.cpp
+   mssm_gubar_suLsuLdaggerubar_hard-DS.cpp
+   mssm_gubar_suLsuLdaggerubar_hard.cpp
    mssm_ud_suLgld_hard-DR.cpp
    mssm_ud_suLgld_hard-DS.cpp
    mssm_ud_suLgld_hard.cpp
+   mssm_ud_suLsdL_born_matrix.cpp
+   mssm_ud_suLsdL_virt_matrix.cpp
+   mssm_ud_suLsdLg_hard.cpp
+   mssm_ud_suLsdLg_soft_dp.cpp
+   mssm_ud_suLsdLg_soft_finite.cpp
+   mssm_ud_suLsdLg_soft_sp.cpp
+   mssm_ud_suLsdR_born_matrix.cpp
+   mssm_ud_suLsdR_virt_matrix.cpp
+   mssm_ud_suLsdRg_hard.cpp
+   mssm_ud_suLsdRg_soft_dp.cpp
+   mssm_ud_suLsdRg_soft_finite.cpp
+   mssm_ud_suLsdRg_soft_sp.cpp
    mssm_udbar_suLgldbar_hard-DR.cpp
    mssm_udbar_suLgldbar_hard-DS.cpp
    mssm_udbar_suLgldbar_hard.cpp
+   mssm_udbar_suLsdLdagger_born_matrix.cpp
+   mssm_udbar_suLsdLdagger_virt_matrix.cpp
+   mssm_udbar_suLsdLdaggerg_hard.cpp
+   mssm_udbar_suLsdLdaggerg_soft_dp.cpp
+   mssm_udbar_suLsdLdaggerg_soft_finite.cpp
+   mssm_udbar_suLsdLdaggerg_soft_sp.cpp
+   mssm_udbar_suLsdRdagger_born_matrix.cpp
+   mssm_udbar_suLsdRdagger_virt_matrix.cpp
+   mssm_udbar_suLsdRdaggerg_hard.cpp
+   mssm_udbar_suLsdRdaggerg_soft_dp.cpp
+   mssm_udbar_suLsdRdaggerg_soft_finite.cpp
+   mssm_udbar_suLsdRdaggerg_soft_sp.cpp
+   mssm_ug_suLgl_born_matrix.cpp
    mssm_ug_suLgl_virt_matrix.cpp
    mssm_ug_suLglg_hard.cpp
    mssm_ug_suLglg_soft_dp.cpp
@@ -25,9 +100,39 @@ set(MSSM_MATRIX_ELEMENTS
    mssm_uu_suLglu_hard-DR.cpp
    mssm_uu_suLglu_hard-DS.cpp
    mssm_uu_suLglu_hard.cpp
+   mssm_uu_suLsuL_born_matrix.cpp
+   mssm_uu_suLsuL_virt_matrix.cpp
+   mssm_uu_suLsuLg_hard.cpp
+   mssm_uu_suLsuLg_soft_dp.cpp
+   mssm_uu_suLsuLg_soft_finite.cpp
+   mssm_uu_suLsuLg_soft_sp.cpp
+   mssm_uu_suLsuR_born_matrix.cpp
+   mssm_uu_suLsuR_virt_matrix.cpp
+   mssm_uu_suLsuRg_hard.cpp
+   mssm_uu_suLsuRg_soft_dp.cpp
+   mssm_uu_suLsuRg_soft_finite.cpp
+   mssm_uu_suLsuRg_soft_sp.cpp
+   mssm_uubar_glgl_born_matrix.cpp
+   mssm_uubar_glgl_virt_matrix.cpp
+   mssm_uubar_glglg_hard.cpp
+   mssm_uubar_glglg_soft_dp.cpp
+   mssm_uubar_glglg_soft_finite.cpp
+   mssm_uubar_glglg_soft_sp.cpp
    mssm_uubar_suLglubar_hard-DR.cpp
    mssm_uubar_suLglubar_hard-DRgl.cpp
    mssm_uubar_suLglubar_hard-DS.cpp
    mssm_uubar_suLglubar_hard-DSgl.cpp
    mssm_uubar_suLglubar_hard.cpp
+   mssm_uubar_suLsuLdagger_born_matrix.cpp
+   mssm_uubar_suLsuLdagger_virt_matrix.cpp
+   mssm_uubar_suLsuLdaggerg_hard.cpp
+   mssm_uubar_suLsuLdaggerg_soft_dp.cpp
+   mssm_uubar_suLsuLdaggerg_soft_finite.cpp
+   mssm_uubar_suLsuLdaggerg_soft_sp.cpp
+   mssm_uubar_suLsuRdagger_born_matrix.cpp
+   mssm_uubar_suLsuRdagger_virt_matrix.cpp
+   mssm_uubar_suLsuRdaggerg_hard.cpp
+   mssm_uubar_suLsuRdaggerg_soft_dp.cpp
+   mssm_uubar_suLsuRdaggerg_soft_finite.cpp
+   mssm_uubar_suLsuRdaggerg_soft_sp.cpp
 )

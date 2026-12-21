@@ -48,6 +48,16 @@ target_include_directories(Sgluons_pole_cancelation PUBLIC ${PROJECT_SOURCE_DIR}
 target_link_libraries(Sgluons_pole_cancelation GTest::gtest GTest::gtest_main Sgluons)
 add_test("Sgluons pole cancelation" Sgluons_pole_cancelation)
 
+add_executable(MSSM_pole_cancelation MSSM_pole_cancelation.cpp)
+target_include_directories(MSSM_pole_cancelation PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(MSSM_pole_cancelation GTest::gtest GTest::gtest_main MSSM)
+add_test("MSSM pole cancelation" MSSM_pole_cancelation)
+
+add_executable(MSSM_matrix_elements MSSM_matrix_elements.cpp)
+target_include_directories(MSSM_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(MSSM_matrix_elements GTest::gtest GTest::gtest_main MSSM)
+add_test("MSSM matrix elements" MSSM_matrix_elements)
+
 add_executable(MRSSM_sgluon_qqprime_poles MRSSM_sgluon_qqprime_poles.cpp)
 target_include_directories(MRSSM_sgluon_qqprime_poles PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(MRSSM_sgluon_qqprime_poles GTest::gtest GTest::gtest_main MRSSM Sgluons)
@@ -374,3 +384,13 @@ if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
    set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
       "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
 endif()
+
+add_executable(MRSSM_matrix_elements MRSSM_matrix_elements.cpp)
+target_include_directories(MRSSM_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(MRSSM_matrix_elements GTest::gtest GTest::gtest_main MRSSM)
+add_test("MRSSM matrix elements" MRSSM_matrix_elements)
+
+add_executable(Sgluons_matrix_elements Sgluons_matrix_elements.cpp)
+target_include_directories(Sgluons_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(Sgluons_matrix_elements GTest::gtest GTest::gtest_main Sgluons)
+add_test("Sgluons matrix elements" Sgluons_matrix_elements)

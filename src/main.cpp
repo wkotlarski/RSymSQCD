@@ -9,6 +9,8 @@
 
 // models
 #include "models/MSSM.hpp"
+#include "models/MSSM_channels.hpp"
+#include "nlo_channel.hpp"
 #include "models/MRSSM.hpp"
 #include "models/Sgluons.hpp"
 
@@ -36,32 +38,7 @@ using namespace std::chrono_literals;
 namespace po = boost::program_options;
 using namespace std::placeholders;
 
-template <class Model>
-using HardME = double (Model::*)(double, DiagramSubtraction::Momenta const&) const;
-template <class Model>
-using Resonances = std::vector<std::pair<int, HardME<Model>>>;
 using MRSSMResonances = Resonances<MRSSM>;
-
-// diagram subtraction of an on-shell intermediate particle (mass, width) that
-// decays into a final-state particle of mass final_mass and the emitted parton;
-// none (DR) if it can't be on shell or the width is negative
-template <class Model>
-std::optional<DiagramSubtraction> diagram_subtraction(
-   Model const& model, double mass, double width, double final_mass, Resonances<Model> const& resonances)
-{
-   if (mass <= final_mass || width < 0) {
-      return std::nullopt;
-   }
-   DiagramSubtraction ds {mass, width, {}};
-   for (auto const& [particle, numerator] : resonances) {
-      ds.resonances.push_back(
-         {particle, [&model, f = numerator](
-                       double alphas, DiagramSubtraction::Momenta const &p) {
-             return (model.*f)(alphas, p);
-          }});
-   }
-   return ds;
-}
 
 // on-shell gluino in squark pair production
 std::optional<DiagramSubtraction> mrssm_diagram_subtraction(
@@ -279,6 +256,7 @@ int main(int argc, char* argv[]) {
    };
 
    MSSMParameters mssm_params{};
+   int n_squark_flavours = 5; ///< MSSM squark pairs: final-state squark flavours (d, u, s, c, b)
    MRSSMParameters mrssm_params{};
    SgluonParameters sgluon_params{};
    Model model;
@@ -302,6 +280,7 @@ int main(int argc, char* argv[]) {
       mssm_params.delta = pt.get<double>("technical parameters.delta", 0.);
       mssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassGlu;
       mssm_params.WidthSq = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassSq;
+      n_squark_flavours = pt.get<int>("process.squark_flavours", 5);
    }
    else if (pt.get<string>("process.model") == "Sgluons") {
       sgluon_params.mO = pt.get<double>("masses.sgluon");
@@ -321,7 +300,9 @@ int main(int argc, char* argv[]) {
        pp_suLsuLdagger,
        pp_sqsqdagger,
        pp_glglbar,
-       pp_sqgl_w_cc
+       pp_sqgl_w_cc,
+       pp_sqsq_w_cc, ///< MSSM: squark squark + antisquark antisquark
+       pp_glgl       ///< MSSM: (Majorana) gluino pair
    };
 
    Process channel;
@@ -349,6 +330,12 @@ int main(int argc, char* argv[]) {
    else if (pt.get<string>("process.process") == "pp_sqgl+cc") {
       channel = Process::pp_sqgl_w_cc;
    }
+   else if (pt.get<string>("process.process") == "pp_sqsq+cc") {
+      channel = Process::pp_sqsq_w_cc;
+   }
+   else if (pt.get<string>("process.process") == "pp_glgl") {
+      channel = Process::pp_glgl;
+   }
    else {
       cerr << "Error: Process not implemented\n";
       return 1.;
@@ -373,6 +360,7 @@ int main(int argc, char* argv[]) {
          j["masses"] = {{"gluino", pt.get<double>("masses.gluino")},
                         {"top", pt.get<double>("masses.top")},
                         {"squarks", pt.get<double>("masses.squarks")}};
+         j["squark flavours"] = pt.get<int>("process.squark_flavours", 5);
          break;
       case Model::Sgluons:
          j["masses"] = {
@@ -412,6 +400,40 @@ int main(int argc, char* argv[]) {
    auto start = chrono::steady_clock::now();
 
    std::vector<ChannelResult> allChannels;
+
+   // MSSM pair production (squark pairs, gluino pair) at LO or NLO, from the
+   // channel lists of src/models/MSSM/channels.cpp
+   auto mssm_pair = [&](Process process, bool nlo, double dS, double dC, double dS0) {
+      const MSSM mssm(mssm_params);
+      const ChannelSettings settings {parameters, dS, dC, dS0,
+         born_precision, virt_precision, sc_precision, hard_precision,
+         born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity,
+         enable_born, enable_virt, enable_sc, enable_hard};
+      const double msq = mssm_params.MassSq;
+      const double mgl = mssm_params.MassGlu;
+      MSSMPairProcess p {};
+      switch (process) {
+         case Process::pp_suLsuLdagger: p = MSSMPairProcess::suLsuLdagger; break;
+         case Process::pp_sqsqdagger: p = MSSMPairProcess::sqsqdagger; break;
+         case Process::pp_sqsq_w_cc: p = MSSMPairProcess::sqsq; break;
+         case Process::pp_glgl: p = MSSMPairProcess::glgl; break;
+         default: throw std::logic_error("not an MSSM pair production process");
+      }
+      // the particle that can go on shell in the real emission: the gluino in
+      // squark pairs, the squarks in gluino pairs
+      const bool gluinos = p == MSSMPairProcess::glgl;
+      const double m = gluinos ? mgl : msq;
+      const Resonance res = gluinos ? Resonance {msq, mssm_params.WidthSq, mgl}
+                                    : Resonance {mgl, mssm_params.WidthGlu, msq};
+      for (auto const& ch : mssm_channels(p, n_squark_flavours)) {
+         if ((!subprocess.empty() && subprocess != ch.name) || (!nlo && !ch.born)) {
+            continue;
+         }
+         ChannelResult chan = integrate_channel(mssm, m, m, res, ch, settings, nlo);
+         print_to_terminal(chan);
+         allChannels.push_back(std::move(chan));
+      }
+   };
 
    spdlog::stopwatch sw;
    switch (order) {
@@ -752,6 +774,36 @@ int main(int argc, char* argv[]) {
             break;
          }
          case Model::MSSM:
+            switch (channel) {
+               case Process::pp_suLsuLdagger:
+               case Process::pp_sqsqdagger:
+               case Process::pp_sqsq_w_cc:
+               case Process::pp_glgl:
+                  mssm_pair(channel, false, 0., 0., 0.);
+                  break;
+               case Process::pp_sqgl_w_cc:
+               {
+                  // q g -> sq gl and the charge conjugate, L and R squarks, both beam orderings
+                  const MSSM mssm(mssm_params);
+                  std::vector<std::array<int, 3>> flav {};
+                  for (int i : {1, 2, 3, 4, 5}) {
+                     flav.push_back({i, 21, 2*2});
+                     flav.push_back({-i, 21, 2*2});
+                  }
+                  XSection_Tree tree(parameters, mssm_params.MassSq, mssm_params.MassGlu,
+                                     std::bind(&MSSM::matrixTree_ug_suLgl, &mssm, _1, _2, _3, _4), flav,
+                                     born_precision, born_verbosity);
+                  ChannelResult chan;
+                  chan.channel_name = "qg->sqgl";
+                  if (enable_born) chan.b = tree.integrate();
+                  print_to_terminal(chan);
+                  allChannels.push_back(std::move(chan));
+                  break;
+               }
+               default:
+                  console->error("Process {} isn't implemented in the MSSM at LO", pt.get<string>("process.process"));
+                  return 1;
+            }
             break;
          case Model::Sgluons:
          {
@@ -1960,6 +2012,9 @@ int main(int argc, char* argv[]) {
                      {&MRSSM::matrixHard_udbar_suLglbardbar,
                       &MRSSM::matrixHard_udbar_suLglbardbar_DR, &MRSSM::matrixHard_udbar_suLglbardbar_DS, &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45}});
                   break;
+               default:
+                  console->error("Process {} isn't implemented in the MRSSM at NLO", pt.get<string>("process.process"));
+                  return 1;
             } //channels
             break;
          } // MRSSM
@@ -1968,196 +2023,11 @@ int main(int argc, char* argv[]) {
             MSSM mssm(mssm_params);
             switch (channel) {
                case Process::pp_suLsuLdagger:
-               {
-                  /*
-                  const double m1 = pt.get<double>("masses.squarks");
-                  const double m2 = pt.get<double>("masses.squarks");
-                  if (subprocess == "" || subprocess == "uubar_suLsuLdagger") {
-                     std::vector<std::array<int, 3>> flav {{2, -2, 2}};
-                     XSection_Tree tree(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixTree_uubar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
-                        born_precision, born_verbosity
-                     );
-                     XSection_Virt virt(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixVirt_uubar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
-                        flav,
-                        virt_precision, virt_verbosity
-                     );
-                     XSection_SC sc(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixSoft_uubar_suLsuLdaggerg_finite, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
-                        dS, dC,
-                        flav,
-                        {{
-                           {SplittingKernel::Pqq, std::bind(&MSSM::matrixTree_uubar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pqq, std::bind(&MSSM::matrixTree_uubar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
-                        }},
-                        sc_precision, sc_verbosity
-                     );
-                     XSection_HnonC hc(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixHard_uubar_suLsuLdaggerg, mssm, std::placeholders::_1, std::placeholders::_2),
-                        dS, dC,
-                        flav,
-                        hard_precision, hard_verbosity
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = "uubar->suLsuL*(+g)";
-                     if(enable_born) chan.b = tree.integrate();
-                     if(enable_virt) chan.v = virt.integrate();
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-
-                  if (subprocess == "ddbar_suLsuLdagger" || subprocess == "") {
-                     std::vector<std::array<int, 3>> flav {};
-                     for (int i : {1, 3, 4, 5}) {
-                        flav.push_back({i, -i, 2});
-                     }
-                     XSection_Tree tree(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixTree_ddbar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
-                        born_precision, born_verbosity
-                     );
-                     XSection_Virt virt(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixVirt_ddbar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
-                        flav,
-                        virt_precision, virt_verbosity
-                     );
-                     XSection_SC sc(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixSoft_ddbar_suLsuLdaggerg_finite, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
-                        dS, dC,
-                        flav,
-                        {{
-                           {SplittingKernel::Pqq, std::bind(&MSSM::matrixTree_ddbar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pqq, std::bind(&MSSM::matrixTree_ddbar_suLsuLdagger, mssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
-                        }},
-                        sc_precision, sc_verbosity
-                     );
-                     XSection_HnonC hc(
-                        parameters, m1, m2,
-                        std::bind(&MSSM::matrixHard_ddbar_suLsuLdaggerg, mssm, std::placeholders::_1, std::placeholders::_2),
-                        dS, dC, flav,
-                        hard_precision, hard_verbosity
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = "ddbar->suLsuL*(+g)";
-                     if(enable_born) chan.b = tree.integrate();
-                     if(enable_virt) chan.v = virt.integrate();
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-
-                  {
-                     std::vector<std::array<int, 3>> flav {{21, 21, 1}};
-                     XSection_Tree tree(
-                        parameters, m1, m2,
-                        std::bind(&MRSSM::matrixTree_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4), flav,
-                        born_precision, born_verbosity
-                     );
-                     XSection_Virt virt(
-                        parameters, m1, m2,
-                        std::bind(&MRSSM::matrixVirt_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6, std::placeholders::_7),
-                        flav,
-                        virt_precision, virt_verbosity
-                     );
-                     XSection_SC sc(
-                        parameters, m1, m2,
-                        std::bind(&MRSSM::matrixSoft_gg_suLsuLdaggerg_finite, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5),
-                        dS, dC,
-                        flav,
-                        {{
-                           {SplittingKernel::Pgg, std::bind(&MRSSM::matrixTree_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pgg, std::bind(&MRSSM::matrixTree_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
-                        }},
-                        sc_precision, sc_verbosity
-                     );
-                     XSection_HnonC hc(
-                        parameters, m1, m2,
-                        std::bind(&MRSSM::matrixHard_gg_suLsuLdaggerg, mrssm, std::placeholders::_1, std::placeholders::_2),
-                        dS, dC, flav,
-                        hard_precision, hard_verbosity
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = "gg->suLsuL*(+g)";
-                     if(enable_born) chan.b = tree.integrate();
-                     if(enable_virt) chan.v = virt.integrate();
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-
-                  {
-                     std::vector<std::array<int, 3>> flav {};
-                     for( int el : { 1, -1, 3, -3, 4, -4, 5, -5}) flav.push_back({21, el, 2});
-                     XSection_SC sc(
-                        parameters, m1, m2,
-                        std::nullopt,
-                        0., dC, flav,
-                        {{
-                           {SplittingKernel::Pqg, std::bind(&MRSSM::matrixTree_ddbar_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pgq, std::bind(&MRSSM::matrixTree_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
-                        }},
-                        sc_precision, sc_verbosity
-                     );
-                     XSection_HnonC hc(
-                        parameters, m1, m2,
-                        std::bind(&MRSSM::matrixHard_gd_suLsuLdaggerd, mrssm, std::placeholders::_1, std::placeholders::_2),
-                        dS0, dC, flav,
-                        hard_precision, hard_verbosity
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = "gq->suLsuL*q";
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate();
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-
-                  // g u > suL suLdagger
-                  if( subprocess == "gu_suLsuLdaggeru" || subprocess == "" ) {
-                     std::vector<std::array<int, 3>> flav {};
-                     for( int el : { 2, -2 }) flav.push_back({21, el, 2});
-                     XSection_SC sc(
-                        parameters, m1, m2,
-                        std::nullopt,
-                        0., dC, flav,
-                        {{
-                           {SplittingKernel::Pqg, std::bind(&MRSSM::matrixTree_uubar_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)},
-                           {SplittingKernel::Pgq, std::bind(&MRSSM::matrixTree_gg_suLsuLdagger, mrssm, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4)}
-                        }},
-                        sc_precision, sc_verbosity
-                     );
-                     auto f =
-                        mrssm_params.MassGlu < mrssm_params.MassSq
-                           ? &MRSSM::matrixHard_gu_suLsuLdaggeru
-                              : (mrssm_params.WidthGlu < 0 ? &MRSSM::matrixHard_gu_suLsuLdaggeru_DR : &MRSSM::matrixHard_gu_suLsuLdaggeru_DS);
-                     XSection_HnonC hc(
-                        parameters, m1, m2,
-                        std::bind(f, mrssm, std::placeholders::_1, std::placeholders::_2),
-                        dS0, dC, flav,
-                        hard_precision, hard_verbosity,
-                        mrssm_diagram_subtraction(mrssm, mrssm_params, {{3, &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}})
-                     );
-                     ChannelResult chan;
-                     chan.channel_name = "gu->suLsuL*u";
-                     if(enable_sc) chan.s = sc.integrate();
-                     if(enable_hard) chan.h = hc.integrate(chan.s);
-                     print_to_terminal(chan);
-                     allChannels.push_back(std::move(chan));
-                  }
-                  */
+               case Process::pp_sqsqdagger:
+               case Process::pp_sqsq_w_cc:
+               case Process::pp_glgl:
+                  mssm_pair(channel, true, dS, dC, dS0);
                   break;
-               }
                case Process::pp_sqgl_w_cc:
                   squark_gluino_nlo(mssm, mssm_params, SquarkGluinoMEs<MSSM> {
                      &MSSM::matrixTree_ug_suLgl,

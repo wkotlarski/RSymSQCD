@@ -16,7 +16,8 @@ m_g̃ = 1000 GeV, m_O = 5000 GeV, α_s = 0.1184.
 | MadGraph5_aMC@NLO + GoSam + MadSTR | 2.9.27 + 2.1.1 | Squark pairs with an on-shell gluino (DR and DS) |
 | GoSam, with hand-coded counterterms | 2.1.1 | Virtuals with gluino exchange |
 | MadLoop | 2.9.27 | Virtuals without gluino counterterms (gg, d d̄) |
-| Prospino | 2.1 | MSSM squark + gluino |
+| Prospino | 2.1 | MSSM squark + gluino, squark and gluino pairs |
+| MG5_aMC 3.8.1 with the MSSMatNLO UFO (arXiv:1907.04898) | 3.8.1 | MSSM: all Born, real-emission (NoDR, DR) and virtual matrix elements (MadLoop); NLO cross sections |
 | NNLL-fast-MRSSM NLO grids | | MRSSM squark pairs |
 | PhD thesis, arXiv:1611.06622, Tab. 7.1 and 7.2 | | Sgluon simplified model |
 | arXiv:1707.04557 | | MRSSM squark pairs |
@@ -120,6 +121,43 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 | NLO | CTEQ6.6 | 249.05(29) | 248.5(25) | 0.2 % (1.4σ) |
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
+
+## MSSM matrix elements vs MG5_aMC + MSSMatNLO
+
+All 158 MSSM functions (13 Borns, 13 virtuals, 39 soft functions, 49 real-emission NoDR/DR, 20 DS, 24 resonant
+numerators) at 3 phase-space points and (m_q̃, m_g̃) = (1500, 1000) and (1000, 1500) GeV, μ = 1200 GeV; the unit test
+`test/MSSM_matrix_elements.cpp` stores them. The MRSSM and sgluon-model functions are checked in the same way against
+the MRSSM and sgluon UFOs (`test/{MRSSM,Sgluons}_matrix_elements.cpp`).
+
+| Matrix elements | Reference | Max. relative deviation |
+| --- | --- | --- |
+| Born (13), real emission NoDR (31) and DR (18) | MG standalone, s-channel resonances excluded with `$$` | 5e-12 |
+| Virtuals, 11 of 13 (finite part and poles) | MadLoop | 5e-10 |
+| g g → ũL ũL*, finite part | MadLoop | ≤ 3e-6 (units α_s/2π Born; not understood, independent of m_t) |
+| u ū → g̃ g̃, single pole | MadLoop | exactly (16/3) B₁/B₀ (CDR: B = B₀ + (D−4) B₁, MadLoop: 4-dimensional Born) |
+| DS at Γ/m = 1e-12 (20) | NoDR | 7e-12 |
+| MRSSM: Born (10), real emission NoDR and DR (37) | MG standalone (MRSSMQCD UFO) | 5e-12 |
+| Sgluon model: Born (2), real emission (4) | MG standalone (sgluon UFO) | 3e-13 |
+
+u ū → g̃ g̃ is the only MSSM Born with an O(D−4) part; its finite part can't be compared with MadLoop's (colour-
+correlated O(ε) Borns), and its integrated q q̄ channel agrees with Prospino and MG5_aMC. The DR matrix elements of
+u d → ũL g̃ d and u d̄ → ũL g̃ d̄ (MSSM and MRSSM) kept the d̃ resonance until 2026-12-21 (the generator removed only
+up-type squarks); no shipped card used them.
+
+## MSSM NLO vs MG5_aMC + MSSMatNLO and Prospino
+
+13 TeV, CTEQ6.6 without b quarks, μ = the heavier final-state mass, fixed-order NLO.
+
+| Process (m_q̃, m_g̃) | RSymSQCD | MG5_aMC + MSSMatNLO | Prospino 2.1 | Prospino without its ad-hoc widths |
+| --- | --- | --- | --- | --- |
+| g̃ g̃ (1000, 1500) | 9.1163(110) | 9.1140(23) | 9.0749(17) | 9.0980(18) |
+| ũL ũL* (1500, 1000) | 0.57621(39) | 0.57620(13) | | |
+
+Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP INUM=5)
+with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %
+offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % (1.5σ) below.
+Where an intermediate particle goes on shell in the q g channel, Prospino's on-shell subtraction and our DS differ by
+about 3 fb (a scheme difference); our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
 
 ## Sgluon simplified model
 

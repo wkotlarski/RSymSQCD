@@ -35,6 +35,13 @@ Switch[processNr,
    (* squark + antisquark of another flavour: u dbar -> suL conj(sdL); suR conj(sdR)
       has the same matrix element, R-symmetry forbids suL conj(sdR) *)
    16, process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {1}]}; fileName = "udbar_suLsdLdagger",
+   (* MSSM only: the Majorana gluino flips the squark chirality along a quark
+      line (amplitudes proportional to MassGlu), which R-symmetry forbids in
+      the MRSSM *)
+   17, process = {F[3, {1}], -F[3, {1}]} -> {S[13, {1}], -S[13, {4}]}; fileName = "uubar_suLsuRdagger",
+   18, process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {4}]}; fileName = "udbar_suLsdRdagger",
+   19, process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], S[13, {1}]}; fileName = "uu_suLsuL",
+   20, process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {1}]}; fileName = "ud_suLsdL",
    _, Print["Unknown process ", processNr]
 ];
 
@@ -45,9 +52,13 @@ If[model === "MRSSM" && MemberQ[{14, 15}, processNr],
    fileName = StringReplace[fileName, "OO" -> "sigmaOsigmaO"]
 ];
 
-(* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
-   u g -> suL gl (fileName without "bar") *)
-If[model === "MSSM" && MemberQ[{12}, processNr],
+If[model =!= "MSSM" && MemberQ[{17, 18, 19, 20}, processNr],
+   Print["Process ", processNr, " exists only in the MSSM"]; Quit[1]
+];
+
+(* squark + gluino and gluino pairs in the MSSM: the Majorana gluino is its own
+   antiparticle, u g -> suL gl, g g -> gl gl (fileName without "bar") *)
+If[model === "MSSM" && MemberQ[{10, 11, 12}, processNr],
    process = process /. -F[15] -> F[15];
    fileName = StringReplace[fileName, "glbar" -> "gl"]
 ];
@@ -56,7 +67,7 @@ colPolAverage =
    Switch[processNr,
       1, 1/9,
       2, 1/8^2 1/2^2,
-      3|5|6|8|9|10|14|16, 1/3^2,
+      3|5|6|8|9|10|14|16|17|18|19|20, 1/3^2,
       (* 7, 1/8^2*1/(Dminus4+2)^2, *)
       7|11|15, 1/8^2*1/2^2,
       (* the quark helicity is averaged by FormCalc *)
@@ -67,9 +78,11 @@ colPolAverage =
 finalStateSymmetry =
    Switch[processNr,
       1|2, 1/2,
-      3|4|5|6|7|8|9|10|11|12|13|16, 1,
-      (* identical sgluons *)
-      14|15, 1/2,
+      3|4|5|6|7|8|9|12|13|16|17|18|20, 1,
+      (* Dirac gluinos aren't identical, Majorana gluinos are *)
+      10|11, If[model === "MSSM", 1/2, 1],
+      (* identical sgluons and squarks *)
+      14|15|19, 1/2,
       _, Print["Unknown final state symmetry factor"]; Quit[1]
    ];
 
@@ -278,7 +291,9 @@ totalRef = totalRef //. {
    when it runs out (a dot is printed for each). Collecting the result once more
    didn't finish for u g -> suL gl in the MSSM, so it's done only here. *)
 virtLoopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
-simplifyCoefficientsQ = MemberQ[{mass3, mass4}, MassGlu | MassO | MasssigmaO];
+(* also in the MSSM: the FullSimplify of the whole virtual of u u -> suL suR
+   didn't finish in more than an hour (MRSSM: minutes) *)
+simplifyCoefficientsQ = model === "MSSM" || MemberQ[{mass3, mass4}, MassGlu | MassO | MasssigmaO];
 simplifyCoefficient[c_] :=
    TimeConstrained[Simplify[c, Assumptions -> U == uOfST, TimeConstraint -> 5], 5,
       WriteString["stdout", "."]; c];
