@@ -214,6 +214,12 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   Born: where our Born has an O(D-4) part (u ū → g̃ g̃) the single poles differ by (16/3) B₁/B₀ and the finite
   parts aren't comparable. MG names: MSSM `go ul ur dl ... b1 b2 t1 t2`; MRSSM UFO `go xglu~ sig8p`; sgluon UFO
   `sig8p`. The NLO generation of all squark pairs (190 FKS processes) needs more than 21 GB.
+- MadLoop standalone as a reference: its first evaluations in a run (`CHECKCYCLE`) are a check phase without stability
+  test or quad precision (return code 1x3), and CutTools results there were off by up to 1e-5 (units α_s/2π Born).
+  Evaluate each point several times and keep the last result, use IREGI (`MLReductionLib` 3) as a cross-check,
+  and put a real `MadLoopParams.dat` into `P*/MadLoop5_resources/` (the generated link to `../MadLoopParams.dat`
+  dangles, so MadLoop silently uses its defaults). Every residual difference has to be traced to its cause: a
+  finite part of ours must be an exact quadratic in ln μ² (a quick test of which code is noisy).
 - `test/{MSSM,MRSSM,Sgluons}_matrix_elements.cpp` cover every defined matrix-element function (MG references,
   MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
   them when a matrix element changes, and add new functions to them.

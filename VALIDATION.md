@@ -50,7 +50,7 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 | MRSSM | u ū, d d̄ → ũL ũL*; uu → ũL ũR (finite and poles) | GoSam | 5e-11 |
 | MRSSM | ud → ũL d̃R, θ and π − θ | uu → ũL ũR | 5e-11 |
 | MRSSM | gg → ũL ũL* (finite and poles) | MadLoop / GoSam | 1e-13 / 6e-13 |
-| MRSSM | u ū → g̃ g̃̄, finite (HV-like virtual) | GoSam | 3e-6 (numerical derivative of the gluino mass counterterm) |
+| MRSSM | u ū → g̃ g̃̄, finite and single pole (HV-like virtual) | GoSam, derivative step → 0 | 7e-13 / 3e-12 (with the step h = 1e-3 of the two-point derivative in the hand-written chiral counterterm: 3e-6, scaling as h²) |
 | MRSSM | gg → g̃ g̃̄ | MadLoop, integrated virtual (m_g̃ 500) | 8048.8(3.1) vs 8046.3 fb |
 | MRSSM | Squark pairs, gluino pair, u g → ũL g̃̄, σ_O pair, u d̄ → ũL d̃L* | Pole cancellation | 2e-11 |
 | MRSSM | σ_O pair, finite part for m_g̃ = m_q̃ = 1e5 GeV | Sgluon model | 1.4e-4 (gg), 3.6e-4 (u ū), falling as 1/M² |
@@ -132,15 +132,19 @@ the MRSSM and sgluon UFOs (`test/{MRSSM,Sgluons}_matrix_elements.cpp`).
 | Matrix elements | Reference | Max. relative deviation |
 | --- | --- | --- |
 | Born (13), real emission NoDR (31) and DR (18) | MG standalone, s-channel resonances excluded with `$$` | 5e-12 |
-| Virtuals, 11 of 13 (finite part and poles) | MadLoop | 5e-10 |
-| g g → ũL ũL*, finite part | MadLoop | ≤ 3e-6 (units α_s/2π Born; not understood, independent of m_t) |
-| u ū → g̃ g̃, single pole | MadLoop | exactly (16/3) B₁/B₀ (CDR: B = B₀ + (D−4) B₁, MadLoop: 4-dimensional Born) |
+| Virtuals, 12 of 13 (finite part and poles) | MadLoop (IREGI) | 1e-12 |
+| u ū → g̃ g̃ (finite part and single pole) | MadLoop + CDR → HV conversion | 5e-13 |
 | DS at Γ/m = 1e-12 (20) | NoDR | 7e-12 |
 | MRSSM: Born (10), real emission NoDR and DR (37) | MG standalone (MRSSMQCD UFO) | 5e-12 |
 | Sgluon model: Born (2), real emission (4) | MG standalone (sgluon UFO) | 3e-13 |
 
-u ū → g̃ g̃ is the only MSSM Born with an O(D−4) part; its finite part can't be compared with MadLoop's (colour-
-correlated O(ε) Borns), and its integrated q q̄ channel agrees with Prospino and MG5_aMC. The DR matrix elements of
+u ū → g̃ g̃ is the only MSSM Born with an O(D−4) part. MadLoop's virtual is in HV (4-dimensional Born); since
+V + S + C is scheme independent, ours − MadLoop must equal −[(S_CDR − S_HV) + (C_CDR − C_HV)]/(α_s/2π B₀), with S_HV
+the soft function generated with D−4 → 0 in the colour-correlated Borns and C_CDR − C_HV = 2 A1_q (−2 B₁): it does,
+to 5e-13 at 6 points and for δS = 1e-3 and 1e-5. MadLoop needs care: the first points of a run are its check phase
+(no stability test, CutTools in double precision), and there g g → ũL ũL* was off by up to 1e-5 in units of
+α_s/2π Born; with IREGI and the check phase skipped it agrees to 1e-12, and our finite part is an exact quadratic in
+ln μ² (to 1e-13) where MadLoop/CutTools scattered by ±8e-7. The DR matrix elements of
 u d → ũL g̃ d and u d̄ → ũL g̃ d̄ (MSSM and MRSSM) kept the d̃ resonance until 2026-12-21 (the generator removed only
 up-type squarks); no shipped card used them.
 
