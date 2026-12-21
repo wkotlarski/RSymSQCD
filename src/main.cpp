@@ -302,7 +302,8 @@ int main(int argc, char* argv[]) {
        pp_glglbar,
        pp_sqgl_w_cc,
        pp_sqsq_w_cc, ///< MSSM: squark squark + antisquark antisquark
-       pp_glgl       ///< MSSM: (Majorana) gluino pair
+       pp_glgl,      ///< MSSM: (Majorana) gluino pair
+       pp_susu       ///< MSSM: suL suL, suR suR and suL suR from u u and g u
    };
 
    Process channel;
@@ -335,6 +336,9 @@ int main(int argc, char* argv[]) {
    }
    else if (pt.get<string>("process.process") == "pp_glgl") {
       channel = Process::pp_glgl;
+   }
+   else if (pt.get<string>("process.process") == "pp_susu") {
+      channel = Process::pp_susu;
    }
    else {
       cerr << "Error: Process not implemented\n";
@@ -417,6 +421,8 @@ int main(int argc, char* argv[]) {
          case Process::pp_sqsqdagger: p = MSSMPairProcess::sqsqdagger; break;
          case Process::pp_sqsq_w_cc: p = MSSMPairProcess::sqsq; break;
          case Process::pp_glgl: p = MSSMPairProcess::glgl; break;
+         case Process::pp_suLsuR: p = MSSMPairProcess::suLsuR; break;
+         case Process::pp_susu: p = MSSMPairProcess::susu; break;
          default: throw std::logic_error("not an MSSM pair production process");
       }
       // the particle that can go on shell in the real emission: the gluino in
@@ -779,6 +785,8 @@ int main(int argc, char* argv[]) {
                case Process::pp_sqsqdagger:
                case Process::pp_sqsq_w_cc:
                case Process::pp_glgl:
+               case Process::pp_suLsuR:
+               case Process::pp_susu:
                   mssm_pair(channel, false, 0., 0., 0.);
                   break;
                case Process::pp_sqgl_w_cc:
@@ -2026,6 +2034,8 @@ int main(int argc, char* argv[]) {
                case Process::pp_sqsqdagger:
                case Process::pp_sqsq_w_cc:
                case Process::pp_glgl:
+               case Process::pp_suLsuR:
+               case Process::pp_susu:
                   mssm_pair(channel, true, dS, dC, dS0);
                   break;
                case Process::pp_sqgl_w_cc:

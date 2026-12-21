@@ -156,6 +156,12 @@ up-type squarks); no shipped card used them.
 | --- | --- | --- | --- | --- |
 | g̃ g̃ (1000, 1500) | 9.1163(110) | 9.1140(23) | 9.0749(17) | 9.0980(18) |
 | ũL ũL* (1500, 1000) | 0.57621(39) | 0.57620(13) | | |
+| q̃ q̃ + c.c., ũ and d̃ (1500, 1000) | 43.5030(18) | 43.488(14) | | |
+
+q̃ q̃ by channel class (each with its g q reals and the q̄ q̄ part), RSymSQCD vs MG5_aMC + MSSMatNLO: q q → q̃ q̃ (LL + RR)
+13.7845(11) vs 13.7825(80); q q → q̃L q̃R 10.8025(8) vs 10.8003(78); q q′ → q̃ q̃′ 12.0078(10) vs 11.9984(79) (1.2σ);
+q q′ → q̃L q̃′R 6.9082(5) vs 6.9067(35). Two final-state flavours (MG: `p p > sq2 sq2 [QCD]` with ul ur dl dr), μ = 1500,
+req_acc_FO 3e-4; ours dS 1e-5, dC 1e-7, precision-hard 5, 4432 s (2026-12-21).
 
 Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP INUM=5)
 with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %

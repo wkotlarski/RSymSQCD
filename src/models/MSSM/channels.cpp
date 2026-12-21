@@ -202,6 +202,29 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
    };
 }
 
+// u-squark pairs from u u and g u only, without charge conjugation (as pp_suLsuR in the
+// MRSSM): the channels of squark_squark restricted to these initial states;
+// lr_only keeps suL suR only
+std::vector<NLOChannel<MSSM>> up_squark_pair(bool lr_only) {
+   std::vector<NLOChannel<MSSM>> result;
+   for (auto ch : squark_squark(2)) {
+      const bool lr = ch.name == "qq->sqLsqR(+g)" || ch.name == "gq->sqLsqRqbar";
+      const bool same = ch.name == "qq->sqsq(+g)" || ch.name == "gq->sqsqqbar";
+      if (!lr && (lr_only || !same)) {
+         continue;
+      }
+      Flav f;
+      for (auto const& w : ch.flav) {
+         if ((w[0] == 2 || w[0] == 21) && w[1] == 2) {
+            f.push_back(w);
+         }
+      }
+      ch.flav = f;
+      result.push_back(std::move(ch));
+   }
+   return result;
+}
+
 std::vector<NLOChannel<MSSM>> gluino_pair() {
    return {
       // q qbar -> gl gl (s-channel gluon, t- and u-channel squarks)
@@ -269,6 +292,10 @@ std::vector<NLOChannel<MSSM>> mssm_channels(MSSMPairProcess process, int n_squar
          return squark_antisquark(n_squark_flavours);
       case MSSMPairProcess::sqsq:
          return squark_squark(n_squark_flavours);
+      case MSSMPairProcess::suLsuR:
+         return up_squark_pair(true);
+      case MSSMPairProcess::susu:
+         return up_squark_pair(false);
       case MSSMPairProcess::glgl:
          return gluino_pair();
    }

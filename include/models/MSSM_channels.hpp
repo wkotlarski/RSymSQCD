@@ -12,6 +12,8 @@ enum class MSSMPairProcess {
    suLsuLdagger, ///< pp -> suL suL*
    sqsqdagger,   ///< pp -> squark antisquark, summed over flavours and chiralities
    sqsq,         ///< pp -> squark squark + antisquark antisquark
+   suLsuR,       ///< pp -> suL suR from u u and g u
+   susu,         ///< pp -> suL suL, suR suR, suL suR from u u, g u
    glgl          ///< pp -> gluino pair
 };
 
