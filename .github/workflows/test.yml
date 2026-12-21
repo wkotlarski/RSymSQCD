@@ -64,7 +64,9 @@ jobs:
           wget https://feynarts.de/cuba/Cuba-4.2.2.tar.gz
           tar -xf Cuba-4.2.2.tar.gz
           cd Cuba-4.2.2
-          ./configure --prefix=/home/runner/work/Cuba
+          # Cuba 4.2.2 defines "enum { false, true }", keywords in C23 (the
+          # default of GCC >= 15): compile it as C17
+          CFLAGS="-O3 -fPIC -std=gnu17" ./configure --prefix=/home/runner/work/Cuba
           make install
           cd ..
           rm -r Cuba-4.2.2
