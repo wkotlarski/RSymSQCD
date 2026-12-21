@@ -2,4 +2,5 @@ ancillary                       export-ignore
 test                            export-ignore
 
 # reclassify language of some files
+*.m   linguist-language=Mathematica
 *.mod linguist-language=Mathematica
