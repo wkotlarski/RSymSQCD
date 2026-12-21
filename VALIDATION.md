@@ -90,6 +90,25 @@ possible, a limit:
 
 With the LO PDF, the σ_O LO cross section equals the sgluon model exactly (36.2079 fb).
 
+## Published tables in the test suite
+
+`ctest -L published` (2026-12-21, `development` 569060a + the test suite) reruns the cross-section tables of
+1707.04557, of the thesis 1611.06622 and of the RSymSQCD paper; tolerances and the entries kept as disabled tests are
+listed in `test/CMakeLists.txt`.
+
+| Table | Agrees | Doesn't agree |
+| --- | --- | --- |
+| 1707.04557 Tab. 3 (q̃L q̃R, q̃ q̃*; LO and K) | σ_LO(LO PDF), K(LO) in all rows; σ_LO(NLO PDF), K(NLO) for q̃L q̃R BM2, BM3 | K(NLO) 0.5-1 % lower in the paper (q̃L q̃R BM1, q̃ q̃* BM1-3), σ_LO(NLO PDF) of q̃ q̃* BM2 1.78 vs 1.7745; the paper's columns are inconsistent there (19.72 / 11.2 = 1.76, printed 1.75) |
+| 1707.04557 Tab. 4 (ũL ũR, 4 PDFs) | 11 of 12 within 0.2 % | NNPDF3.0 BM1 10.1 vs 10.043 |
+| 1707.04557 Tab. 5 (ũL ũL*, 4 PDFs) | BM2 except NNPDF; BM3 with MMHT2014nlo68clas118 (509) and CT14 (512) | BM1 in all four PDFs (+0.5 to +0.7 %, NNPDF −0.3 %); BM3 MMHT2014nlo68cl 502 vs 520.2; NNPDF BM2, BM3 (−0.4 %, −0.2 %) |
+| 1611.06622 Tab. 7.1 (sgluons, LO, 13 and 14 TeV) | all, within 2e-3 | |
+| 1611.06622 Tab. 7.2 (sgluons, NLO) | 13 TeV within 5e-3 (the MG5_aMC h_damp bug) | 14 TeV column 2.4-2.7 % low: it equals the thesis source's commented-out "old table" |
+| RSymSQCD paper, sgluon table | all | |
+
+In Tab. 5 at BM3 the paper's MMHT2014nlo68cl value is the outlier of its own row: the nlo68cl/as118 ratio is 1.024
+at BM2 and 0.986 at BM3 in the paper, 1.022 here, and the other PDF columns agree. The BM1 offset is the same for
+every PDF, so it comes from the calculation, not from the PDF setup.
+
 ## MSSM vs Prospino
 
 Squark + gluino, 13 TeV, m_q̃ = 1500 GeV (degenerate), m_g̃ = 1000 GeV, μ = 1250 GeV. Prospino leaves the b quark out of

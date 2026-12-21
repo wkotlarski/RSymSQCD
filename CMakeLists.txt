@@ -70,6 +70,19 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
    add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
+# test coverage with gcov: build with GCC, run the tests, then utils/coverage.sh <build directory>
+# (the separately compiled generated matrix elements aren't instrumented, see below)
+option(ENABLE_COVERAGE "Instrument the code for test coverage (gcov)" OFF)
+if(ENABLE_COVERAGE)
+   if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
+      message(WARNING "ENABLE_COVERAGE: gcov needs GCC's coverage format; with ${CMAKE_CXX_COMPILER_ID} use its own tools (llvm-cov gcov)")
+   endif()
+   message(STATUS "Enabling test coverage (--coverage)")
+   add_compile_options(--coverage)
+   add_link_options(--coverage)
+   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
+endif()
+
 find_package(nlohmann_json 3.0.0 CONFIG)
 if (NOT nlohmann_json_FOUND)
    include(FetchContent)
@@ -138,8 +151,13 @@ endif()
 foreach (MODEL MSSM MRSSM Sgluons)
    include(src/models/${MODEL}/matrix_elements.cmake)
    list(TRANSFORM ${MODEL}_MATRIX_ELEMENTS PREPEND "src/models/${MODEL}/")
-   set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES
-      COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
+   set(me_options "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
+   if(ENABLE_COVERAGE)
+      # line coverage of the generated matrix elements says nothing, and instrumenting the
+      # largest of them makes cc1plus run out of memory
+      list(APPEND me_options -fno-profile-arcs -fno-test-coverage)
+   endif()
+   set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES COMPILE_OPTIONS "${me_options}")
    add_library(${MODEL} SHARED "src/models/${MODEL}/${MODEL}.cpp" "src/Li2.cpp" ${${MODEL}_MATRIX_ELEMENTS})
    target_include_directories (
       ${MODEL}

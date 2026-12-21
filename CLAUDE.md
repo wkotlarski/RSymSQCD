@@ -34,12 +34,20 @@ its numbers: check it before validating something again, and add new checks to i
   | pp_OO (MRSSM: σ_O pair) | LO, NLO | | LO, NLO |
 
   The MSSM has no LO branch in main.cpp (`case Model::MSSM: break`).
-- Tests: `ctest --test-dir build` (`-R <regex>`, `-j`). GoogleTest unit tests of the matrix elements
-  (tree, virtual, soft, hard against stored values; pole cancellation), then LO and NLO cross sections
-  run from the cards and compared with `test/ref_outputs/{LO,NLO}/*.json` by `test/compare_json_outputs.rb`
-  (each part of each channel within 2σ). NLO tests take minutes each. Sgluon cross sections are compared
-  with fixed numbers by `test/compare_total_xsection.rb`. Some unit tests compare doubles exactly and fail
-  in the last bits on other compilers or flags.
+- Tests: `ctest --test-dir build` (`-R <regex>`, `-L <label>`, `-j`). GoogleTest unit tests of the matrix
+  elements (tree, virtual, soft, hard against stored values; pole cancellation); then cross sections
+  run from the cards, with the labels `LO`, `NLO` and `published` (`-L '^LO$'`: `LO` also matches `NLO`):
+  - `LO`/`NLO`: every model, process and hard-emission scheme (NoDR, DR, DS, DRgl, DSgl) against
+    `test/ref_outputs/{LO,NLO}/[<Model>/]<card>.json`, by `test/compare_json_outputs.rb`: each part of
+    each channel within 3.5σ or 1e-5 relative (the deterministic integrators' error estimates aren't
+    statistical). NLO tests take minutes each. Table-driven: `add_xsection_tests` in `test/CMakeLists.txt`.
+  - `published`: tables of 1707.04557 (Tabs. 3-5), the thesis 1611.06622 (Tabs. 7.1, 7.2) and the
+    RSymSQCD paper, by `test/compare_value.rb` (totals or K factors within the printed digits; runs vary
+    a card with `--set`). Rows we don't reproduce, for a known reason, are disabled tests with the reason.
+  Some unit tests compare doubles exactly and fail in the last bits on other compilers or flags.
+  CI (`.github/workflows/test.yml`) runs only `-R matrix` and `-R '^LO'`, with the MMHT2014 PDFs only.
+- Coverage: configure with GCC and `-DENABLE_COVERAGE=On` (adds `--coverage`, switches IPO off), run the
+  tests, then `utils/coverage.sh <build>` prints the line coverage per source file.
 - To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
   commit why (a new matrix element, a bug fix) and by how much the channels moved.
 
@@ -200,7 +208,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   mass counterterm is effectively missing. Tab. 4 (ũL ũR) agrees with the current references; Tab. 5
   (ũL ũL*) differs at BM1 (0.512 vs 0.5145 fb) and BM3 (502 vs 520 fb); the wrong gg counterterm isn't the
   cause (with it MadGraph + GoSam gives +0.1 %, +0.6 %, +7.3 % at BM1-3, while the current counterterms reproduce
-  RSymSQCD at all three). The paper's BM1 and BM3 values remain unexplained. See `VALIDATION.md`.
+  RSymSQCD at all three). The paper's BM1 values are 0.5-0.7 % low for all four PDF sets of Tab. 5
+  (unexplained); at BM3 only the MMHT2014nlo68cl entry is off, the other PDF columns agree, so 502 is
+  most likely an error in the table. `ctest -L published` reruns these tables. See `VALIDATION.md`.
 - The gg -> q̃ q̃* virtual of 1707.04557 (App. C) was wrong; the unit-test reference agrees with MadLoop.
 - MadGraph5_aMC@NLO + GoSam + MadSTR (on-shell gluino in the real emission): MadSTR needs a gluino width in MG's
   param card, but GoSam puts it into the t-channel gluino propagators of the virtual (Born off by 1e-5..1e-4,
