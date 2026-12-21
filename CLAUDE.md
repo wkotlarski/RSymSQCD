@@ -51,6 +51,11 @@ its numbers: check it before validating something again, and add new checks to i
   the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML
   report in `<build>/coverage/html`). Use Clang: g++ needs more than 22 GB for the largest generated virtuals
   (`mrssm_gg_suLsuLdagger_virt_matrix.cpp`), even at -O0.
+- Releases: pushing a tag `v<version>` (annotated; its message becomes the release notes; `v1.0.0-rc1` gives a
+  pre-release) runs `.github/workflows/release.yml`: `git archive` tarball without the paths marked `export-ignore` in
+  `.gitattributes` (ancillary, test, .github, CLAUDE.md, VALIDATION.md, ...), built and run from the unpacked tarball,
+  then published with its SHA-256. A file the build needs must not be export-ignored. Dependencies of both workflows
+  are installed by `.github/actions/install-deps`.
 - To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
   commit why (a new matrix element, a bug fix) and by how much the channels moved.
 

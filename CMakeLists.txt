@@ -210,7 +210,13 @@ target_link_libraries(
       spdlog::spdlog
 )
 
+# the tests are in the git repository only, not in the release tarballs
 if(ENABLE_TESTS)
-   enable_testing()
-   add_subdirectory(test)
+   if(EXISTS ${CMAKE_SOURCE_DIR}/test/CMakeLists.txt)
+      enable_testing()
+      add_subdirectory(test)
+   else()
+      message(WARNING "ENABLE_TESTS is on, but the release tarballs don't contain the tests: "
+                      "use the git repository to run them")
+   endif()
 endif()

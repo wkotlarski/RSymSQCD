@@ -1,5 +1,13 @@
+# left out of the release tarballs (git archive; .github/workflows/release.yml)
 ancillary                       export-ignore
 test                            export-ignore
+utils                           export-ignore
+.github                         export-ignore
+CLAUDE.md                       export-ignore
+VALIDATION.md                   export-ignore
+.clang-format                   export-ignore
+.gitignore                      export-ignore
+.gitattributes                  export-ignore
 
 # reclassify language of some files
 *.m   linguist-language=Mathematica
