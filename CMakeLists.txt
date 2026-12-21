@@ -70,16 +70,25 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
    add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
-# test coverage with gcov: build with GCC, run the tests, then utils/coverage.sh <build directory>
-# (the separately compiled generated matrix elements aren't instrumented, see below)
-option(ENABLE_COVERAGE "Instrument the code for test coverage (gcov)" OFF)
+# test coverage: run the tests, then utils/coverage.sh <build directory>. With Clang the
+# source-based coverage (-fprofile-instr-generate -fcoverage-mapping; the tests write their profiles
+# to <build>/profiles, read by llvm-profdata and llvm-cov), with GCC gcov (--coverage). The
+# separately compiled generated matrix elements aren't instrumented, see below.
+option(ENABLE_COVERAGE "Instrument the code for test coverage (Clang: llvm-cov, GCC: gcov)" OFF)
 if(ENABLE_COVERAGE)
-   if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
-      message(WARNING "ENABLE_COVERAGE: gcov needs GCC's coverage format; with ${CMAKE_CXX_COMPILER_ID} use its own tools (llvm-cov gcov)")
+   if("${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
+      message(STATUS "Enabling test coverage (Clang source-based coverage)")
+      set(COVERAGE_FLAGS -fprofile-instr-generate -fcoverage-mapping)
+      set(NO_COVERAGE_FLAGS -fno-profile-instr-generate -fno-coverage-mapping)
+   elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
+      message(STATUS "Enabling test coverage (gcov)")
+      set(COVERAGE_FLAGS --coverage)
+      set(NO_COVERAGE_FLAGS -fno-profile-arcs -fno-test-coverage)
+   else()
+      message(FATAL_ERROR "ENABLE_COVERAGE needs Clang or GCC")
    endif()
-   message(STATUS "Enabling test coverage (--coverage)")
-   add_compile_options(--coverage)
-   add_link_options(--coverage)
+   add_compile_options(${COVERAGE_FLAGS})
+   add_link_options(${COVERAGE_FLAGS})
    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 endif()
 
@@ -153,9 +162,9 @@ foreach (MODEL MSSM MRSSM Sgluons)
    list(TRANSFORM ${MODEL}_MATRIX_ELEMENTS PREPEND "src/models/${MODEL}/")
    set(me_options "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
    if(ENABLE_COVERAGE)
-      # line coverage of the generated matrix elements says nothing, and instrumenting the
-      # largest of them makes cc1plus run out of memory
-      list(APPEND me_options -fno-profile-arcs -fno-test-coverage)
+      # line coverage of the generated matrix elements says nothing, and instrumenting them
+      # costs memory (g++ can't compile the largest even uninstrumented with 22 GB)
+      list(APPEND me_options ${NO_COVERAGE_FLAGS})
    endif()
    set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES COMPILE_OPTIONS "${me_options}")
    add_library(${MODEL} SHARED "src/models/${MODEL}/${MODEL}.cpp" "src/Li2.cpp" ${${MODEL}_MATRIX_ELEMENTS})

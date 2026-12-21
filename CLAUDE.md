@@ -46,8 +46,11 @@ its numbers: check it before validating something again, and add new checks to i
     a card with `--set`). Rows we don't reproduce, for a known reason, are disabled tests with the reason.
   Some unit tests compare doubles exactly and fail in the last bits on other compilers or flags.
   CI (`.github/workflows/test.yml`) runs only `-R matrix` and `-R '^LO'`, with the MMHT2014 PDFs only.
-- Coverage: configure with GCC and `-DENABLE_COVERAGE=On` (adds `--coverage`, switches IPO off), run the
-  tests, then `utils/coverage.sh <build>` prints the line coverage per source file.
+- Coverage: configure with `-DENABLE_COVERAGE=On` (Clang: source-based coverage, profiles in `<build>/profiles`,
+  one per process; GCC: gcov; IPO off, the separately compiled generated matrix elements not instrumented), run
+  the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML
+  report in `<build>/coverage/html`). Use Clang: g++ needs more than 22 GB for the largest generated virtuals
+  (`mrssm_gg_suLsuLdagger_virt_matrix.cpp`), even at -O0.
 - To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
   commit why (a new matrix element, a bug fix) and by how much the channels moved.
 

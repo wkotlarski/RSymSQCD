@@ -367,3 +367,10 @@ foreach(row IN ITEMS "1000|51.00" "1500|1.732" "2000|0.08845")
    add_published_test("MadGraph5_aMC@NLO (fks_Sij fixed), sgluon pair, m_O = ${m}, 13 TeV"
       "NLO=Sgluons/pp_OO/pp_OO_${m}_NLO.ini" "NLO:${value}:digits:2e-3")
 endforeach()
+
+# Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
+if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
+   get_property(all_tests DIRECTORY PROPERTY TESTS)
+   set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
+      "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
+endif()
