@@ -84,6 +84,12 @@ jobs:
       - name: Test LO cross-sections
         run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -R '^LO'
 
+      # one NLO cross section, the cheapest (sgluon pair in the simplified model,
+      # m_O = 1 TeV, ~85 s locally, each part compared with the stored JSON): it
+      # covers the virtual, soft-collinear and hard integrators
+      - name: Test an NLO cross-section
+        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -R '^NLO cross-section for Sgluons' --repeat after-timeout:2
+
       # line coverage of the tests above, as a shields.io endpoint badge
       # (coverage-<branch>.json on the branch badges, shown in README.md)
       - name: Coverage
