@@ -54,8 +54,11 @@ std::optional<DiagramSubtraction> diagram_subtraction(
    }
    DiagramSubtraction ds {mass, width, {}};
    for (auto const& [particle, numerator] : resonances) {
-      ds.resonances.push_back({particle,
-         [&model, numerator](double alphas, DiagramSubtraction::Momenta const& p) { return (model.*numerator)(alphas, p); }});
+      ds.resonances.push_back(
+         {particle, [&model, f = numerator](
+                       double alphas, DiagramSubtraction::Momenta const &p) {
+             return (model.*f)(alphas, p);
+          }});
    }
    return ds;
 }
@@ -366,6 +369,11 @@ int main(int argc, char* argv[]) {
             {"squarks", pt.get<double>("masses.squarks")}
          };
          break;
+      case Model::MSSM:
+         j["masses"] = {{"gluino", pt.get<double>("masses.gluino")},
+                        {"top", pt.get<double>("masses.top")},
+                        {"squarks", pt.get<double>("masses.squarks")}};
+         break;
       case Model::Sgluons:
          j["masses"] = {
             {"sgluon", pt.get<double>("masses.sgluon")},
@@ -561,7 +569,6 @@ int main(int argc, char* argv[]) {
                {
                   const double m1 = pt.get<double>("masses.squarks");
                   const double m2 = pt.get<double>("masses.squarks");
-                  std::array<double, 3> result {};
                   {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
@@ -639,7 +646,6 @@ int main(int argc, char* argv[]) {
                case Process::pp_glglbar:
                {
                   const double m = pt.get<double>("masses.gluino");
-                  std::array<double, 3> result {};
                   {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1, 2, 3, 4, 5}) {
@@ -675,7 +681,6 @@ int main(int argc, char* argv[]) {
                {
                   const double m1 = pt.get<double>("masses.squarks");
                   const double m2 = pt.get<double>("masses.gluino");
-                  std::array<double, 3> result {};
                   {
                      std::vector<std::array<int, 3>> flav {};
                      for (int i : {1,2,3,4,5}) {
@@ -2175,7 +2180,12 @@ int main(int argc, char* argv[]) {
                      {&MSSM::matrixHard_udbar_suLgldbar,
                       &MSSM::matrixHard_udbar_suLgldbar_DR, &MSSM::matrixHard_udbar_suLgldbar_DS, &MSSM::matrixHard_udbar_suLgldbar_DS_res45}});
                   break;
-            } //channels
+               default:
+                  console->error(
+                     "Process {} isn't implemented in the MSSM at NLO",
+                     pt.get<string>("process.process"));
+                  return 1;
+               } // channels
             break;
          } // MSSM
          case Model::Sgluons:
@@ -2211,7 +2221,7 @@ int main(int argc, char* argv[]) {
             xsec_to_json(j, ch);
             tot_b += ch.b;
          }
-         ChannelResult total {"total", tot_b};
+         ChannelResult total{"total", tot_b, {}, {}, {}};
          print_to_terminal(total);
          break;
       }

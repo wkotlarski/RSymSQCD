@@ -11,16 +11,14 @@
 
 using boost::math::pow;
 
-MRSSM::MRSSM(MRSSMParameters const& params)
-   : MassTop {params.MassTop},
-     MassGlu {params.MassGlu},
-     MasssigmaO {params.MasssigmaO},
-     MassphiO {std::sqrt(pow<2>(params.MasssigmaO) + 4*pow<2>(params.MassGlu))},
-     MassSq {params.MassSq},
-     eta {{std::sqrt(1.+pow<2>(params.delta)), 0., params.delta, params.eta_sign}},
-     WidthGlu {params.WidthGlu},
-     WidthSq {params.WidthSq}
-   {};
+MRSSM::MRSSM(MRSSMParameters const &params)
+    : eta{{std::sqrt(1. + pow<2>(params.delta)), 0., params.delta,
+           params.eta_sign}},
+      MasssigmaO{params.MasssigmaO},
+      MassphiO{
+         std::sqrt(pow<2>(params.MasssigmaO) + 4 * pow<2>(params.MassGlu))},
+      MassGlu{params.MassGlu}, MassTop{params.MassTop}, MassSq{params.MassSq},
+      WidthGlu{params.WidthGlu}, WidthSq{params.WidthSq} {};
 
 double MRSSM::sigmaTree_uubar_suLsuLdagger(double alphas, double s12, double Dminus4) const {
    const double Alfas2 = pow<2>(alphas);

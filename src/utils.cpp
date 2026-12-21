@@ -16,8 +16,6 @@ void print_to_terminal(
    std::string_view str,
    std::array<double, 3> const& tree, std::array<double, 3> const& virt, std::array<double, 3> const& soft, std:: array<double,3> const& hard)
 {
-   static constexpr int width = 19;
-   static constexpr int precision = 5;
    static constexpr std::string_view line = "-------------------------------------------------------------------\n";
 
    std::cout << "\nResults for subprocess " << str << '\n';
