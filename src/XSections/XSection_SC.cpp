@@ -8,6 +8,7 @@
 #include "cuba.h"
 #include "LHAPDF/LHAPDF.h"
 
+#include <algorithm>
 #include <thread>
 
 using boost::math::pow;
@@ -94,13 +95,13 @@ std::array<double, 3> XSection_SC::integrate() {
       neval_min, neval_max, 1, nullptr, nullptr,
       &nregions, &neval, &fail, integral_c2B, error_c2B, prob_c2B);
 
-   std::array <double, 3> result_finite {
-      integral_sc[0]  + integral_c1[0] + integral_c2A[0] + integral_c2B[0],
-      std::sqrt(pow<2>(error_sc[0]) + pow<2>(error_c1[0]) + pow<2>(error_c2A[0]) + pow<2>(error_c2B[0])),
-      prob_sc[0]  + prob_c1[0] + prob_c2A[0] + prob_c2B[0]
-   };
+   std::array<double, 3> result_finite{
+      integral_sc[0] + integral_c1[0] + integral_c2A[0] + integral_c2B[0],
+      std::sqrt(pow<2>(error_sc[0]) + pow<2>(error_c1[0]) +
+                pow<2>(error_c2A[0]) + pow<2>(error_c2B[0])),
+      std::max({prob_sc[0], prob_c1[0], prob_c2A[0], prob_c2B[0]})};
 
-  return result_finite;
+   return result_finite;
 }
 
 double XSection_SC::integrand_sc(const double xx[]) {
