@@ -62,7 +62,8 @@ namespace collier {
  * Delta_IR1, Delta_IR2) = (0, 0, k) the finite part, with (1, 1, k) and (0, 0,
  * k + 1) the coefficients of 1/eps (UV and IR, as LoopTools' lambda = -1) and
  * of 1/eps^2 by difference. (Collier's separate Delta_UV coefficients can't
- * replace the first: they are 0 for scaleless integrals.) Collier normalises
+ * replace the second: Collier 1.2.10 gives 0 for DB00(0;0,0), whose value is
+ * (Delta_IR1 - Delta_UV)/12.) Collier normalises
  * the integrals with Gamma(1 + eps), LoopTools with r_Gamma = Gamma(1 - eps)^2
  * Gamma(1 + eps)/Gamma(1 - 2 eps), which differ at O(eps^2): the finite parts
  * differ by a multiple k of the 1/eps^2 coefficient, which Delta_IR2 = k puts

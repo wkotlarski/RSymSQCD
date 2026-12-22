@@ -1,8 +1,8 @@
 ! C binding of the Collier routines used by the Collier backend of the loop functions
 ! (loop_functions.cpp). All tensor coefficients up to rank 3 are returned at once, in
 ! Collier's array layout T(n0, n1, ...) (column major). The second array (Collier's
-! coefficients of Delta_UV) isn't used: for scaleless integrals such as DB00(0,0,0) it is 0
-! although the value depends on Delta_UV.
+! coefficients of Delta_UV) isn't used: Collier 1.2.10 returns 0 there for DB00(0;0,0),
+! whose value is (Delta_IR1 - Delta_UV)/12 (correct for p^2 != 0 and for B0, B1 at 0).
 module rsymsqcd_collier
    use COLLIER
    use, intrinsic :: iso_c_binding

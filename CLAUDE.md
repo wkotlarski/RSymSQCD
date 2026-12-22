@@ -197,8 +197,8 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - Collier backend: Collier normalises with Γ(1+ε), LoopTools with r_Γ; the finite parts differ by π²/6 times
   the 1/ε² coefficient, absorbed by Δ_IR2 = π²/6. The 1/ε and 1/ε² coefficients come from evaluations with
   (Δ_UV, Δ_IR1, Δ_IR2) = (1, 1, π²/6) and (0, 0, 1 + π²/6) minus the finite one, cached per kinematics:
-  Collier's separate Δ_UV coefficients can't be used, they are 0 for scaleless integrals (DB00(0,0,0)
-  is (Δ_IR − Δ_UV)/12). LoopTools returns 1e123 for the single pole of DB0/DB1(0,0,0) (no ME uses them).
+  Collier's separate Δ_UV coefficients can't be used: Collier 1.2.10 returns 0 for DB00(0;0,0), whose
+  value is (Δ_IR − Δ_UV)/12 (correct for p² ≠ 0 and for the scaleless B0, B1). LoopTools returns 1e123 for the single pole of DB0/DB1(0,0,0) (no ME uses them).
 - `XSection_Virt` clears the loop-integral cache after every point (`clearcache()`): without it the cache
   grows with the number of points until the run is killed for lack of memory.
 - Cuba forks worker processes (number from `CUBACORES`, default all cores) in Tree, Virt and SC;
