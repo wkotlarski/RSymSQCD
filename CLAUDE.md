@@ -13,7 +13,7 @@ its numbers: check it before validating something again, and add new checks to i
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
-  `--subprocess=<name>` (one partonic channel, names as in the `subprocess == "..."` tests of main.cpp),
+  `--subprocess=<name>` (one partonic channel; `--list-subprocesses` prints the names for the card's process and order),
   `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
   added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set "collider setup.sqrt_S=13.6e3"`).
@@ -27,13 +27,14 @@ its numbers: check it before validating something again, and add new checks to i
 
   | Process | MRSSM | MSSM | Sgluons |
   | --- | --- | --- | --- |
-  | pp_suLsuR, pp_sqLsqR, pp_sqLsqR+cc, pp_sqsqdagger | LO, NLO | | |
-  | pp_suLsuLdagger | LO, NLO | NLO | |
+  | pp_suLsuR | LO, NLO | LO, NLO | |
+  | pp_sqLsqR, pp_sqLsqR+cc | LO, NLO | | |
+  | pp_suLsuLdagger, pp_sqsqdagger | LO, NLO | LO, NLO | |
+  | pp_sqsq+cc (all squark pairs), pp_susu (ũL ũL, ũR ũR, ũL ũR) | | LO, NLO | |
   | pp_glglbar (Dirac gluino pair) | LO, NLO | | |
-  | pp_sqgl+cc (squark + gluino) | LO, NLO | NLO | |
+  | pp_glgl (Majorana gluino pair) | | LO, NLO | |
+  | pp_sqgl+cc (squark + gluino) | LO, NLO | LO, NLO | |
   | pp_OO (MRSSM: σ_O pair) | LO, NLO | | LO, NLO |
-
-  The MSSM has no LO branch in main.cpp (`case Model::MSSM: break`).
 - Tests: `ctest --test-dir build` (`-R <regex>`, `-L <label>`, `-j`). GoogleTest unit tests of the matrix
   elements (tree, virtual, soft, hard against stored values; pole cancellation); then cross sections
   run from the cards, with the labels `LO`, `NLO` and `published` (`-L '^LO$'`: `LO` also matches `NLO`):
@@ -61,11 +62,15 @@ its numbers: check it before validating something again, and add new checks to i
 
 ## Layout
 
-- `src/main.cpp`: reads the INI run card, selects model and process, sets up the integrators per
-  partonic channel and writes the JSON output. Shared pieces are generic lambdas and helpers:
-  `squark_gluino_nlo(model, params, mes)` (MRSSM and MSSM), `sgluon_pair_lo/nlo` (MRSSM σ_O and
-  Sgluons), `diagram_subtraction`, `mrssm_diagram_subtraction`, `squark_gluino_hard` (picks NoDR, DR,
-  DS, DRgl or DSgl from the masses and WidthOverMass; throws where no DR matrix element exists).
+- `src/main.cpp`: reads the INI run card, selects model and process, runs the partonic channels of a
+  channel list (`run_channels`) and writes the JSON output. Processes are data: a channel
+  (`NLOChannel` in `include/nlo_channel.hpp`) holds its output name, `--subprocess` name, flavour
+  weights, Born, virtual, soft, collinear kernels and hard MEs (NoDR, DR, DS with the resonant
+  numerators); `integrate_channel` builds the four integrators from it. Channel lists:
+  `src/models/MRSSM/channels.cpp`, `src/models/MSSM/channels.cpp` (pair production, LO lists with their
+  own names), `include/channel_lists.hpp` (squark + gluino and sgluon pairs, shared by models). The hard
+  scheme is chosen by `select_hard` (one possible resonance) or `squark_gluino_hard` (on-shell squark or
+  gluino: NoDR, DR, DS, DRgl or DSgl from the masses and WidthOverMass); both throw where no DR ME exists.
 - `include/XSections/`, `src/XSections/`: integrators, all general in m3 != m4. The matrix elements
   don't depend on the boost of the partonic system, so all parts are factorised into luminosity ×
   partonic cross section, σ = ∫dτ L(τ) σ̂(τS) (`XSection::luminosity`, `integrate_tau`,
@@ -132,7 +137,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - Adding a process: a `Switch` entry in each script (process, file name, colour/spin average, final-state
   symmetry factor, helicity factor for external fermions), masses in `massOf`/`mass3`/`mass4`, then
   generate born+virt, the soft chain and the hards; declare the functions in `<Model>.hpp`, add the files
-  to `matrix_elements.cmake`, wire the channels in main.cpp, add a run card. Then check, in this order:
+  to `matrix_elements.cmake`, add the channels to the model's channel list, add a run card. Then check, in this order:
   Born and real emission against MadGraph standalone at phase-space points, pole cancellation at many
   points, δS/δC independence of the cross section, DS: Γ -> 0 limit equals NoDR and the result is stable
   in Γ/m at O(Γ/m).

@@ -55,12 +55,21 @@ std::optional<DiagramSubtraction> diagram_subtraction(
 // the hard matrix elements of a channel: all diagrams (no_dr) and, if an
 // intermediate particle can go on shell, diagram removal (dr) and subtraction
 // (ds, with the numerators of the subtraction terms of the resonances in s35
-// and s45)
+// and s45). Squark + gluino has two possible resonances: dr, ds, ds_res45 for
+// an on-shell squark (in s45), dr_gl, ds_gl, ds_gl_res35 for an on-shell gluino
+// (in s35)
 template <class Model>
 struct HardMEs {
    HardME<Model> no_dr {};
    HardME<Model> dr {}, ds {}, ds_res35 {}, ds_res45 {};
+   HardME<Model> dr_gl{}, ds_gl{}, ds_gl_res35{};
 };
+
+/// chooses the hard matrix element and the diagram subtraction of a channel
+template <class Model>
+using HardSelection =
+   std::function<std::pair<HardME<Model>, std::optional<DiagramSubtraction>>(
+      HardMEs<Model> const &)>;
 
 // the intermediate particle that can go on shell in the real emission: its
 // mass and width, and the mass of the final-state particle it decays into
@@ -73,7 +82,7 @@ struct Resonance {
 // a partonic channel: with a Born (born, virt, soft set) or real emission only
 template <class Model>
 struct NLOChannel {
-   std::string name; ///< also the name of --subprocess
+   std::string name; ///< in the output
    std::vector<std::array<int, 3>> flav;
    BornME<Model> born {};
    VirtME<Model> virt {};
@@ -82,6 +91,11 @@ struct NLOChannel {
    /// Born it factorises onto (none: no collinear singularity on that leg)
    std::array<std::pair<SplittingKernel, BornME<Model>>, 2> kernels {};
    HardMEs<Model> hard {};
+   std::string option{}; ///< the name of --subprocess (empty: name)
+
+   std::string const &subprocess() const {
+      return option.empty() ? name : option;
+   }
 };
 
 struct ChannelSettings {
@@ -119,11 +133,12 @@ std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
 }
 
 // integrates a channel with final-state masses m3 and m4: the Born only at LO,
-// all parts at NLO
+// all parts at NLO; select_hard_me chooses the hard matrix element
 template <class Model>
-ChannelResult integrate_channel(Model const& model, double m3, double m4, Resonance const& res,
-                                NLOChannel<Model> const& ch, ChannelSettings const& s, bool nlo)
-{
+ChannelResult integrate_channel(Model const &model, double m3, double m4,
+                                HardSelection<Model> const &select_hard_me,
+                                NLOChannel<Model> const &ch,
+                                ChannelSettings const &s, bool nlo) {
    using namespace std::placeholders;
    using Born = std::function<double(double, double, double, int)>;
    auto bind_born = [&model](BornME<Model> f) -> std::optional<Born> {
@@ -165,7 +180,7 @@ ChannelResult integrate_channel(Model const& model, double m3, double m4, Resona
       chan.s = sc.integrate();
    }
    if (s.enable_hard) {
-      auto [f, ds] = select_hard(model, ch.hard, res);
+      auto [f, ds] = select_hard_me(ch.hard);
       XSection_HnonC hc(s.parameters, m3, m4, std::bind(f, &model, _1, _2), has_born ? s.dS : s.dS0, s.dC,
                         ch.flav, s.hard_precision, s.hard_verbosity, ds);
       chan.h = hc.integrate(chan.s);
