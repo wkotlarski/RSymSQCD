@@ -34,12 +34,28 @@ its numbers: check it before validating something again, and add new checks to i
   | pp_OO (MRSSM: σ_O pair) | LO, NLO | | LO, NLO |
 
   The MSSM has no LO branch in main.cpp (`case Model::MSSM: break`).
-- Tests: `ctest --test-dir build` (`-R <regex>`, `-j`). GoogleTest unit tests of the matrix elements
-  (tree, virtual, soft, hard against stored values; pole cancellation), then LO and NLO cross sections
-  run from the cards and compared with `test/ref_outputs/{LO,NLO}/*.json` by `test/compare_json_outputs.rb`
-  (each part of each channel within 2σ). NLO tests take minutes each. Sgluon cross sections are compared
-  with fixed numbers by `test/compare_total_xsection.rb`. Some unit tests compare doubles exactly and fail
-  in the last bits on other compilers or flags.
+- Tests: `ctest --test-dir build` (`-R <regex>`, `-L <label>`, `-j`). GoogleTest unit tests of the matrix
+  elements (tree, virtual, soft, hard against stored values; pole cancellation); then cross sections
+  run from the cards, with the labels `LO`, `NLO` and `published` (`-L '^LO$'`: `LO` also matches `NLO`):
+  - `LO`/`NLO`: every model, process and hard-emission scheme (NoDR, DR, DS, DRgl, DSgl) against
+    `test/ref_outputs/{LO,NLO}/[<Model>/]<card>.json`, by `test/compare_json_outputs.rb`: each part of
+    each channel within 3.5σ or 1e-5 relative (the deterministic integrators' error estimates aren't
+    statistical). NLO tests take minutes each. Table-driven: `add_xsection_tests` in `test/CMakeLists.txt`.
+  - `published`: tables of 1707.04557 (Tabs. 3-5), the thesis 1611.06622 (Tabs. 7.1, 7.2) and the
+    RSymSQCD paper, by `test/compare_value.rb` (totals or K factors within the printed digits; runs vary
+    a card with `--set`). Rows we don't reproduce, for a known reason, are disabled tests with the reason.
+  Some unit tests compare doubles exactly and fail in the last bits on other compilers or flags.
+  CI (`.github/workflows/test.yml`) runs only `-R matrix` and `-R '^LO'`, with the MMHT2014 PDFs only.
+- Coverage: configure with `-DENABLE_COVERAGE=On` (Clang: source-based coverage, profiles in `<build>/profiles`,
+  one per process; GCC: gcov; IPO off, the separately compiled generated matrix elements not instrumented), run
+  the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML
+  report in `<build>/coverage/html`). Use Clang: g++ needs more than 22 GB for the largest generated virtuals
+  (`mrssm_gg_suLsuLdagger_virt_matrix.cpp`), even at -O0.
+- Releases: pushing a tag `v<version>` (annotated; its message becomes the release notes; `v1.0.0-rc1` gives a
+  pre-release) runs `.github/workflows/release.yml`: `git archive` tarball without the paths marked `export-ignore` in
+  `.gitattributes` (ancillary, test, .github, CLAUDE.md, VALIDATION.md, ...), built and run from the unpacked tarball,
+  then published with its SHA-256. A file the build needs must not be export-ignored. Dependencies of both workflows
+  are installed by `.github/actions/install-deps`.
 - To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
   commit why (a new matrix element, a bug fix) and by how much the channels moved.
 
@@ -130,6 +146,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   finish for gg -> gluino pair + g.
   Unbounded `Simplify`/`FullSimplify` calls can run for hours: use `TimeConstraint`, simplify per
   loop-function coefficient, or check numerically.
+- DR (`generate_hard.wl`) must remove every squark that can be resonant: in u d → ũL g̃ d the s-channel
+  squark is a d̃ (S[14]), not an ũ. Until 2026-12-21 only S[13] was removed, and those DR MEs kept the
+  non-integrable d̃ pole. Check new DR MEs against MadGraph with all squarks excluded (`$$ ul ur dl ...`).
 - Large expressions: FORM overflows MaxTermSize for gg DR in squark+gluino (not generated; the C++
   throws if DR is requested there, DS works). Larger MaxTermSize (>= 30M) makes FORM fail allocating its
   sort buffers, and defining `eta[i] = k[j]` before `PolarizationSum` (so that FormCalc substitutes the
@@ -210,6 +229,23 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   without gluino counterterms (gg, d d̄ -> ũ ũ*). GoSam with hand-written counterterms is the reference
   for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets.
 - Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
+- Prospino evaluates the derivative of the top-stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP
+  INUM=5) with made-up widths (gluino, squark 0.2 m, top 1.5 m): this shifts gluino-pair NLO by -0.4 % at
+  (m_q̃, m_g̃) = (1000, 1500). For exact comparisons scale the widths there by 1e-9 (= the principal value).
+- MG5_aMC + MSSMatNLO UFO (arXiv:1907.04898, Python 2, MG 3.x converts it) is an independent NLO reference for
+  the MSSM: use `restrict_default` (distinct masses), widths 0. MadLoop normalises the poles to the 4-dimensional
+  Born: where our Born has an O(D-4) part (u ū → g̃ g̃) the single poles differ by (16/3) B₁/B₀ and the finite
+  parts aren't comparable. MG names: MSSM `go ul ur dl ... b1 b2 t1 t2`; MRSSM UFO `go xglu~ sig8p`; sgluon UFO
+  `sig8p`. The NLO generation of all squark pairs (190 FKS processes) needs more than 21 GB.
+- MadLoop standalone as a reference: its first evaluations in a run (`CHECKCYCLE`) are a check phase without stability
+  test or quad precision (return code 1x3), and CutTools results there were off by up to 1e-5 (units α_s/2π Born).
+  Evaluate each point several times and keep the last result, use IREGI (`MLReductionLib` 3) as a cross-check,
+  and put a real `MadLoopParams.dat` into `P*/MadLoop5_resources/` (the generated link to `../MadLoopParams.dat`
+  dangles, so MadLoop silently uses its defaults). Every residual difference has to be traced to its cause: a
+  finite part of ours must be an exact quadratic in ln μ² (a quick test of which code is noisy).
+- `test/{MSSM,MRSSM,Sgluons}_matrix_elements.cpp` cover every defined matrix-element function (MG references,
+  MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
+  them when a matrix element changes, and add new functions to them.
 - The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
 - The cross sections in 1707.04557 (Sec. 5, Tabs. 3-5) were computed with MadGraph5_aMC@NLO + GoSam and
   hand-written counterterms in `ancillary/MG-validation/matrix.f90` ("method 2"); RSymSQCD (slicing) was
@@ -218,7 +254,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   mass counterterm is effectively missing. Tab. 4 (ũL ũR) agrees with the current references; Tab. 5
   (ũL ũL*) differs at BM1 (0.512 vs 0.5145 fb) and BM3 (502 vs 520 fb); the wrong gg counterterm isn't the
   cause (with it MadGraph + GoSam gives +0.1 %, +0.6 %, +7.3 % at BM1-3, while the current counterterms reproduce
-  RSymSQCD at all three). The paper's BM1 and BM3 values remain unexplained. See `VALIDATION.md`.
+  RSymSQCD at all three). The paper's BM1 values are 0.5-0.7 % low for all four PDF sets of Tab. 5
+  (unexplained); at BM3 only the MMHT2014nlo68cl entry is off, the other PDF columns agree, so 502 is
+  most likely an error in the table. `ctest -L published` reruns these tables. See `VALIDATION.md`.
 - The gg -> q̃ q̃* virtual of 1707.04557 (App. C) was wrong; the unit-test reference agrees with MadLoop.
 - MadGraph5_aMC@NLO + GoSam + MadSTR (on-shell gluino in the real emission): MadSTR needs a gluino width in MG's
   param card, but GoSam puts it into the t-channel gluino propagators of the virtual (Born off by 1e-5..1e-4,

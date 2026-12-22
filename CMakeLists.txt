@@ -70,6 +70,28 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
    add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
+# test coverage: run the tests, then utils/coverage.sh <build directory>. With Clang the
+# source-based coverage (-fprofile-instr-generate -fcoverage-mapping; the tests write their profiles
+# to <build>/profiles, read by llvm-profdata and llvm-cov), with GCC gcov (--coverage). The
+# separately compiled generated matrix elements aren't instrumented, see below.
+option(ENABLE_COVERAGE "Instrument the code for test coverage (Clang: llvm-cov, GCC: gcov)" OFF)
+if(ENABLE_COVERAGE)
+   if("${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
+      message(STATUS "Enabling test coverage (Clang source-based coverage)")
+      set(COVERAGE_FLAGS -fprofile-instr-generate -fcoverage-mapping)
+      set(NO_COVERAGE_FLAGS -fno-profile-instr-generate -fno-coverage-mapping)
+   elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU")
+      message(STATUS "Enabling test coverage (gcov)")
+      set(COVERAGE_FLAGS --coverage)
+      set(NO_COVERAGE_FLAGS -fno-profile-arcs -fno-test-coverage)
+   else()
+      message(FATAL_ERROR "ENABLE_COVERAGE needs Clang or GCC")
+   endif()
+   add_compile_options(${COVERAGE_FLAGS})
+   add_link_options(${COVERAGE_FLAGS})
+   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
+endif()
+
 find_package(nlohmann_json 3.0.0 CONFIG)
 if (NOT nlohmann_json_FOUND)
    include(FetchContent)
@@ -138,8 +160,13 @@ endif()
 foreach (MODEL MSSM MRSSM Sgluons)
    include(src/models/${MODEL}/matrix_elements.cmake)
    list(TRANSFORM ${MODEL}_MATRIX_ELEMENTS PREPEND "src/models/${MODEL}/")
-   set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES
-      COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
+   set(me_options "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/models/${MODEL}/matrix_element.hpp")
+   if(ENABLE_COVERAGE)
+      # line coverage of the generated matrix elements says nothing, and instrumenting them
+      # costs memory (g++ can't compile the largest even uninstrumented with 22 GB)
+      list(APPEND me_options ${NO_COVERAGE_FLAGS})
+   endif()
+   set_source_files_properties(${${MODEL}_MATRIX_ELEMENTS} PROPERTIES COMPILE_OPTIONS "${me_options}")
    add_library(${MODEL} SHARED "src/models/${MODEL}/${MODEL}.cpp" "src/Li2.cpp" ${${MODEL}_MATRIX_ELEMENTS})
    target_include_directories (
       ${MODEL}
@@ -159,7 +186,7 @@ foreach (MODEL MSSM MRSSM Sgluons)
    )
 endforeach()
 
-add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/splitting_kernels.cpp")
+add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp")
 target_include_directories(
       RSymSQCD
    PUBLIC
@@ -183,7 +210,13 @@ target_link_libraries(
       spdlog::spdlog
 )
 
+# the tests are in the git repository only, not in the release tarballs
 if(ENABLE_TESTS)
-   enable_testing()
-   add_subdirectory(test)
+   if(EXISTS ${CMAKE_SOURCE_DIR}/test/CMakeLists.txt)
+      enable_testing()
+      add_subdirectory(test)
+   else()
+      message(WARNING "ENABLE_TESTS is on, but the release tarballs don't contain the tests: "
+                      "use the git repository to run them")
+   endif()
 endif()

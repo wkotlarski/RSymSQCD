@@ -3,7 +3,7 @@ Get[FileNameJoin[{DirectoryName @ $InputFileName, "Apart.m"}]];
 (* mass of the final-state particle 3 (S35 = (p3 + p5)^2): a gluino for gluino
    pairs, a sgluon for sgluon pairs, else a squark *)
 mass3 = Which[
-   StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], MassGlu,
+   StringContainsQ[$ScriptCommandLine[[2]], "_glgl"], MassGlu,
    StringContainsQ[$ScriptCommandLine[[2]], "_OO"], MassO,
    StringContainsQ[$ScriptCommandLine[[2]], "_sigmaOsigmaO"], MasssigmaO,
    True, MassSq];

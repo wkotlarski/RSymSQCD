@@ -1,4 +1,5 @@
 ![tests](https://github.com/wkotlarski/RSymSQCD/actions/workflows/test.yml/badge.svg)
+![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/wkotlarski/RSymSQCD/badges/coverage-development.json)
 
 # RSymSQCD
 
@@ -45,6 +46,8 @@ cmake --build build
 
 There is one project specific CMake variable: `OPTIMIZE_FOR_NATIVE` which enables (default is `OFF`) CPU specific optimizations (`-march=native` on GCC or Clang and `-xHost` on Intel).
 Use it if you plan to run the code on the same (or reasonably similar) machine as the one you are compiling it on.
+
+The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs that generated the matrix elements (`ancillary`) are in the git repository only, not in the release tarballs.
 
 
 ## Models

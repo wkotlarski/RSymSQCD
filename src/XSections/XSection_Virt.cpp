@@ -6,6 +6,24 @@
 
 #include <array>
 #include <cmath>
+#include <iostream>
+
+// libgfortran's FLUSH; a null unit flushes all units. Weak, so that builds
+// against another Fortran runtime (Intel) still link.
+extern "C" void _gfortran_flush_i4(int *unit) __attribute__((weak));
+
+namespace {
+
+/// Writes out what LoopTools has buffered on Fortran unit 6. When stdout is
+/// not a terminal, gfortran buffers it, and every forked worker would write
+/// its inherited copy (the FF banner of ltini() once per worker) when it exits.
+void flush_fortran_output() {
+   if (_gfortran_flush_i4 != nullptr) {
+      _gfortran_flush_i4(nullptr);
+   }
+}
+
+} // namespace
 
 // finite part of the virtual corrections at (s, T), see CLAUDE.md
 double XSection_Virt::dsigma_dT(double s, double T) const {
@@ -32,8 +50,10 @@ std::array<double, 3> XSection_Virt::integrate() {
    }
    static bool looptools_initialized = false;
    if (!looptools_initialized) {
+      std::cout << std::endl;
       ltini();
       setuvdiv(1);
+      flush_fortran_output();
       looptools_initialized = true;
    }
    alphas_ = pdf_->alphasQ(muR_);

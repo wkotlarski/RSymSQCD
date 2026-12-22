@@ -47,7 +47,8 @@ Switch[processNr,
       process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], S[13, {4}], V[5]};
       procName = "uu_suLsuRg";,
    4,
-      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {4}], V[5]};,
+      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {4}], V[5]};
+      procName = "ud_suLsdRg";,
    5,
       process = {F[3, {1}],-F[3, {1}]} -> {S[13, {1}],-S[13, {1}],V[5]};
       procName = "uubar_suLsuLdaggerg";,
@@ -131,12 +132,45 @@ Switch[processNr,
    31,
       process = {V[5], F[3, {1}]} -> {S[13, {1}], -S[14, {1}], F[4, {1}]};
       procName = "gu_suLsdLdaggerd";,
+   (* MSSM only: squark pairs with a chirality flip along a quark line (the
+      Majorana gluino mass), forbidden by R-symmetry in the MRSSM *)
+   32,
+      process = {F[3, {1}], -F[3, {1}]} -> {S[13, {1}], -S[13, {4}], V[5]};
+      procName = "uubar_suLsuRdaggerg";,
+   33,
+      process = {F[3, {1}], -F[4, {1}]} -> {S[13, {1}], -S[14, {4}], V[5]};
+      procName = "udbar_suLsdRdaggerg";,
+   34,
+      process = {F[3, {1}], F[3, {1}]} -> {S[13, {1}], S[13, {1}], V[5]};
+      procName = "uu_suLsuLg";,
+   35,
+      process = {F[3, {1}], F[4, {1}]} -> {S[13, {1}], S[14, {1}], V[5]};
+      procName = "ud_suLsdLg";,
+   36,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], -S[13, {4}], F[3, {1}]};
+      procName = "gu_suLsuRdaggeru";,
+   37,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], -S[14, {4}], F[4, {1}]};
+      procName = "gu_suLsdRdaggerd";,
+   38,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], S[13, {1}], -F[3, {1}]};
+      procName = "gu_suLsuLubar";,
+   39,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], S[14, {1}], -F[4, {1}]};
+      procName = "gu_suLsdLdbar";,
+   (* in both models *)
+   40,
+      process = {V[5], F[3, {1}]} -> {S[13, {1}], S[14, {4}], -F[4, {1}]};
+      procName = "gu_suLsdRdbar";,
    _, Print["Unknown process ", processNr]; Quit[1]
+];
+If[model =!= "MSSM" && 32 <= processNr <= 39,
+   Print["Process ", processNr, " exists only in the MSSM"]; Quit[1]
 ];
 
 (* squark + gluino in the MSSM: the Majorana gluino is its own antiparticle,
    u g -> suL gl g etc. (procName without "bar" for the gluino) *)
-If[model === "MSSM" && 19 <= processNr <= 25,
+If[model === "MSSM" && 15 <= processNr <= 25,
    process = process /. -F[15] -> F[15];
    procName = StringReplace[procName, "glbar" -> "gl"]
 ];
@@ -178,7 +212,10 @@ top = CreateTopologies[0, 2 -> 3];
 ins = InsertFields[top, process];
 (* diagram removal *)
 If[diagRemoval,
-   ins = DiagramSelect[ins, (Not[SChannelQ[resonantField][##]] && Not[SChannelQ[-resonantField][##]])&];
+   (* a squark resonance can be a down-type squark too (u d -> suL gluino d: d-squark -> gluino d) *)
+   resonantFields = If[resonantField === S[13], {S[13], S[14]}, {resonantField}];
+   noResonanceQ[d__] := And @@ (Not[SChannelQ[#][d]] && Not[SChannelQ[-#][d]] & /@ resonantFields);
+   ins = DiagramSelect[ins, noResonanceQ];
 ];
 
 Neglect[MassFu[1]]=0;
@@ -391,8 +428,8 @@ colAverage =
       15|21|22|23|24|25|26, 1/9,
       16|20|27, 1/8^2,
       28|29, 1/8*1/3,
-      30, 1/9,
-      31, 1/8*1/3,
+      30|32|33|34|35, 1/9,
+      31|36|37|38|39|40, 1/8*1/3,
       _, Print["Unknown color/polarization/helicity average"]; Quit[1]
    ];
 polAverage =
@@ -408,8 +445,8 @@ polAverage =
       15|21|22|23|24|25|26, 1,
       16|20|27, 1/2^2,
       28|29, 1/2,
-      30, 1,
-      31, 1/2,
+      30|32|33|34|35, 1,
+      31|36|37|38|39|40, 1/2,
       _, Print["Unknown color average"]; Quit[1]
    ];
 helSum =
@@ -426,8 +463,8 @@ helSum =
       26|27, 1,
       28|29, 2,
       (* squark + antisquark (and outgoing quark) *)
-      30, 1,
-      31, 2,
+      30|32|33|34|35, 1,
+      31|36|37|38|39|40, 2,
       _, Print["Unknown helicity sum"]; Quit[1]
    ];
 
@@ -453,7 +490,8 @@ termwiseApart[expr_] := Module[{terms, res},
 ];
 result = If[hasGluino, termwiseApart[result], MultivariateApart[result]];
 If[diagSubtraction,
-   subtractionTerms = MultivariateApart[#*colAverage*helSum*polAverage /. MassSu[_]|MassSd[_]->MassSq]& /@ subtractionTerms
+   (* with the same factors as the full ME: on shell, |M|^2 (s - m^2)^2 -> the subtraction term *)
+subtractionTerms = MultivariateApart[#*colAverage*helSum*polAverage*finalStateSymmetry /. MassSu[_]|MassSd[_]->MassSq]& /@ subtractionTerms
 ];
 
 Unprotect[Power];

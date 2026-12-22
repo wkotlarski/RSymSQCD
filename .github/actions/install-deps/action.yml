@@ -1,0 +1,61 @@
+name: Install dependencies
+description: >-
+  System packages (apt) and LoopTools, LHAPDF (with the MMHT2014 LO and NLO sets) and Cuba,
+  built from source under /home/runner/work. Shared by the test and release workflows.
+runs:
+  using: composite
+  steps:
+    - name: Install ubuntu dependencies
+      shell: bash
+      run: |
+         sudo apt update
+         sudo apt upgrade -y
+         sudo apt install -y nlohmann-json3-dev libspdlog-dev libboost-program-options-dev libtbb-dev libgtest-dev autoconf automake libtool llvm
+
+    - name: Install LoopTools
+      shell: bash
+      run: |
+        cd /tmp
+        wget https://feynarts.de/looptools/LoopTools-2.16.tar.gz
+        tar -xf LoopTools-2.16.tar.gz
+        cd LoopTools-2.16
+        FFLAGS="-O3 -fPIC" ./configure --prefix=/home/runner/work/LoopTools
+        make -j2 install
+        cd ..
+        rm -r LoopTools-2.16
+
+    - name: Install LHAPDF
+      # lhapdf.hepforge.org answers downloads from scripts with a bot-check
+      # page (since 2026-12): the sources come from GitLab (no configure
+      # script there, hence autoreconf), the PDF sets from the CERN mirror
+      # that `lhapdf install` uses (the script needs the Python module, which
+      # isn't built: it would need Cython)
+      shell: bash
+      run: |
+        cd /tmp
+        wget https://gitlab.com/hepcedar/lhapdf/-/archive/lhapdf-6.5.6/lhapdf-lhapdf-6.5.6.tar.gz
+        tar -xf lhapdf-lhapdf-6.5.6.tar.gz
+        cd lhapdf-lhapdf-6.5.6
+        autoreconf -fi
+        ./configure --prefix=/home/runner/work/LHAPDF --disable-python
+        make -j2 install
+        cd ..
+        rm -r lhapdf-lhapdf-6.5.6
+        for set in MMHT2014lo68cl MMHT2014nlo68cl; do
+           wget -O - https://lhapdfsets.web.cern.ch/current/$set.tar.gz | tar -xz -C /home/runner/work/LHAPDF/share/LHAPDF
+        done
+
+    - name: Install Cuba
+      shell: bash
+      run: |
+        cd /tmp
+        wget https://feynarts.de/cuba/Cuba-4.2.2.tar.gz
+        tar -xf Cuba-4.2.2.tar.gz
+        cd Cuba-4.2.2
+        # Cuba 4.2.2 defines "enum { false, true }", keywords in C23 (the
+        # default of GCC >= 15): compile it as C17
+        CFLAGS="-O3 -fPIC -std=gnu17" ./configure --prefix=/home/runner/work/Cuba
+        make install
+        cd ..
+        rm -r Cuba-4.2.2
+

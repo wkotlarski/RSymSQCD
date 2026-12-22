@@ -16,7 +16,8 @@ m_g̃ = 1000 GeV, m_O = 5000 GeV, α_s = 0.1184.
 | MadGraph5_aMC@NLO + GoSam + MadSTR | 2.9.27 + 2.1.1 | Squark pairs with an on-shell gluino (DR and DS) |
 | GoSam, with hand-coded counterterms | 2.1.1 | Virtuals with gluino exchange |
 | MadLoop | 2.9.27 | Virtuals without gluino counterterms (gg, d d̄) |
-| Prospino | 2.1 | MSSM squark + gluino |
+| Prospino | 2.1 | MSSM squark + gluino, squark and gluino pairs |
+| MG5_aMC 3.8.1 with the MSSMatNLO UFO (arXiv:1907.04898) | 3.8.1 | MSSM: all Born, real-emission (NoDR, DR) and virtual matrix elements (MadLoop); NLO cross sections |
 | NNLL-fast-MRSSM NLO grids | | MRSSM squark pairs |
 | PhD thesis, arXiv:1611.06622, Tab. 7.1 and 7.2 | | Sgluon simplified model |
 | arXiv:1707.04557 | | MRSSM squark pairs |
@@ -49,7 +50,7 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 | MRSSM | u ū, d d̄ → ũL ũL*; uu → ũL ũR (finite and poles) | GoSam | 5e-11 |
 | MRSSM | ud → ũL d̃R, θ and π − θ | uu → ũL ũR | 5e-11 |
 | MRSSM | gg → ũL ũL* (finite and poles) | MadLoop / GoSam | 1e-13 / 6e-13 |
-| MRSSM | u ū → g̃ g̃̄, finite (HV-like virtual) | GoSam | 3e-6 (numerical derivative of the gluino mass counterterm) |
+| MRSSM | u ū → g̃ g̃̄, finite and single pole (HV-like virtual) | GoSam, derivative step → 0 | 7e-13 / 3e-12 (with the step h = 1e-3 of the two-point derivative in the hand-written chiral counterterm: 3e-6, scaling as h²) |
 | MRSSM | gg → g̃ g̃̄ | MadLoop, integrated virtual (m_g̃ 500) | 8048.8(3.1) vs 8046.3 fb |
 | MRSSM | Squark pairs, gluino pair, u g → ũL g̃̄, σ_O pair, u d̄ → ũL d̃L* | Pole cancellation | 2e-11 |
 | MRSSM | σ_O pair, finite part for m_g̃ = m_q̃ = 1e5 GeV | Sgluon model | 1.4e-4 (gg), 3.6e-4 (u ū), falling as 1/M² |
@@ -90,6 +91,25 @@ possible, a limit:
 
 With the LO PDF, the σ_O LO cross section equals the sgluon model exactly (36.2079 fb).
 
+## Published tables in the test suite
+
+`ctest -L published` (2026-12-21, `development` 569060a + the test suite) reruns the cross-section tables of
+1707.04557, of the thesis 1611.06622 and of the RSymSQCD paper; tolerances and the entries kept as disabled tests are
+listed in `test/CMakeLists.txt`.
+
+| Table | Agrees | Doesn't agree |
+| --- | --- | --- |
+| 1707.04557 Tab. 3 (q̃L q̃R, q̃ q̃*; LO and K) | σ_LO(LO PDF), K(LO) in all rows; σ_LO(NLO PDF), K(NLO) for q̃L q̃R BM2, BM3 | K(NLO) 0.5-1 % lower in the paper (q̃L q̃R BM1, q̃ q̃* BM1-3), σ_LO(NLO PDF) of q̃ q̃* BM2 1.78 vs 1.7745; the paper's columns are inconsistent there (19.72 / 11.2 = 1.76, printed 1.75) |
+| 1707.04557 Tab. 4 (ũL ũR, 4 PDFs) | 11 of 12 within 0.2 % | NNPDF3.0 BM1 10.1 vs 10.043 |
+| 1707.04557 Tab. 5 (ũL ũL*, 4 PDFs) | BM2 except NNPDF; BM3 with MMHT2014nlo68clas118 (509) and CT14 (512) | BM1 in all four PDFs (+0.5 to +0.7 %, NNPDF −0.3 %); BM3 MMHT2014nlo68cl 502 vs 520.2; NNPDF BM2, BM3 (−0.4 %, −0.2 %) |
+| 1611.06622 Tab. 7.1 (sgluons, LO, 13 and 14 TeV) | all, within 2e-3 | |
+| 1611.06622 Tab. 7.2 (sgluons, NLO) | 13 TeV within 5e-3 (the MG5_aMC h_damp bug) | 14 TeV column 2.4-2.7 % low: it equals the thesis source's commented-out "old table" |
+| RSymSQCD paper, sgluon table | all | |
+
+In Tab. 5 at BM3 the paper's MMHT2014nlo68cl value is the outlier of its own row: the nlo68cl/as118 ratio is 1.024
+at BM2 and 0.986 at BM3 in the paper, 1.022 here, and the other PDF columns agree. The BM1 offset is the same for
+every PDF, so it comes from the calculation, not from the PDF setup.
+
 ## MSSM vs Prospino
 
 Squark + gluino, 13 TeV, m_q̃ = 1500 GeV (degenerate), m_g̃ = 1000 GeV, μ = 1250 GeV. Prospino leaves the b quark out of
@@ -101,6 +121,53 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 | NLO | CTEQ6.6 | 249.05(29) | 248.5(25) | 0.2 % (1.4σ) |
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
+
+## MSSM matrix elements vs MG5_aMC + MSSMatNLO
+
+All 158 MSSM functions (13 Borns, 13 virtuals, 39 soft functions, 49 real-emission NoDR/DR, 20 DS, 24 resonant
+numerators) at 3 phase-space points and (m_q̃, m_g̃) = (1500, 1000) and (1000, 1500) GeV, μ = 1200 GeV; the unit test
+`test/MSSM_matrix_elements.cpp` stores them. The MRSSM and sgluon-model functions are checked in the same way against
+the MRSSM and sgluon UFOs (`test/{MRSSM,Sgluons}_matrix_elements.cpp`).
+
+| Matrix elements | Reference | Max. relative deviation |
+| --- | --- | --- |
+| Born (13), real emission NoDR (31) and DR (18) | MG standalone, s-channel resonances excluded with `$$` | 5e-12 |
+| Virtuals, 12 of 13 (finite part and poles) | MadLoop (IREGI) | 1e-12 |
+| u ū → g̃ g̃ (finite part and single pole) | MadLoop + CDR → HV conversion | 5e-13 |
+| DS at Γ/m = 1e-12 (20) | NoDR | 7e-12 |
+| MRSSM: Born (10), real emission NoDR and DR (37) | MG standalone (MRSSMQCD UFO) | 5e-12 |
+| Sgluon model: Born (2), real emission (4) | MG standalone (sgluon UFO) | 3e-13 |
+
+u ū → g̃ g̃ is the only MSSM Born with an O(D−4) part. MadLoop's virtual is in HV (4-dimensional Born); since
+V + S + C is scheme independent, ours − MadLoop must equal −[(S_CDR − S_HV) + (C_CDR − C_HV)]/(α_s/2π B₀), with S_HV
+the soft function generated with D−4 → 0 in the colour-correlated Borns and C_CDR − C_HV = 2 A1_q (−2 B₁): it does,
+to 5e-13 at 6 points and for δS = 1e-3 and 1e-5. MadLoop needs care: the first points of a run are its check phase
+(no stability test, CutTools in double precision), and there g g → ũL ũL* was off by up to 1e-5 in units of
+α_s/2π Born; with IREGI and the check phase skipped it agrees to 1e-12, and our finite part is an exact quadratic in
+ln μ² (to 1e-13) where MadLoop/CutTools scattered by ±8e-7. The DR matrix elements of
+u d → ũL g̃ d and u d̄ → ũL g̃ d̄ (MSSM and MRSSM) kept the d̃ resonance until 2026-12-21 (the generator removed only
+up-type squarks); no shipped card used them.
+
+## MSSM NLO vs MG5_aMC + MSSMatNLO and Prospino
+
+13 TeV, CTEQ6.6 without b quarks, μ = the heavier final-state mass, fixed-order NLO.
+
+| Process (m_q̃, m_g̃) | RSymSQCD | MG5_aMC + MSSMatNLO | Prospino 2.1 | Prospino without its ad-hoc widths |
+| --- | --- | --- | --- | --- |
+| g̃ g̃ (1000, 1500) | 9.1163(110) | 9.1140(23) | 9.0749(17) | 9.0980(18) |
+| ũL ũL* (1500, 1000) | 0.57621(39) | 0.57620(13) | | |
+| q̃ q̃ + c.c., ũ and d̃ (1500, 1000) | 43.5030(18) | 43.488(14) | | |
+
+q̃ q̃ by channel class (each with its g q reals and the q̄ q̄ part), RSymSQCD vs MG5_aMC + MSSMatNLO: q q → q̃ q̃ (LL + RR)
+13.7845(11) vs 13.7825(80); q q → q̃L q̃R 10.8025(8) vs 10.8003(78); q q′ → q̃ q̃′ 12.0078(10) vs 11.9984(79) (1.2σ);
+q q′ → q̃L q̃′R 6.9082(5) vs 6.9067(35). Two final-state flavours (MG: `p p > sq2 sq2 [QCD]` with ul ur dl dr), μ = 1500,
+req_acc_FO 3e-4; ours dS 1e-5, dC 1e-7, precision-hard 5, 4432 s (2026-12-21).
+
+Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP INUM=5)
+with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %
+offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % (1.5σ) below.
+Where an intermediate particle goes on shell in the q g channel, Prospino's on-shell subtraction and our DS differ by
+about 3 fb (a scheme difference); our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
 
 ## Sgluon simplified model
 

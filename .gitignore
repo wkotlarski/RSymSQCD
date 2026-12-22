@@ -3,3 +3,4 @@ CMakeFiles
 
 *build*
 *.json
+!test/ref_outputs/**/*.json

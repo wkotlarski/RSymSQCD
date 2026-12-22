@@ -1,0 +1,27 @@
+{
+   "cross sections": {
+      "gg->OO": {
+         "tree": {
+            "err": 2.707773996280687e-05,
+            "res": 27.077941791322562
+         }
+      },
+      "qqbar->OO": {
+         "tree": {
+            "err": 3.4058105156658143e-06,
+            "res": 3.4063757533303036
+         }
+      }
+   },
+   "masses": {
+      "gluino": 1500.0,
+      "pseudoscalar sgluon": 1000.0,
+      "squarks": 2000.0,
+      "top": 173.0
+   },
+   "mu_f": 1000.0,
+   "mu_r": 1000.0,
+   "pdf": "MMHT2014nlo68cl",
+   "process": "pp_OO",
+   "sqrt(S)": 13000.0
+}

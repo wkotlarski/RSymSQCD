@@ -1,33 +1,61 @@
 #!/usr/bin/env ruby
+# Runs RSymSQCD on a run card and compares every part (tree, virtual, SC, HnonC)
+# of every channel with a reference JSON output.
+#
+# usage: compare_json_outputs.rb <RSymSQCD> <card> <reference JSON> [<relative tolerance> [<RSymSQCD options>...]]
+#
+# A part passes if it agrees within 3.5 sigma (combined errors) or within the
+# relative tolerance (default 1e-5). 3.5 sigma: the test suite compares a few
+# hundred Monte Carlo results, of which a 2 sigma cut would fail ~5 % by chance
+# once the random numbers change (3.5 sigma: 5e-4). The relative tolerance: the
+# error estimates of the deterministic integrators (Cuhre, Divonne,
+# Gauss-Kronrod) aren't statistical, and a change of the integration method can
+# move a result by more than its quoted error.
 
 require 'json'
 require 'securerandom'
 
+exe, card, ref_file = ARGV[0], ARGV[1], ARGV[2]
+rel_tol = ARGV[3] ? ARGV[3].to_f : 1e-5
+options = ARGV[4..] || []
+
 uuid = SecureRandom.uuid
-system(ARGV[0], "--card=#{ARGV[1]}", "--json-outputfile-name=#{uuid}")
+system(exe, "--card=#{card}", "--json-outputfile-name=#{uuid}", *options)
 exit 1 if $?.exitstatus != 0
 
-file_ref     = File.read(ARGV[2])
-file_to_test = File.read("#{uuid}.json")
-content_ref = JSON.parse(file_ref)
-content_new = JSON.parse(file_to_test)
+content_ref = JSON.parse(File.read(ref_file))
+content_new = JSON.parse(File.read("#{uuid}.json"))
 
-content_ref["cross sections"].each do |key, _|
-  content_ref["cross sections"][key].each do |key2, _|
-    xsec_ref = content_ref["cross sections"][key][key2]["res"]
-    err_ref  = content_ref["cross sections"][key][key2]["err"]
-    xsec_new = content_new["cross sections"][key][key2]["res"]
-    err_new  = content_new["cross sections"][key][key2]["err"]
+failed = false
+content_ref["cross sections"].each do |channel, parts|
+  unless content_new["cross sections"].key?(channel)
+    puts "#{channel}: missing in the new output"
+    failed = true
+    next
+  end
+  parts.each do |part, ref|
+    new = content_new["cross sections"][channel][part]
+    xsec_ref, err_ref = ref["res"], ref["err"]
+    xsec_new, err_new = new["res"], new["err"]
 
-    exit 1 if err_ref < 0 || err_new < 0
+    if xsec_new.nil? || err_new.nil? || err_ref < 0 || err_new < 0
+      puts "#{channel} #{part}: invalid result #{xsec_new} +/- #{err_new}"
+      failed = true
+      next
+    end
 
-    sigma = (xsec_ref-xsec_new).abs/Math.sqrt(err_ref**2 + err_new**2)
-    puts "#{key} #{key2}: differ by #{sprintf('%.1f', sigma)}σ (#{xsec_ref} +/- #{err_ref} vs. #{xsec_new} +/- #{err_new})"
-
-    exit 1 if sigma > 2.0
+    diff = (xsec_ref - xsec_new).abs
+    err = Math.sqrt(err_ref**2 + err_new**2)
+    sigma = err > 0 ? diff/err : (diff > 0 ? Float::INFINITY : 0.0)
+    rel = xsec_ref != 0 ? diff/xsec_ref.abs : diff
+    ok = sigma <= 3.5 || rel <= rel_tol
+    puts "#{channel} #{part}: differ by #{sprintf('%.1f', sigma)}σ, relative #{sprintf('%.1e', rel)} " \
+         "(#{xsec_ref} +/- #{err_ref} vs. #{xsec_new} +/- #{err_new})#{ok ? '' : '  FAILED'}"
+    failed ||= !ok
   end
 end
 
-# if the test passed (no 'exit 1') above
-# than we can delete the file
+exit 1 if failed
+
+# if the test passed, delete the output
 File.delete("#{uuid}.json") if File.exist?("#{uuid}.json")

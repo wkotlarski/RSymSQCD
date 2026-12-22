@@ -2,7 +2,7 @@ expr = Get[$ScriptCommandLine[[2]]];
 (* masses of the final-state particles 3 and 4, from the file name: gluino
    pairs (glglbar), squark + gluino (gl), squark pairs *)
 {mass3, mass4} = Which[
-   StringContainsQ[$ScriptCommandLine[[2]], "glglbar"], {MassGlu, MassGlu},
+   StringContainsQ[$ScriptCommandLine[[2]], "_glgl"], {MassGlu, MassGlu},
    StringContainsQ[$ScriptCommandLine[[2]], "_OO"], {MassO, MassO},
    StringContainsQ[$ScriptCommandLine[[2]], "_sigmaOsigmaO"], {MasssigmaO, MasssigmaO},
    StringContainsQ[Last@StringSplit[$ScriptCommandLine[[2]], "/"], "gl"], {MassSq, MassGlu},

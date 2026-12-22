@@ -1,3 +1,6 @@
+#ifndef UTILS_H_
+#define UTILS_H_
+
 #include <nlohmann/json_fwd.hpp>
 
 #include <array>
@@ -26,3 +29,5 @@ inline std::array<double, 3>& operator+=(std::array<double, 3>& x, std::array<do
    x.at(2) = std::max(x.at(2), y.at(2));
    return x;
 }
+
+#endif // UTILS_H_

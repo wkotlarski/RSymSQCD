@@ -1,0 +1,8 @@
+double MSSM::matrixSoft_gg_glglg_sp(const double alphas, const double S, const double th, const double dS, const double mu) const {
+   const double b = std::sqrt(1. - 4.*pow<2>(MassGlu)/S);
+   const double lndS = std::log(dS);
+   const double cth = std::cos(th);
+   const double mu2 = pow<2>(mu);
+   const double res = (-27*(3 + pow<2>(b)*pow<2>(cth))*(-1 - 2*pow<2>(b) + 2*pow<4>(b) - 2*pow<2>(b)*(-1 + pow<2>(b))*pow<2>(cth) + pow<4>(b)*pow<4>(cth)))/(pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi)) + (54*(3 + pow<2>(b)*pow<2>(cth))*(-1 - 2*pow<2>(b) + 2*pow<4>(b) - 2*pow<2>(b)*(-1 + pow<2>(b))*pow<2>(cth) + pow<4>(b)*pow<4>(cth))*lndS)/(pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi)) + (27*(1 + pow<2>(b))*(2 + pow<2>(b) + pow<2>(b)*cos(2*th))*(-8 - 8*pow<2>(b) + 11*pow<4>(b) + 4*pow<2>(b)*(2 - pow<2>(b))*cos(2*th) + pow<4>(b)*cos(4*th))*log((1 + b)/(1 - b)))/(64.*b*pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi)) + (27*(10 + pow<2>(b) + 4*b*cth + pow<2>(b)*cos(2*th))*(-8 - 8*pow<2>(b) + 11*pow<4>(b) + 4*pow<2>(b)*(2 - pow<2>(b))*cos(2*th) + pow<4>(b)*cos(4*th))*log(-(pow<2>(-1 + b*cth)/(-1 + pow<2>(b)))))/(64.*pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi)) + (27*(10 + pow<2>(b) - 4*b*cth + pow<2>(b)*cos(2*th))*(-8 - 8*pow<2>(b) + 11*pow<4>(b) + 4*pow<2>(b)*(2 - pow<2>(b))*cos(2*th) + pow<4>(b)*cos(4*th))*log(-(pow<2>(1 + b*cth)/(-1 + pow<2>(b)))))/(64.*pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi)) - (27*(3 + pow<2>(b)*pow<2>(cth))*(-1 - 2*pow<2>(b) + 2*pow<4>(b) - 2*pow<2>(b)*(-1 + pow<2>(b))*pow<2>(cth) + pow<4>(b)*pow<4>(cth))*log(mu2/S))/(pow<2>(-1 + pow<2>(b)*pow<2>(cth))*pow<2>(pi));
+   return pow<3>(alphas*pi)*res;
+}
