@@ -37,8 +37,9 @@ double XSection_SC::sigmahat_soft(double s) const {
    auto integrand = [&](double th) {
       return f_soft_.value()(alphas_, s, th, dS_, muR_) * std::sin(th);
    };
-   const double integral =
-      quadrature::adaptive_gauss_kronrod(integrand, 0., pi, inner_tol).value;
+   const double integral = quadrature::adaptive_gauss_kronrod(
+                              integrand, 0., pi, inner_tol, 1, 2000, inner_tol)
+                              .value;
    return integral * beta(s) / (32. * pi * s);
 }
 

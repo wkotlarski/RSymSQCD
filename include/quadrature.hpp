@@ -25,19 +25,25 @@ Result gauss_kronrod_15(std::function<double(double)> const &f, double a,
 using BatchFunction =
    std::function<std::vector<double>(std::vector<double> const &)>;
 
-/// Adaptive 15-point Gauss-Kronrod on [a, b] until error <= rel_tol |value|.
+/// Adaptive 15-point Gauss-Kronrod on [a, b] until
+/// error <= max(rel_tol |value|, l1_tol * integral of |f|).
+/// l1_tol > 0 is for inner integrals of nested ones: where the integral is
+/// small compared with its integrand (a zero of a partonic cross section), a
+/// relative accuracy of the value is neither needed nor reachable with an
+/// integrand that has rounding noise (LoopTools near large mass ratios).
 /// Starts with initial_intervals equal intervals; in each step all intervals
 /// with more than their share of the allowed error are bisected, and the nodes
-/// of all new intervals are evaluated in one call of f.
+/// of all new intervals are evaluated in one call of f. Warns (logger
+/// "console") when max_intervals is reached before the accuracy.
 Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                               double rel_tol, int initial_intervals = 4,
-                              int max_intervals = 2000);
+                              int max_intervals = 2000, double l1_tol = 0.);
 
 /// The same for an integrand evaluated point by point in this process
 Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
                               double b, double rel_tol,
                               int initial_intervals = 1,
-                              int max_intervals = 2000);
+                              int max_intervals = 2000, double l1_tol = 0.);
 
 /// Evaluates f at all xs in up to nproc forked processes (in this process if
 /// nproc <= 1). For integrands with global state that can't run in threads,
