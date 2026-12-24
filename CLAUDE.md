@@ -150,6 +150,10 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - `generate_virt.wl` distributes `Re` over sums and real factors after `Refine` and expands only
   the coefficients of the loop functions in Dminus4: `Re[...]` around sums of loop functions with
   Dminus4-dependent coefficients made `Series` run for hours (gg -> sgluon pair: 2 min now).
+- `generate_virt.wl` collects each virtual by loop function and simplifies each coefficient (5 s limit),
+  for all processes. A `FullSimplify` of the whole virtual (done for MRSSM squark pairs until 2026-12) scatters
+  the loop functions over the result: MRSSM g g -> ũL ũL* had 35000 loop-function calls (441 distinct) in 2.2 MB,
+  which g++ couldn't compile in 16 GB; collected it is 105 KB and 1.6 times faster per point.
 - Performance of the generators: use `Dispatch[Abbr[]]`/`Dispatch[Subexpr[]]` for the replacements
   (an undispatched list of ~15k rules is O(leaves × rules)); FormCalc's `TermCollect` can cycle in `//.`
   for large expressions (switched off for gluino pairs); `MultivariateApart` is the slow step of the hard

@@ -77,9 +77,10 @@ TEST(MRSSMVirtualMatrixElementTest, AppendixC) {
    EXPECT_DOUBLE_EQ(mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 0, -2, mu)/(alpha_o_2pi*born_ddbar_suLsuLdagger),
       -8/3.
    );
-   EXPECT_DOUBLE_EQ(
+   EXPECT_NEAR(
       (mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 0, -1, mu) -2.*mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 1, -2, mu))/(alpha_o_2pi*born_ddbar_suLsuLdagger),
-      4.8369561733416342
+      4.8369561733416342,
+      6e-15
    );
    EXPECT_NEAR(
       (

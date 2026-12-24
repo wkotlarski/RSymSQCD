@@ -291,16 +291,18 @@ totalRef = totalRef //. {
    when it runs out (a dot is printed for each). Collecting the result once more
    didn't finish for u g -> suL gl in the MSSM, so it's done only here. *)
 virtLoopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
-(* also in the MSSM: the FullSimplify of the whole virtual of u u -> suL suR
-   didn't finish in more than an hour (MRSSM: minutes) *)
-simplifyCoefficientsQ = model === "MSSM" || MemberQ[{mass3, mass4}, MassGlu | MassO | MasssigmaO];
+(* This is done for all processes: a FullSimplify of the whole virtual (done
+   before for MRSSM squark pairs) didn't finish in more than an hour for
+   u u -> suL suR in the MSSM, and where it did it scattered the loop functions
+   over the result: g g -> suL suL* in the MRSSM had 35000 loop-function calls
+   (441 distinct) in 2.2 MB, which g++ couldn't compile in 16 GB. *)
 simplifyCoefficient[c_] :=
    TimeConstrained[Simplify[c, Assumptions -> U == uOfST, TimeConstraint -> 5], 5,
       WriteString["stdout", "."]; c];
 virtCoefficients = Table[
    Module[{t0 = AbsoluteTime[], res},
       res = Collect[totalRef, virtLoopFunction,
-         If[simplifyCoefficientsQ, simplifyCoefficient, Identity][SeriesCoefficient[#, {Dminus4, 0, n}]]&];
+         simplifyCoefficient[SeriesCoefficient[#, {Dminus4, 0, n}]]&];
       Print["  Dminus4^", n, ": ", Round[AbsoluteTime[] - t0], " s"];
       res],
    {n, 0, $Dminus4MaxPower}];
@@ -349,22 +351,8 @@ WriteString[
    }\n}\n"
 ];
 
-simplifyVirt[expr_] :=
-   If[simplifyCoefficientsQ,
-      expr,
-      FullSimplify[expr, Assumptions -> U == uOfST, TimeConstraint -> Infinity]
-   ];
-
 (* WRITE VIRT ME TO ORD(eps^2) *)
-Print["Dminus4^0"];
-total0 =
-   simplifyVirt[virtCoefficients[[1]]];
-Print["Dminus4^1"];
-totalDm4 =
-   simplifyVirt[virtCoefficients[[2]]];
-Print["Dminus4^2"];
-totalDm4Sq =
-   simplifyVirt[virtCoefficients[[3]]];
+{total0, totalDm4, totalDm4Sq} = virtCoefficients;
 
 filePath = FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> fileName <> "_virt_matrix.cpp"}];
 Print["Writing ME to " <> filePath];
