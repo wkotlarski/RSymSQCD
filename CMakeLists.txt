@@ -66,7 +66,12 @@ else()
    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 endif()
 
-if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+# warnings as errors (CI): off by default, as a newer compiler may warn about code
+# that is fine
+option(ENABLE_WERROR "Compile with -Wall -Wextra -pedantic -Werror" OFF)
+if (ENABLE_WERROR)
+   add_compile_options(-Wall -Wextra -pedantic -Werror)
+elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
    add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
