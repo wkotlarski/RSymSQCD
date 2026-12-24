@@ -14,15 +14,21 @@ its numbers: check it before validating something again, and add new checks to i
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
   `--subprocess=<name>` (one partonic channel; `--list-subprocesses` prints the names for the card's process and order),
-  `--json-outputfile-name=<name>` (writes `<name>.json`), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
+  `--json-outputfile-name=<name>` (writes `<name>.json`, overwriting it), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
-  added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set "collider setup.sqrt_S=13.6e3"`).
-  Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors.
-- Run card (`run_cards/<Model>/<process>/*.ini`): `[collider setup]` sqrt_S, pdf (LHAPDF name), mu_r,
-  mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO, NLO); `[masses]` squarks, gluino,
-  top, and pseudoscalar_sgluon (MRSSM, = m_O) or sgluon (Sgluons); `[technical parameters]` dS, dC,
-  WidthOverMass (< 0: diagram removal (DR), > 0: diagram subtraction (DS) with Γ = WidthOverMass·m),
-  eta_sign, delta.
+  added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set collider.sqrt_s=13.6e3`).
+  Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors, then
+  the totals LO, NLO and K. The JSON output (format_version 2) also has the program version and git revision, date,
+  settings, the card as read (`card`) and `totals`; the test scripts read only `cross sections`.
+- Run card (`run_cards/<Model>/<process>/*.ini`; `struct RunCard`, `read_run_card` in `src/card.cpp`, which rejects
+  unknown sections/keys, malformed values and masses the model doesn't use, and reports all problems at once):
+  `[collider]` sqrt_s, pdf (LHAPDF name), mu_r, mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO,
+  NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
+  sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DR
+  (default) or DS, width_over_mass (Γ/m, only and required with DS); `[developer]` (optional) eta_sign, delta: the
+  gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
+  width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
+  `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.
 - Implemented processes (`process = ...`):
 
   | Process | MRSSM | MSSM | Sgluons |
@@ -70,7 +76,7 @@ its numbers: check it before validating something again, and add new checks to i
   `src/models/MRSSM/channels.cpp`, `src/models/MSSM/channels.cpp` (pair production, LO lists with their
   own names), `include/channel_lists.hpp` (squark + gluino and sgluon pairs, shared by models). The hard
   scheme is chosen by `select_hard` (one possible resonance) or `squark_gluino_hard` (on-shell squark or
-  gluino: NoDR, DR, DS, DRgl or DSgl from the masses and WidthOverMass); both throw where no DR ME exists.
+  gluino: NoDR, DR, DS, DRgl or DSgl from the masses and the scheme); both throw where no DR ME exists.
 - `include/XSections/`, `src/XSections/`: integrators, all general in m3 != m4. The matrix elements
   don't depend on the boost of the partonic system, so all parts are factorised into luminosity ×
   partonic cross section, σ = ∫dτ L(τ) σ̂(τS) (`XSection::luminosity`, `integrate_tau`,
@@ -165,7 +171,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 
 ## Physics conventions and pitfalls
 
-- `WidthOverMass` sets the widths used in DS; results must not depend on it at O(Γ/m). DR and DS differ
+- `width_over_mass` (scheme = DS) sets the widths used in DS; results must not depend on it at O(Γ/m). DR and DS differ
   by a few per cent when the gluino is just above the squark mass: that is a scheme difference, not a bug.
   The DS hard part is integrated to an absolute accuracy 10^-precision-hard · |S+HC| / sqrt(n channels),
   since it is much smaller than S+HC, with which the log δ terms cancel.

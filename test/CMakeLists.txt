@@ -179,7 +179,7 @@ add_xsection_tests(NLO
 )
 
 # squark + gluino with diagram removal: the gg -> sq gl qbar DR matrix elements weren't generated
-# (FORM overflows MaxTermSize), so RSymSQCD must refuse WidthOverMass < 0 with an on-shell state
+# (FORM overflows MaxTermSize), so RSymSQCD must refuse scheme = DR with an on-shell state
 add_test(
    NAME "NLO squark-gluino DR is refused"
    # RSymSQCD aborts with the uncaught exception, which ctest counts as a failure whatever the output
@@ -257,7 +257,7 @@ foreach(row IN ITEMS
       "NLO=MRSSM/${proc}/${proc}_${nlo}.ini"
       "LO:${lo_lopdf}:${tol}" "NLO/LO:${k_lo}:digits")
    add_published_test("arXiv:1707.04557 Tab. 3, ${proc} ${bm}, NLO PDF columns"
-      "LO_NLOPDF=MRSSM/${proc}/${proc}_${bm}_LO.ini|--set|collider setup.pdf=MMHT2014nlo68cl"
+      "LO_NLOPDF=MRSSM/${proc}/${proc}_${bm}_LO.ini|--set|collider.pdf=MMHT2014nlo68cl"
       "NLO=MRSSM/${proc}/${proc}_${nlo}.ini"
       "LO_NLOPDF:${lo_nlopdf}:${tol}" "NLO/LO_NLOPDF:${k_nlo}:digits" ${disabled})
 endforeach()
@@ -295,7 +295,7 @@ foreach(row IN ITEMS
          set(disabled DISABLED)
       endif()
       add_published_test("arXiv:1707.04557 Tab. ${tab}, ${proc} ${bm}, ${pdf}"
-         "NLO=MRSSM/${proc}/${proc}_${bm}.ini|--set|collider setup.pdf=${pdf}"
+         "NLO=MRSSM/${proc}/${proc}_${bm}.ini|--set|collider.pdf=${pdf}"
          "NLO:${value}:digits:2e-3" ${disabled})
    endforeach()
 endforeach()
@@ -334,7 +334,7 @@ foreach(row IN ITEMS
             set(disabled DISABLED)
          endif()
          add_published_test("arXiv:1611.06622 Tab. ${tab}, sgluon pair, m_O = ${m}, ${sqrtS} TeV"
-            "${order}=Sgluons/pp_OO/pp_OO_1000_${order}.ini|--set|masses.sgluon=${m}|--set|collider setup.mu_r=${m}|--set|collider setup.mu_f=${m}|--set|collider setup.sqrt_S=${sqrtS}e3"
+            "${order}=Sgluons/pp_OO/pp_OO_1000_${order}.ini|--set|masses.sgluon=${m}|--set|collider.mu_r=${m}|--set|collider.mu_f=${m}|--set|collider.sqrt_s=${sqrtS}e3"
             "${order}:${value}:${tol}" ${disabled})
       endforeach()
    endforeach()
@@ -361,10 +361,10 @@ foreach(row IN ITEMS
    list(GET row 3 m)
    list(GET row 4 lo)
    list(GET row 5 nlo)
-   set(common "--set|masses.sgluon=${m}|--set|collider setup.mu_r=${m}|--set|collider setup.mu_f=${m}|--set|collider setup.sqrt_S=${sqrtS}e3")
+   set(common "--set|masses.sgluon=${m}|--set|collider.mu_r=${m}|--set|collider.mu_f=${m}|--set|collider.sqrt_s=${sqrtS}e3")
    add_published_test("RSymSQCD paper, sgluon pair, m_O = ${m}, ${sqrtS} TeV"
-      "LO=Sgluons/pp_OO/pp_OO_1000_LO.ini|${common}|--set|collider setup.pdf=${lo_pdf}"
-      "NLO=Sgluons/pp_OO/pp_OO_1000_NLO.ini|${common}|--set|collider setup.pdf=${nlo_pdf}"
+      "LO=Sgluons/pp_OO/pp_OO_1000_LO.ini|${common}|--set|collider.pdf=${lo_pdf}"
+      "NLO=Sgluons/pp_OO/pp_OO_1000_NLO.ini|${common}|--set|collider.pdf=${nlo_pdf}"
       "LO:${lo}:digits" "NLO:${nlo}:digits:2e-3")
 endforeach()
 

@@ -9,7 +9,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <iostream>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -182,6 +184,24 @@ Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
                                  max_intervals, l1_tol);
 }
 
+extern "C" void _gfortran_flush_i4(int *unit) __attribute__((weak));
+
+namespace {
+
+/// writes out everything buffered for stdout and stderr (C++ streams, C stdio
+/// and, if linked, the gfortran units): a forked child must not inherit
+/// buffered output, or the output appears twice when the child flushes
+void flush_all_output() {
+   std::cout.flush();
+   std::cerr.flush();
+   std::fflush(nullptr);
+   if (_gfortran_flush_i4 != nullptr) {
+      _gfortran_flush_i4(nullptr);
+   }
+}
+
+} // anonymous namespace
+
 std::vector<double> map_in_processes(std::vector<double> const &xs,
                                      std::function<double(double)> const &f,
                                      int nproc) {
@@ -197,6 +217,7 @@ std::vector<double> map_in_processes(std::vector<double> const &xs,
       std::size_t begin, end;
    };
    std::vector<Child> children;
+   flush_all_output();
    for (int p = 0; p < nproc; ++p) {
       const std::size_t begin = xs.size() * p / nproc,
                         end = xs.size() * (p + 1) / nproc;

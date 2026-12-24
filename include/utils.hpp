@@ -7,6 +7,7 @@
 #include <cmath>
 #include <optional>
 #include <string>
+#include <vector>
 
 struct ChannelResult {
    std::string channel_name;
@@ -18,6 +19,22 @@ struct ChannelResult {
 
 void print_to_terminal(ChannelResult const&);
 void xsec_to_json(nlohmann::json&, ChannelResult const&);
+
+/// "value +/- error" in scientific notation, with as many digits of the value
+/// as the error resolves (two significant digits of the error); 6 digits if
+/// the error is 0
+std::string format_with_error(double value, double error);
+
+/// sums over the channels: LO (Born), NLO (Born + virtual + S+HC + hard) and
+/// K = NLO/LO, {value, error}; errors added in quadrature
+struct Totals {
+   std::array<double, 2> lo{0., 0.};
+   std::optional<std::array<double, 2>> nlo;
+   std::optional<std::array<double, 2>> k;
+};
+Totals totals(std::vector<ChannelResult> const &, bool nlo);
+void print_to_terminal(Totals const &);
+void totals_to_json(nlohmann::json &, Totals const &);
 
 inline std::array<double, 3> operator+(std::array<double, 3> const& x, std::array<double, 3> const& y) {
    return {x.at(0) + y.at(0), std::hypot(x.at(1), y.at(1)), std::max(x.at(2), y.at(2))};

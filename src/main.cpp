@@ -1,11 +1,13 @@
-#include "version.hpp"
-#include "card.hpp"
+#include "XSections/XSection_HnonC.hpp"
+#include "XSections/XSection_SC.hpp"
 #include "XSections/XSection_Tree.hpp"
 #include "XSections/XSection_Virt.hpp"
-#include "XSections/XSection_SC.hpp"
-#include "XSections/XSection_HnonC.hpp"
+#include "card.hpp"
+#include "git_revision.hpp"
+#include "quadrature.hpp"
 #include "splitting_kernels.hpp"
 #include "utils.hpp"
+#include "version.hpp"
 
 // models
 #include "channel_lists.hpp"
@@ -27,12 +29,13 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <ctime>
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <type_traits>
-#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -68,7 +71,7 @@ int main(int argc, char* argv[]) {
          "set", po::value<std::vector<string>>()->composing(),
          "override a run-card entry, \"section.key=value\" (e.g. --set "
          "masses.gluino=2500 or "
-         "--set \"collider setup.sqrt_S=13.6e3\"); can be repeated, a later "
+         "--set collider.sqrt_s=13.6e3); can be repeated, a later "
          "one wins")(
          "subprocess", po::value<string>()->default_value(""),
          "compute only this partonic channel (names: --list-subprocesses)")(
@@ -164,18 +167,16 @@ int main(int argc, char* argv[]) {
       }
    }
 
-   enum class Order {LO, NLO/*, NLO+NLL*/};
-   Order order;
-   if (pt.get<string>("process.order") == "LO") {
-      order = Order::LO;
-   }
-   else if (pt.get<string>("process.order") == "NLO") {
-      order = Order::NLO;
-   }
-   else {
-      std::cerr << "Error: Unknown order \"" << pt.get<string>("process.order") << "\". Allowed values are LO and NLO. Please check the input card.\n";
+   RunCard rc;
+   try {
+      rc = read_run_card(pt);
+   } catch (const std::invalid_argument &e) {
+      console->error("{}: {}", card, e.what());
       return 1;
    }
+
+   enum class Order { LO, NLO /*, NLO+NLL*/ };
+   const Order order = rc.order == "LO" ? Order::LO : Order::NLO;
 
    enum class Model {
        MRSSM,
@@ -184,40 +185,36 @@ int main(int argc, char* argv[]) {
    };
 
    MSSMParameters mssm_params{};
-   int n_squark_flavours = 5; ///< MSSM squark pairs: final-state squark flavours (d, u, s, c, b)
+   const int n_squark_flavours =
+      rc.squark_flavours; ///< MSSM squark pairs: final-state squark flavours
+                          ///< (d, u, s, c, b)
    MRSSMParameters mrssm_params{};
    SgluonParameters sgluon_params{};
-   Model model;
-   if (pt.get<string>("process.model") == "MRSSM") {
+   Model model{};
+   if (rc.model == "MRSSM") {
       model = Model::MRSSM;
-      mrssm_params.MassTop = pt.get<double>("masses.top");
-      mrssm_params.MassGlu = pt.get<double>("masses.gluino");
-      mrssm_params.MasssigmaO = pt.get<double>("masses.pseudoscalar_sgluon");
-      mrssm_params.MassSq = pt.get<double>("masses.squarks");
-      mrssm_params.eta_sign = pt.get<int>("technical parameters.eta_sign", -1);
-      mrssm_params.delta = pt.get<double>("technical parameters.delta", 0.);
-      mrssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mrssm_params.MassGlu;
-      mrssm_params.WidthSq = pt.get<double>("technical parameters.WidthOverMass", -1.) * mrssm_params.MassSq;
-   }
-   else if (pt.get<string>("process.model") == "MSSM") {
+      mrssm_params.MassTop = *rc.top;
+      mrssm_params.MassGlu = *rc.gluino;
+      mrssm_params.MasssigmaO = *rc.pseudoscalar_sgluon;
+      mrssm_params.MassSq = *rc.squarks;
+      mrssm_params.eta_sign = rc.eta_sign;
+      mrssm_params.delta = rc.delta;
+      mrssm_params.WidthGlu =
+         rc.signed_width_over_mass() * mrssm_params.MassGlu;
+      mrssm_params.WidthSq = rc.signed_width_over_mass() * mrssm_params.MassSq;
+   } else if (rc.model == "MSSM") {
       model = Model::MSSM;
-      mssm_params.MassTop = pt.get<double>("masses.top");
-      mssm_params.MassGlu = pt.get<double>("masses.gluino");
-      mssm_params.MassSq = pt.get<double>("masses.squarks");
-      mssm_params.eta_sign = pt.get<int>("technical parameters.eta_sign", -1);
-      mssm_params.delta = pt.get<double>("technical parameters.delta", 0.);
-      mssm_params.WidthGlu = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassGlu;
-      mssm_params.WidthSq = pt.get<double>("technical parameters.WidthOverMass", -1.) * mssm_params.MassSq;
-      n_squark_flavours = pt.get<int>("process.squark_flavours", 5);
-   }
-   else if (pt.get<string>("process.model") == "Sgluons") {
-      sgluon_params.mO = pt.get<double>("masses.sgluon");
-      sgluon_params.mt = pt.get<double>("masses.top");
+      mssm_params.MassTop = *rc.top;
+      mssm_params.MassGlu = *rc.gluino;
+      mssm_params.MassSq = *rc.squarks;
+      mssm_params.eta_sign = rc.eta_sign;
+      mssm_params.delta = rc.delta;
+      mssm_params.WidthGlu = rc.signed_width_over_mass() * mssm_params.MassGlu;
+      mssm_params.WidthSq = rc.signed_width_over_mass() * mssm_params.MassSq;
+   } else {
       model = Model::Sgluons;
-   }
-   else {
-      std::cerr << "\nError: Model " << pt.get<string>("process.model") << " not implemented\n\n";
-      return 1;
+      sgluon_params.mO = *rc.sgluon;
+      sgluon_params.mt = *rc.top;
    }
 
    enum class Process {
@@ -235,87 +232,77 @@ int main(int argc, char* argv[]) {
    };
 
    Process channel;
-   if (pt.get<string>("process.process") == "pp_suLsuR") {
+   if (rc.process == "pp_suLsuR") {
       channel = Process::pp_suLsuR;
-   }
-   else if (pt.get<string>("process.process") == "pp_sqLsqR") {
+   } else if (rc.process == "pp_sqLsqR") {
       channel = Process::pp_sqLsqR;
-   }
-   else if (pt.get<string>("process.process") == "pp_sqLsqR+cc") {
+   } else if (rc.process == "pp_sqLsqR+cc") {
       channel = Process::pp_sqLsqR_w_cc;
-   }
-   else if (pt.get<string>("process.process") == "pp_suLsuLdagger") {
+   } else if (rc.process == "pp_suLsuLdagger") {
       channel = Process::pp_suLsuLdagger;
-   }
-   else if (pt.get<string>("process.process") == "pp_sqsqdagger") {
+   } else if (rc.process == "pp_sqsqdagger") {
       channel = Process::pp_sqsqdagger;
-   }
-   else if (pt.get<string>("process.process") == "pp_OO") {
+   } else if (rc.process == "pp_OO") {
       channel = Process::pp_OO;
-   }
-   else if (pt.get<string>("process.process") == "pp_glglbar") {
+   } else if (rc.process == "pp_glglbar") {
       channel = Process::pp_glglbar;
-   }
-   else if (pt.get<string>("process.process") == "pp_sqgl+cc") {
+   } else if (rc.process == "pp_sqgl+cc") {
       channel = Process::pp_sqgl_w_cc;
-   }
-   else if (pt.get<string>("process.process") == "pp_sqsq+cc") {
+   } else if (rc.process == "pp_sqsq+cc") {
       channel = Process::pp_sqsq_w_cc;
-   }
-   else if (pt.get<string>("process.process") == "pp_glgl") {
+   } else if (rc.process == "pp_glgl") {
       channel = Process::pp_glgl;
-   }
-   else if (pt.get<string>("process.process") == "pp_susu") {
+   } else if (rc.process == "pp_susu") {
       channel = Process::pp_susu;
-   }
-   else {
-      cerr << "Error: Process not implemented\n";
-      return 1.;
+   } else {
+      console->error("{}: unknown process {}", card, rc.process);
+      return 1;
    }
 
    nlohmann::json j;
-   j["process"] = pt.get<string>("process.process");
-   j["sqrt(S)"] = pt.get<double>("collider setup.sqrt_S");
-   j["mu_r"] = pt.get<double>("collider setup.mu_r");
-   j["mu_f"] = pt.get<double>("collider setup.mu_f");
-   j["pdf"] = pt.get<string>("collider setup.pdf");
+   j["process"] = rc.process;
+   j["sqrt(S)"] = rc.sqrt_s;
+   j["mu_r"] = rc.mu_r;
+   j["mu_f"] = rc.mu_f;
+   j["pdf"] = rc.pdf;
    switch (model) {
       case Model::MRSSM:
-         j["masses"] = {
-            {"gluino", pt.get<double>("masses.gluino")},
-            {"pseudoscalar sgluon", pt.get<double>("masses.pseudoscalar_sgluon")},
-            {"top", pt.get<double>("masses.top")},
-            {"squarks", pt.get<double>("masses.squarks")}
-         };
+         j["masses"] = {{"gluino", *rc.gluino},
+                        {"pseudoscalar sgluon", *rc.pseudoscalar_sgluon},
+                        {"top", *rc.top},
+                        {"squarks", *rc.squarks}};
          break;
       case Model::MSSM:
-         j["masses"] = {{"gluino", pt.get<double>("masses.gluino")},
-                        {"top", pt.get<double>("masses.top")},
-                        {"squarks", pt.get<double>("masses.squarks")}};
-         j["squark flavours"] = pt.get<int>("process.squark_flavours", 5);
+         j["masses"] = {
+            {"gluino", *rc.gluino}, {"top", *rc.top}, {"squarks", *rc.squarks}};
+         j["squark flavours"] = rc.squark_flavours;
          break;
       case Model::Sgluons:
-         j["masses"] = {
-            {"sgluon", pt.get<double>("masses.sgluon")},
-            {"top",    pt.get<double>("masses.top")}
-         };
+         j["masses"] = {{"sgluon", *rc.sgluon}, {"top", *rc.top}};
          break;
    }
 
    // set PDFs
    LHAPDF::setVerbosity(0);
-   std::unique_ptr<LHAPDF::PDF> pdf(LHAPDF::mkPDF(pt.get<std::string>("collider setup.pdf")));
+   std::unique_ptr<LHAPDF::PDF> pdf;
+   try {
+      pdf.reset(LHAPDF::mkPDF(rc.pdf));
+   } catch (const std::exception &e) {
+      console->error("{}: PDF set {} can't be loaded ({})", card, rc.pdf,
+                     e.what());
+      return 1;
+   }
    stringstream ss;
    ss << "Using " << pdf->set().name() << " PDF set, member #" << pdf->memberID()
       << ", version " << pdf->dataversion() << "; LHAPDF ID = " << pdf->lhapdfID();
    console->info(ss.str());
 
    // parameters used by both LO and NLO calculations
-   const double muR = pt.get<double>("collider setup.mu_r");
-   const double muF = pt.get<double>("collider setup.mu_f");
+   const double muR = rc.mu_r;
+   const double muF = rc.mu_f;
 
    XSectionParameters parameters;
-   parameters.sqrtS = pt.get<double>("collider setup.sqrt_S");
+   parameters.sqrtS = rc.sqrt_s;
    parameters.muR =  muR;
    parameters.muF =  muF;
    parameters.pdf = pdf.get();
@@ -517,7 +504,9 @@ int main(int argc, char* argv[]) {
                   break;
                }
                default:
-                  console->error("Process {} isn't implemented in the MSSM at LO", pt.get<string>("process.process"));
+                  console->error(
+                     "Process {} isn't implemented in the MSSM at LO",
+                     rc.process);
                   return 1;
             }
             break;
@@ -536,17 +525,18 @@ int main(int argc, char* argv[]) {
       break;
       } // end of LO block
       case Order::NLO: {
-      const double dS = pt.get<double>("technical parameters.dS", 1e-5);
-      // for the matrix elements that are regular in the limit dS -> 0 because the phase space parametrization
-      // fails if we are exactly on the threshold
-      constexpr double dS0 = 1e-9;
-      const double dC = pt.get<double>("technical parameters.dC", 1e-6);
-      spdlog::get("console")->info("Using phase space slicing parameters δS={0} and δC={1}", dS, dC);
-      if (dC > dS) {
-         spdlog::get("console")->warn("Warning: δC should be always << than δS");
-      }
-      const double delta = pt.get<double>("technical parameters.delta", 0.);
-      const int eta_sign = pt.get<double>("technical parameters.eta_sign", -1);
+         const double dS = rc.delta_s;
+         // for the matrix elements that are regular in the limit dS -> 0
+         // because the phase space parametrization fails if we are exactly on
+         // the threshold
+         constexpr double dS0 = 1e-9;
+         const double dC = rc.delta_c;
+         spdlog::get("console")->info(
+            "Using phase space slicing parameters δS={0} and δC={1}", dS, dC);
+         if (dC > dS) {
+            spdlog::get("console")->warn(
+               "Warning: δC should be always << than δS");
+         }
       switch(model) {
          case Model::MRSSM:
          {
@@ -618,7 +608,9 @@ int main(int argc, char* argv[]) {
                      dS, dC, dS0);
                   break;
                default:
-                  console->error("Process {} isn't implemented in the MRSSM at NLO", pt.get<string>("process.process"));
+                  console->error(
+                     "Process {} isn't implemented in the MRSSM at NLO",
+                     rc.process);
                   return 1;
             } //channels
             break;
@@ -679,7 +671,7 @@ int main(int argc, char* argv[]) {
                default:
                   console->error(
                      "Process {} isn't implemented in the MSSM at NLO",
-                     pt.get<string>("process.process"));
+                     rc.process);
                   return 1;
                } // channels
             break;
@@ -706,10 +698,10 @@ int main(int argc, char* argv[]) {
       j["technical parameters"] = {
          {"dS", dS},
          {"dC", dC},
-         {"WidthOverMass", pt.get<double>("technical parameters.WidthOverMass")},
-         {"eta_sign", eta_sign},
-         {"delta", delta}
-      };
+         {"WidthOverMass", rc.signed_width_over_mass()},
+         {"scheme", to_string(rc.scheme)},
+         {"eta_sign", rc.eta_sign},
+         {"delta", rc.delta}};
       break;
    }
    }
@@ -718,40 +710,28 @@ int main(int argc, char* argv[]) {
       return 0;
    }
 
-   switch (order) {
-      case Order::LO:
-      {
-         std::array<double, 3> tot_b {};
-         for (ChannelResult const& ch : allChannels) {
-            xsec_to_json(j, ch);
-            tot_b += ch.b;
+   // the parts summed over the channels, then LO, NLO and K
+   ChannelResult total{"total"};
+   for (ChannelResult const &ch : allChannels) {
+      xsec_to_json(j, ch);
+      total.b += ch.b;
+      if (order == Order::NLO) {
+         for (auto [part, sum] : {std::pair{&ch.v, &total.v},
+                                  {&ch.s, &total.s},
+                                  {&ch.h, &total.h}}) {
+            *sum = sum->value_or(std::array<double, 3>{0., 0., 0.}) +
+                   part->value_or(std::array<double, 3>{0., 0., 0.});
          }
-         ChannelResult total{"total", tot_b, {}, {}, {}};
-         print_to_terminal(total);
-         break;
-      }
-      case Order::NLO:
-      {
-         std::array<double, 3> tot_b {};
-         std::array<double, 3> tot_v {};
-         std::array<double, 3> tot_s {};
-         std::array<double, 3> tot_h {};
-         for (ChannelResult const& ch : allChannels) {
-            xsec_to_json(j, ch);
-            tot_b += ch.b;
-            tot_v += ch.v.value_or(std::array<double, 3>{0., 0., 0.});
-            tot_s += ch.s.value_or(std::array<double, 3>{0., 0., 0.});
-            tot_h += ch.h.value_or(std::array<double, 3>{0., 0., 0.});
-         }
-         ChannelResult total {"total", tot_b, tot_v, tot_s, tot_h};
-         print_to_terminal(total);
-         break;
       }
    }
-
+   if (order == Order::NLO && !total.v) {
+      total.v = total.s = total.h = std::array<double, 3>{0., 0., 0.};
+   }
+   print_to_terminal(total);
+   const Totals tot = totals(allChannels, order == Order::NLO);
+   print_to_terminal(tot);
+   totals_to_json(j, tot);
    std::cout << std::endl;
-
-   console->info("Elapsed {:.3}", sw);
 
    // print out time statistics
    auto end = chrono::steady_clock::now();
@@ -763,26 +743,56 @@ int main(int argc, char* argv[]) {
       s << chrono::duration_cast<chrono::minutes>(end-start).count() %  60 << " minute(s) and ";
    }
    s << chrono::duration_cast<chrono::seconds>(end-start).count() % 60 << " second(s)";
-   spdlog::get("console")->info("Calculation ended after {}", s.str());
+   spdlog::get("console")->info("Calculation ended after {} ({:.3} s)", s.str(),
+                                sw);
 
-   // write results to JSON file
+   // metadata of the run (format_version 2: these entries and "totals"; the
+   // older entries are unchanged)
+   j["format_version"] = 2;
+   j["program"] = {{"name", RSymSQCD_NAME},
+                   {"version", RSymSQCD_VERSION},
+                   {"git revision", RSymSQCD_GIT_REVISION}};
+   {
+      const std::time_t now = std::time(nullptr);
+      std::array<char, 32> date{};
+      std::strftime(date.data(), date.size(), "%Y-%m-%dT%H:%M:%S%z",
+                    std::localtime(&now));
+      j["date"] = date.data();
+   }
+   j["units"] = "fb";
+   j["settings"] = {{"precision",
+                     {{"born", born_precision},
+                      {"virt", virt_precision},
+                      {"sc", sc_precision},
+                      {"hard", hard_precision}}},
+                    {"enabled",
+                     {{"born", enable_born},
+                      {"virt", enable_virt},
+                      {"sc", enable_sc},
+                      {"hard", enable_hard}}},
+                    {"subprocess", subprocess},
+                    {"processes", quadrature::number_of_processes()}};
+   // the run card as read, after the --set overrides, with its own key names
+   for (auto const &[section, keys] : pt) {
+      for (auto const &[key, value] : keys) {
+         j["card"][section][key] = value.data();
+      }
+   }
+
+   // write results to JSON file (an existing file is overwritten)
    std::filesystem::path path(card);
    path.replace_extension();
-   string json_outputfile_name =
-      vm.count("json-outputfile-name")
-         ? vm["json-outputfile-name"].as<string>()
-         :  path.filename().string();
-   int file_index = 0;
-   std::string file_suffix = "";
-   while (std::ifstream(json_outputfile_name + file_suffix + ".json")) {
-      file_index += 1;
-      file_suffix = "_" + std::to_string(file_index);
-   }
-   const std::string fileName = json_outputfile_name + file_suffix + ".json";
+   const string fileName = (vm.count("json-outputfile-name")
+                               ? vm["json-outputfile-name"].as<string>()
+                               : path.filename().string()) +
+                           ".json";
    std::ofstream o(fileName);
    o << std::setw(3) << j << std::endl;
+   if (!o) {
+      console->error("JSON output can't be written to {}", fileName);
+      return 1;
+   }
    console->info("JSON output written to {}", fileName);
-   o.close();
 
    return 0;
 }
