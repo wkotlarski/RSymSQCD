@@ -79,6 +79,15 @@ struct Resonance {
    double final_mass;
 };
 
+// collinear splitting of an initial-state parton and the Born it factorises
+// onto (born == nullptr: no collinear singularity on that leg). A struct, not
+// std::pair: g++ 16 rejects braced std::pair elements in the large channel
+// initialiser lists ("~__pair_base() is private")
+template <class Model> struct CollinearKernel {
+   SplittingKernel kernel{};
+   BornME<Model> born{};
+};
+
 // a partonic channel: with a Born (born, virt, soft set) or real emission only
 template <class Model>
 struct NLOChannel {
@@ -89,7 +98,7 @@ struct NLOChannel {
    SoftME<Model> soft {};
    /// collinear splittings of the two initial-state partons, each with the
    /// Born it factorises onto (none: no collinear singularity on that leg)
-   std::array<std::pair<SplittingKernel, BornME<Model>>, 2> kernels {};
+   std::array<CollinearKernel<Model>, 2> kernels{};
    HardMEs<Model> hard {};
    std::string option{}; ///< the name of --subprocess (empty: name)
 
@@ -165,7 +174,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    // (a leg without a Born gets Pqg without a Born: XSection_SC integrates the
    // diagonal kernels Pqq and Pgg even then)
    const bool has_born = ch.born != nullptr;
-   const bool collinear = ch.kernels[0].second || ch.kernels[1].second;
+   const bool collinear = ch.kernels[0].born || ch.kernels[1].born;
    if ((has_born || collinear) && s.enable_sc) {
       std::optional<std::function<double(double, double, double, double, double)>> soft;
       if (ch.soft) {

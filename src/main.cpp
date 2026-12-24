@@ -711,7 +711,8 @@ int main(int argc, char* argv[]) {
    }
 
    // the parts summed over the channels, then LO, NLO and K
-   ChannelResult total{"total"};
+   ChannelResult total;
+   total.channel_name = "total";
    for (ChannelResult const &ch : allChannels) {
       xsec_to_json(j, ch);
       total.b += ch.b;

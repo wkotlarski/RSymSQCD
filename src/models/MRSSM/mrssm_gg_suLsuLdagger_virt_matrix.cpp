@@ -18,4 +18,5 @@ double MRSSM::matrixVirt_gg_suLsuLdagger(const double alphas, const double S, co
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_gg_suLsuLdagger: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

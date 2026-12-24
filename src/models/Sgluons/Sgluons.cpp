@@ -7,6 +7,7 @@
 #include "clooptools.h"
 
 #include <cmath>
+#include <stdexcept>
 
 using boost::math::pow;
 

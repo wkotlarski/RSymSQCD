@@ -122,8 +122,8 @@ squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
                    std::optional<SplittingKernel> k2,
                    SquarkGluinoHard<Model> const &hard, std::string option) {
       auto leg = [&](std::optional<SplittingKernel> k) {
-         return k ? std::make_pair(*k, m.born)
-                  : std::make_pair(Pqg, BornME<Model>{});
+         return k ? CollinearKernel<Model>{*k, m.born}
+                  : CollinearKernel<Model>{Pqg, BornME<Model>{}};
       };
       return NLOChannel<Model>{
          std::move(name), std::move(flav),      nullptr,    nullptr,
@@ -204,7 +204,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo) {
    }
    // g q and g qbar: collinear q -> g from the gluon (Born q qbar) and g from
    // the quark (Born g g)
-   const std::array<std::pair<SplittingKernel, BornME<Model>>, 2> gq_kernels{
+   const std::array<CollinearKernel<Model>, 2> gq_kernels{
       {{Pqg, m.born_qqbar}, {Pgq, m.born_gg}}};
    return {
       {"qqbar->OO(+g)",

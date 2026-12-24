@@ -1,8 +1,9 @@
 #include "models/MSSM.hpp"
 #include "constants.hpp"
 
-#include <boost/math/special_functions/pow.hpp>
 #include "Li2.hpp"
+#include <boost/math/special_functions/pow.hpp>
+#include <stdexcept>
 
 #include "clooptools.h"
 
@@ -12,11 +13,8 @@ double inline Power(double x, int i) {
    return pow(x, i);
 }
 
-MSSM::MSSM(MSSMParameters const& params)
-   : MassTop {params.MassTop},
-     MassGlu {params.MassGlu},
-     MassSq {params.MassSq},
-     eta {{std::sqrt(1.+pow<2>(params.delta)), 0., params.delta, params.eta_sign}},
-     WidthGlu {params.WidthGlu},
-     WidthSq {params.WidthSq}
-   {};
+MSSM::MSSM(MSSMParameters const &params)
+    : eta{{std::sqrt(1. + pow<2>(params.delta)), 0., params.delta,
+           params.eta_sign}},
+      MassGlu{params.MassGlu}, MassTop{params.MassTop}, MassSq{params.MassSq},
+      WidthGlu{params.WidthGlu}, WidthSq{params.WidthSq} {}

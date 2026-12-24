@@ -29,7 +29,6 @@ double MSSM::matrixHard_gubar_glglubar_DS_res35(const double alphas, std::array<
    const double k13 = p[0][0]*p[2][0]-p[0][3]*p[2][3];
    const double k35 = p[2][0]*p[4][0]-p[2][1]*p[4][1]-p[2][2]*p[4][2]-p[2][3]*p[4][3];
    const double T15 = -2*(p[0][0]*p[4][0]-p[0][3]*p[4][3]);
-   const double T25 = -2*(p[1][0]*p[4][0]-p[1][3]*p[4][3]);
    const double S   = 2*k12;
    const double T   = pow<2>(MassGlu) - 2*k13;
    const double S35 = pow<2>(MassGlu) + 2*k35;

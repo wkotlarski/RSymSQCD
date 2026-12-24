@@ -173,6 +173,12 @@ foreach (MODEL MSSM MRSSM Sgluons)
       PUBLIC
          include
          include/Li2
+   )
+   # external headers as system headers: no warnings from them (g++ -Wodr on
+   # LoopTools' anonymous common-block struct in clooptools.h at the LTO link)
+   target_include_directories(
+      ${MODEL}
+      SYSTEM PUBLIC
          ${EIGEN3_INCLUDE_DIR}
          ${Boost_INCLUDE_DIRS}
          ${LIBLOOPTOOLS_INCLUDE_DIR}
@@ -196,10 +202,14 @@ target_include_directories(
       RSymSQCD
    PUBLIC
       include
+      ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp
+)
+target_include_directories(
+      RSymSQCD
+   SYSTEM PUBLIC
       ${LIBCUBA_INCLUDE_DIR}
       ${LIBLOOPTOOLS_INCLUDE_DIR}
       ${LHAPDF6_INCLUDE_DIR}
-      ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp
       ${Boost_INCLUDE_DIRS}
 )
 add_dependencies(RSymSQCD git_revision)

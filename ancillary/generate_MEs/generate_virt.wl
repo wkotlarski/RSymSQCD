@@ -316,11 +316,11 @@ Print["Writing ME to " <> filePathBorn];
 WriteString[
    OpenWrite[filePathBorn, CharacterEncoding -> "UTF8"],
 "double " <> model <> "::matrixTree_" <> fileName <> "(const double alphas, const double S, const double T, const int Dminus4SeriesCoeff) const {\n" <>
-   If[!FreeQ[dDimBorn, MassGlu^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassGlu], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
-   If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassSq],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
-   If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassGlu^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassGlu] && !FreeQ[dDimBorn, U]), "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassSq] && !FreeQ[dDimBorn, U]),  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassO] && !FreeQ[dDimBorn, U]),  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassTop^n_ /; EvenQ[n]],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
-   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MasssigmaO],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
+   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MasssigmaO] && !FreeQ[dDimBorn, U]),  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassphiO^n_ /; EvenQ[n]],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
    If[!FreeQ[dDimBorn, U],  "   const double U = " <> uOfSTC <> ";\n", ""] <>
 "   double res = 0.;
@@ -391,7 +391,8 @@ WriteString[
 "   }
    else if (Dminus4SeriesCoeff == 2) {
       return " <> StringReplace[ToString[CForm[totalDm4Sq /. Pi->pi]], {"Power"->"pow", "Log"->"log", "EulerGamma"->"euler"}] <> ";\n" <>
-"   }\n}\n"
+"   }
+   throw std::invalid_argument(\"matrixVirt_" <> fileName <> ": Dminus4SeriesCoeff must be 0, 1 or 2\");\n}\n"
 ];
 
 (* VALIDATION *)

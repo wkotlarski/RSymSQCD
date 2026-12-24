@@ -24,7 +24,8 @@ target_link_libraries(MRSSM_tree_matrix_elements GTest::gtest GTest::gtest_main 
 add_test("MRSSM tree matrix elements" MRSSM_tree_matrix_elements)
 
 add_executable(MRSSM_virtual_matrix_elements MRSSM_virtual_matrix_elements.cpp)
-target_include_directories(MRSSM_virtual_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include ${LIBLOOPTOOLS_INCLUDE_DIR})
+target_include_directories(MRSSM_virtual_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_include_directories(MRSSM_virtual_matrix_elements SYSTEM PUBLIC ${LIBLOOPTOOLS_INCLUDE_DIR})
 target_link_libraries(MRSSM_virtual_matrix_elements GTest::gtest GTest::gtest_main MRSSM ${FORTRAN_LIBS} ${LIBLOOPTOOLS_LIBRARY})
 add_test("MRSSM virtual matrix elements" MRSSM_virtual_matrix_elements)
 
