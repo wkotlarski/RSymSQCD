@@ -55,8 +55,12 @@ public:
    );
 
    /// soft_collinear: S+HC of the channel; with diagram subtraction, the
-   /// accuracy is absolute, the relative accuracy times |S+HC|
-   std::array<double, 3> integrate(std::optional<std::array<double, 3>> const& soft_collinear = std::nullopt);
+   /// accuracy is absolute, the relative accuracy times |S+HC|.
+   /// accuracy_scale > 0 (channels without S+HC): the accuracy is also
+   /// absolute, the relative accuracy times accuracy_scale
+   std::array<double, 3> integrate(
+      std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
+      double accuracy_scale = 0.);
    double integrand(Point const &) const;
 
  private:
@@ -81,6 +85,9 @@ public:
    // mass of the final-state particle p[i], i = 2 or 3
    double mass(int i) const { return i == 2 ? m1_ : m2_; }
    double density_resonance(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
+   /// lower end of the Breit-Wigner variable theta of a resonance, which
+   /// doesn't depend on the point
+   double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
    /// the parton luminosity L(tau) from the table built in integrate(): the
@@ -110,6 +117,9 @@ public:
    /// near 1)
    std::vector<double> log_lumi_;
    double logit_min_{}, logit_step_{};
+   /// constants of the phase-space maps, set in integrate()
+   double log_tau_min_{}, log_dC_{};
+   std::vector<double> theta_lo_; ///< per resonance, see theta_lo()
 };
 
 #endif // XSECTION_HNONC_H_

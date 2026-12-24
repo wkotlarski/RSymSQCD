@@ -28,7 +28,10 @@
 #include <boost/property_tree/ptree.hpp>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstddef>
 #include <ctime>
 #include <filesystem>
 #include <functional>
@@ -332,7 +335,27 @@ int main(int argc, char* argv[]) {
          born_precision, virt_precision, sc_precision, hard_precision,
          born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity,
          enable_born, enable_virt, enable_sc, enable_hard};
-      for (auto const &ch : channels) {
+      // Channels with real emission only (no S+HC) come last: the absolute
+      // accuracy of their hard part is the relative one times the NLO total of
+      // the others over sqrt(number of channels), see
+      // XSection_HnonC::integrate. The output keeps the order of the list.
+      std::vector<std::optional<ChannelResult>> results(channels.size());
+      int n_selected = 0;
+      double total = 0.;
+      auto run = [&](std::size_t i, double accuracy_scale) {
+         ChannelResult chan =
+            integrate_channel(model, m3, m4, select_hard_me, channels[i],
+                              settings, nlo, accuracy_scale);
+         print_to_terminal(chan);
+         total += chan.b[0];
+         for (auto const &part : {chan.v, chan.s, chan.h}) {
+            total += part ? (*part)[0] : 0.;
+         }
+         results[i] = std::move(chan);
+      };
+      std::vector<std::size_t> real_only;
+      for (std::size_t i = 0; i < channels.size(); ++i) {
+         auto const &ch = channels[i];
          if ((!subprocess.empty() && subprocess != ch.subprocess()) ||
              (!nlo && !ch.born)) {
             continue;
@@ -341,10 +364,22 @@ int main(int argc, char* argv[]) {
             fmt::print("{:<28} {}\n", ch.subprocess(), ch.name);
             continue;
          }
-         ChannelResult chan =
-            integrate_channel(model, m3, m4, select_hard_me, ch, settings, nlo);
-         print_to_terminal(chan);
-         allChannels.push_back(std::move(chan));
+         ++n_selected;
+         if (nlo && !ch.has_soft_collinear()) {
+            real_only.push_back(i);
+         } else {
+            run(i, 0.);
+         }
+      }
+      const double accuracy_scale =
+         std::abs(total) / std::sqrt(std::max(n_selected, 1));
+      for (auto i : real_only) {
+         run(i, accuracy_scale);
+      }
+      for (auto &r : results) {
+         if (r) {
+            allChannels.push_back(std::move(*r));
+         }
       }
    };
    // channels without a possible resonance in the real emission

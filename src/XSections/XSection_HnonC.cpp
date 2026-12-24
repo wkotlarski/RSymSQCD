@@ -88,7 +88,9 @@ XSection_HnonC::XSection_HnonC(
    }
 }
 
-std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double, 3>> const& soft_collinear) {
+std::array<double, 3> XSection_HnonC::integrate(
+   std::optional<std::array<double, 3>> const &soft_collinear,
+   double accuracy_scale) {
    if (kinematically_closed()) {
       return {};
    }
@@ -123,6 +125,15 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
 
    alphas_ = pdf_->alphasQ(muR_);
    build_luminosity_table();
+   log_tau_min_ = std::log(s_threshold() / Sqr(sqrtS_));
+   log_dC_ = std::log(dC_);
+   theta_lo_.clear();
+   if (ds_) {
+      for (auto const &r : ds_->resonances) {
+         theta_lo_.push_back(std::atan((Sqr(mass(r.squark)) - Sqr(ds_->mass)) /
+                                       (ds_->mass * ds_->width)));
+      }
+   }
 
    // with diagram subtraction, one integration per channel, each with its own
    // Vegas grid (the channels use the variables differently)
@@ -135,6 +146,17 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
    if (ds_ && soft_collinear) {
       accuracy_abs = accuracy_rel*std::abs((*soft_collinear)[0])/std::sqrt(nchannels);
       spdlog::get("console")->info("diagram subtraction: absolute accuracy of the hard part per channel {:.1e} fb", accuracy_abs);
+   }
+   // A channel without S+HC (real emission only) is finite and usually tiny:
+   // a relative accuracy w.r.t. itself would spend most of the run on it
+   // (q'q'bar -> squark gluino qbar: 0.025 fb of 2100 fb, 64 % of the hard
+   // evaluations). Its accuracy is then absolute, set by the caller from the
+   // other channels of the process.
+   if (!soft_collinear && accuracy_scale > 0.) {
+      accuracy_abs = accuracy_rel * accuracy_scale / std::sqrt(nchannels);
+      spdlog::get("console")->info("real emission only: absolute accuracy of "
+                                   "the hard part per channel {:.1e} fb",
+                                   accuracy_abs);
    }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {
@@ -184,11 +206,10 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double S = Sqr(sqrtS_);
 
    // tau = x1 x2, logarithmic
-   const double tau_min = s_threshold()/S;
-   const double tau = std::pow(tau_min, 1. - xx[5]);
+   const double tau = std::exp((1. - xx[5]) * log_tau_min_);
    const double shat = tau * S;
    const double shat_sqrt = std::sqrt(shat);
-   const double jac_x = -tau * std::log(tau_min);
+   const double jac_x = -tau * log_tau_min_;
 
    PhaseSpacePoint ps;
 
@@ -226,7 +247,7 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double p1_perp = pstar*sin_star;
 
    // parton polar angle, logarithmic towards both beams
-   const double log_dC = -std::log(dC_);
+   const double log_dC = -log_dC_;
    const bool forward = xx[2] < 0.5;
    // y = 1 - cos for forward, 1 + cos for backward partons, in [dC, 1]
    const double y = dC_*std::exp(2.*log_dC*(forward ? xx[2] : 1. - xx[2]));
@@ -311,15 +332,14 @@ XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
    const double gamma = ds_->mass*ds_->width;
 
    PhaseSpacePoint ps;
-   const double tau_min = s_threshold()/S;
-   ps.tau = std::pow(tau_min, 1. - xx[5]);
+   ps.tau = std::exp((1. - xx[5]) * log_tau_min_);
    ps.v_tail = xx[6];
    ps.shat = ps.tau * S;
-   ps.jac_x = -ps.tau * std::log(tau_min);
+   ps.jac_x = -ps.tau * log_tau_min_;
    const double shat_sqrt = std::sqrt(ps.shat);
 
    // s of the resonance
-   const double theta_lo = std::atan((mi_sqr - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double theta = theta_lo + (theta_hi - theta_lo)*xx[1];
    ps.mirrorable = std::abs(theta) <= std::min(-theta_lo, theta_hi);
@@ -366,7 +386,7 @@ double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
    const double c = ps.shat - 2.*shat_sqrt*Ej;
    const double jac_E1 = Ej*std::sqrt(kallen_final(c))/c; // E1_max - E1_min
    const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
-   const double jac_cos = -2.*std::log(dC_)*y;
+   const double jac_cos = -2. * log_dC_ * y;
    return pi/(jac_Ej*jac_E1*jac_cos);
 }
 
@@ -382,13 +402,17 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
       Q[nu] = p[r.squark][nu] + p[4][nu];
    }
    const double s = dot(Q, Q);
-   const double theta_lo = std::atan((Sqr(mi) - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double p_s = gamma/(Sqr(s - M2) + Sqr(gamma))/(theta_hi - theta_lo);
    const auto& pk = p[5 - r.squark];
    const double pk_abs = std::sqrt(Sqr(pk[1]) + Sqr(pk[2]) + Sqr(pk[3]));
    const double pstar = (s - Sqr(mi))/(2.*std::sqrt(s));
    return p_s*pi*shat_sqrt*std::sqrt(s)/(2.*pk_abs*pstar);
+}
+
+double XSection_HnonC::theta_lo(DiagramSubtraction::Resonance const &r) const {
+   return theta_lo_[static_cast<std::size_t>(&r - ds_->resonances.data())];
 }
 
 bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {

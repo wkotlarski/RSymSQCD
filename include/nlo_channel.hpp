@@ -105,6 +105,11 @@ struct NLOChannel {
    std::string const &subprocess() const {
       return option.empty() ? name : option;
    }
+   /// with a soft or collinear part (S+HC); without, the channel is real
+   /// emission only and finite
+   bool has_soft_collinear() const {
+      return born != nullptr || kernels[0].born || kernels[1].born;
+   }
 };
 
 struct ChannelSettings {
@@ -142,12 +147,15 @@ std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
 }
 
 // integrates a channel with final-state masses m3 and m4: the Born only at LO,
-// all parts at NLO; select_hard_me chooses the hard matrix element
+// all parts at NLO; select_hard_me chooses the hard matrix element.
+// accuracy_scale > 0: absolute accuracy of the hard part, in units of the
+// relative one, for channels without S+HC (see XSection_HnonC::integrate)
 template <class Model>
 ChannelResult integrate_channel(Model const &model, double m3, double m4,
                                 HardSelection<Model> const &select_hard_me,
                                 NLOChannel<Model> const &ch,
-                                ChannelSettings const &s, bool nlo) {
+                                ChannelSettings const &s, bool nlo,
+                                double accuracy_scale = 0.) {
    using namespace std::placeholders;
    using Born = std::function<double(double, double, double, int)>;
    auto bind_born = [&model](BornME<Model> f) -> std::optional<Born> {
@@ -174,8 +182,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    // (a leg without a Born gets Pqg without a Born: XSection_SC integrates the
    // diagonal kernels Pqq and Pgg even then)
    const bool has_born = ch.born != nullptr;
-   const bool collinear = ch.kernels[0].born || ch.kernels[1].born;
-   if ((has_born || collinear) && s.enable_sc) {
+   if (ch.has_soft_collinear() && s.enable_sc) {
       std::optional<std::function<double(double, double, double, double, double)>> soft;
       if (ch.soft) {
          soft = std::bind(ch.soft, &model, _1, _2, _3, _4, _5);
@@ -192,7 +199,9 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
       auto [f, ds] = select_hard_me(ch.hard);
       XSection_HnonC hc(s.parameters, m3, m4, std::bind(f, &model, _1, _2), has_born ? s.dS : s.dS0, s.dC,
                         ch.flav, s.hard_precision, s.hard_verbosity, ds);
-      chan.h = hc.integrate(chan.s);
+      chan.h = ch.has_soft_collinear()
+                  ? hc.integrate(chan.s)
+                  : hc.integrate(std::nullopt, accuracy_scale);
    }
    return chan;
 }
