@@ -127,11 +127,10 @@ std::array<double, 3> XSection_HnonC::integrate(
    build_luminosity_table();
    log_tau_min_ = std::log(s_threshold() / Sqr(sqrtS_));
    log_dC_ = std::log(dC_);
-   theta_lo_.clear();
    if (ds_) {
-      for (auto const &r : ds_->resonances) {
-         theta_lo_.push_back(std::atan((Sqr(mass(r.squark)) - Sqr(ds_->mass)) /
-                                       (ds_->mass * ds_->width)));
+      for (int i : {2, 3}) {
+         theta_lo_[i - 2] = std::atan((Sqr(mass(i)) - Sqr(ds_->mass)) /
+                                      (ds_->mass * ds_->width));
       }
    }
 
@@ -412,7 +411,7 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
 }
 
 double XSection_HnonC::theta_lo(DiagramSubtraction::Resonance const &r) const {
-   return theta_lo_[static_cast<std::size_t>(&r - ds_->resonances.data())];
+   return theta_lo_[r.squark - 2]; // squark is 2 or 3, see the constructor
 }
 
 bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {

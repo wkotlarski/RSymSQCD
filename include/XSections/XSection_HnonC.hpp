@@ -86,7 +86,7 @@ public:
    double mass(int i) const { return i == 2 ? m1_ : m2_; }
    double density_resonance(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
    /// lower end of the Breit-Wigner variable theta of a resonance, which
-   /// doesn't depend on the point
+   /// depends only on its massive decay product (set in integrate())
    double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
@@ -119,7 +119,8 @@ public:
    double logit_min_{}, logit_step_{};
    /// constants of the phase-space maps, set in integrate()
    double log_tau_min_{}, log_dC_{};
-   std::vector<double> theta_lo_; ///< per resonance, see theta_lo()
+   /// theta_lo() for a resonance decaying into p[2] and p[3]
+   std::array<double, 2> theta_lo_{};
 };
 
 #endif // XSECTION_HNONC_H_
