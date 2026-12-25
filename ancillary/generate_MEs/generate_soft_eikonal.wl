@@ -23,6 +23,9 @@
 <<FeynArts.m;
 <<FormCalc.m;
 
+(* the model files are in ../models; first in the path, since FeynArts has an MSSM.mod of its own *)
+PrependTo[$ModelPath, FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "models"}]];
+
 If[Length[$ScriptCommandLine] != 3,
    Print["Usage: wolframscript -file generate_soft_eikonal.wl <model> <processNr>"];
    Quit[1]
@@ -30,7 +33,7 @@ If[Length[$ScriptCommandLine] != 3,
 model = $ScriptCommandLine[[2]];
 processNr = ToExpression[$ScriptCommandLine[[3]]];
 
-SetOptions[InsertFields, Model -> model <> "EWSB_myRenConst", ExcludeParticles -> {V[n_ /; n != 5]}];
+SetOptions[InsertFields, Model -> model, ExcludeParticles -> {V[n_ /; n != 5]}];
 
 Switch[processNr,
    (* squark pairs, for validation against generate_soft2.wl *)

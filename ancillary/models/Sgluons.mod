@@ -1,6 +1,6 @@
 (* ----------------------------------------------------------------------------- *) 
 (* Sgluon simplified model: SM QCD + a real colour-octet scalar O = S[25] *)
-(* derived from MRSSMEWSB_myRenConst.mod, created by SARAH version4.5.8  *) 
+(* derived from MRSSM.mod, created by SARAH version4.5.8  *) 
 (* SARAH References: arXiv:0806.0538, 0909.2863, 1002.0840, 1207.0906, 1309.7223 *) 
 (* (c) Florian Staub, 2013  *) 
 (* ----------------------------------------------------------------------------- *) 
@@ -141,7 +141,7 @@ Conjugate[MassFd[i_]] ^= MassFd[i];
 (* ------------------------ Renormalization constants ---------------------- *)
 (* on-shell quark, gluon and sgluon fields, on-shell sgluon mass; the heavy
    particles (top quark, sgluon) are decoupled from the running of g_s as in
-   MRSSMEWSB_myRenConst.mod *)
+   MRSSM.mod *)
 
 Clear[RenConst]
 

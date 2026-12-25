@@ -1,6 +1,9 @@
 <<FeynArts.m;
 <<FormCalc.m;
 
+(* the model files are in ../models; first in the path, since FeynArts has an MSSM.mod of its own *)
+PrependTo[$ModelPath, FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "models"}]];
+
 (* default is 1 for one-loop which is fine for UV divergences but not for IR
    ones *)
 $Dminus4MaxPower = 2;
@@ -14,7 +17,7 @@ ctTop = CreateCTTopologies[1, 2->2, ExcludeTopologies->{TadpoleCTs, WFCorrection
 model = $ScriptCommandLine[[2]];
 processNr = ToExpression[$ScriptCommandLine[[3]]];
 
-SetOptions[InsertFields, Model -> model <> "EWSB_myRenConst", ExcludeParticles -> {V[n_ /; n != 5]}];
+SetOptions[InsertFields, Model -> model, ExcludeParticles -> {V[n_ /; n != 5]}];
 
 Switch[processNr,
    3, process = {F[3, {1}], F[3, {1}]} ->  {S[13, {1}], S[13, {4}]}; fileName = "uu_suLsuR",

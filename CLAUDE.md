@@ -105,7 +105,7 @@ its numbers: check it before validating something again, and add new checks to i
   `src/models/<Model>/matrix_element.hpp` included in front (`-include`); the rest are
   `#include`d in `<Model>.cpp`. Add new generated files to `matrix_elements.cmake`.
 - `ancillary/`: not distributed. FeynArts model files with counterterms
-  (`<Model>EWSB_myRenConst.mod`) and the Mathematica generators in `ancillary/generate_MEs/`
+  (`ancillary/models/<Model>.mod`) and the Mathematica generators in `ancillary/generate_MEs/`
   (intermediate soft-limit files in `ancillary/generate_MEs/soft_mes/<model>/`).
 - `run_cards/<Model>/<process>/*.ini`, `test/`, `test/ref_outputs/`.
 
@@ -131,8 +131,8 @@ its numbers: check it before validating something again, and add new checks to i
 
 ## Generating matrix elements (`ancillary/generate_MEs/`)
 
-Run with `wolframscript -file <script> <args>` from a directory that contains the model file
-`<Model>EWSB_myRenConst.mod`: FeynArts loads it from the working directory. Output goes to
+Run with `wolframscript -file <script> <args>`. The scripts put `ancillary/models` first in FeynArts' `$ModelPath`
+(FeynArts has an `MSSM.mod` of its own), so the model files needn't be copied. Output goes to
 `src/models/<Model>/` relative to the working directory, so copy the results into the repository.
 Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and `.mx` dumps are left there).
 

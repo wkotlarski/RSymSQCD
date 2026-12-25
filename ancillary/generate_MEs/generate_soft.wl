@@ -1,6 +1,9 @@
 << "FeynArts.m";
 << "FormCalc.m";
 
+(* the model files are in ../models; first in the path, since FeynArts has an MSSM.mod of its own *)
+PrependTo[$ModelPath, FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "models"}]];
+
 (* default is 1 for one-loop which is fine for UV divergences but not for IR
 ones *)
 $Dminus4MaxPower = 2;
@@ -10,7 +13,7 @@ processNr = ToExpression[$ScriptCommandLine[[3]]];
 
 Switch[model,
    (* exclude W, Z, gamma *)
-   "MSSM"|"MRSSM", SetOptions[InsertFields, Model -> model <> "EWSB_myRenConst", InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}],
+   "MSSM"|"MRSSM", SetOptions[InsertFields, Model -> model, InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}],
    (* exclude W, Z *)
    "SMQEDQCD", SetOptions[InsertFields, Model -> "SMQCD", InsertionLevel -> {Particles}, ExcludeParticles -> {V[2], V[3]}],
    "SMQCD", SetOptions[InsertFields, Model -> "SMQCD", InsertionLevel -> {Particles}, ExcludeParticles -> {V[n_ /; n != 5]}]
