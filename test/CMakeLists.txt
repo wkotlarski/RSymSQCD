@@ -15,6 +15,14 @@ target_include_directories(card_overrides PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(card_overrides GTest::gtest GTest::gtest_main Boost::boost)
 add_test("run-card overrides" card_overrides)
 
+# choice of the real-emission scheme (all diagrams, DR, DS) from the masses
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(hard_selection hard_selection.cpp)
+target_include_directories(hard_selection PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
+target_link_libraries(hard_selection GTest::gtest GTest::gtest_main nlohmann_json::nlohmann_json)
+add_test("choice of the real-emission scheme" hard_selection)
+
 # test matrix elements
 # ------------------------------------------------------------------------------------------------------
 
