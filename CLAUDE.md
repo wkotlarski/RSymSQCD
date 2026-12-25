@@ -27,7 +27,7 @@ its numbers: check it before validating something again, and add new checks to i
   NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
   sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DR
   (default) or DS, width_over_mass (Γ/m, only and required with DS),
-  loop_library = LoopTools (default) or Collier; `[developer]` (optional) eta_sign, delta: the
+  loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[developer]` (optional) eta_sign, delta: the
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.

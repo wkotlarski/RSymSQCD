@@ -47,7 +47,8 @@ enum class Scheme {
 ///                MSSM: squarks, gluino, top; Sgluons: sgluon, top
 ///   [technical]  optional: delta_s (1e-5), delta_c (1e-6), scheme (DR),
 ///                width_over_mass (required with scheme = DS, not allowed
-///                with DR), loop_library (LoopTools (default) or Collier)
+///                with DR), loop_library (LoopTools or Collier; default:
+///                Collier if built in)
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]
@@ -71,7 +72,8 @@ struct RunCard {
    double delta_c = 1e-6;
    Scheme scheme = Scheme::DR;
    double width_over_mass = 0.; ///< Gamma/m with DS, 0 with DR
-   std::string loop_library = "LoopTools"; ///< or "Collier"
+   std::optional<std::string>
+      loop_library; ///< "LoopTools" or "Collier"; empty: the default
    // [developer]
    int eta_sign = -1;
    double delta = 0.;

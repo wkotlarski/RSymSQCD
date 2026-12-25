@@ -172,7 +172,7 @@ TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
 }
 
 TEST(RunCard, LoopLibrary) {
-   EXPECT_EQ(read_run_card(parse(mrssm_card)).loop_library, "LoopTools");
+   EXPECT_FALSE(read_run_card(parse(mrssm_card)).loop_library.has_value());
    const auto c = read_run_card(
       parse(mrssm_card + "[technical]\nloop_library = Collier\n"));
    EXPECT_EQ(c.loop_library, "Collier");

@@ -180,7 +180,9 @@ int main(int argc, char* argv[]) {
    }
 
    try {
-      const auto library = loop_functions::library_from_name(rc.loop_library);
+      const auto library =
+         rc.loop_library ? loop_functions::library_from_name(*rc.loop_library)
+                         : loop_functions::default_library();
       loop_functions::set_library(library);
       console->info("Loop library: {}", loop_functions::library_name(library));
    } catch (const std::exception &e) {

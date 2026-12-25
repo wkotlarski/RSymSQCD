@@ -419,4 +419,21 @@ if(ENABLE_COLLIER)
       add_test(NAME "${name} (Collier)" COMMAND ${exe})
       set_tests_properties("${name} (Collier)" PROPERTIES ENVIRONMENT "RSYMSQCD_LOOP_LIBRARY=Collier")
    endforeach()
+   # the cross-section tests use the default library, Collier: one more with LoopTools
+   add_test(
+      NAME "NLO cross-section for MRSSM/pp_suLsuR/pp_suLsuR_BMP1 (LoopTools)"
+      COMMAND
+         ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/compare_json_outputs.rb
+            $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1.ini
+            ${CMAKE_SOURCE_DIR}/test/ref_outputs/NLO/pp_suLsuR_BMP1.json 1e-5 --set=technical.loop_library=LoopTools
+   )
+   set_tests_properties("NLO cross-section for MRSSM/pp_suLsuR/pp_suLsuR_BMP1 (LoopTools)" PROPERTIES
+      LABELS NLO TIMEOUT 1500)
 endif()
+
+# the default loop library: Collier if it is built in, else LoopTools
+add_test(NAME "default loop library"
+   COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
+      --json-outputfile-name=default_loop_library)
+set_tests_properties("default loop library" PROPERTIES
+   PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")

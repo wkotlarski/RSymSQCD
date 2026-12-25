@@ -277,6 +277,12 @@ void set_library(Library l) {
 
 Library get_library() { return library; }
 
+// Collier is faster and stays stable for very heavy sgluons, where LoopTools'
+// integrals lose all digits (gluino pairs at m_O >~ 100 m_gluino)
+Library default_library() {
+   return collier_available() ? Library::Collier : Library::LoopTools;
+}
+
 Library library_from_name(const std::string &name) {
    if (name == "LoopTools") {
       return Library::LoopTools;
