@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 using boost::math::pow;
 

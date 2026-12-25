@@ -291,16 +291,18 @@ totalRef = totalRef //. {
    when it runs out (a dot is printed for each). Collecting the result once more
    didn't finish for u g -> suL gl in the MSSM, so it's done only here. *)
 virtLoopFunction = (Re|Im)[_A0|_B0i|_C0i|_D0i] | _A0 | _B0i | _C0i | _D0i;
-(* also in the MSSM: the FullSimplify of the whole virtual of u u -> suL suR
-   didn't finish in more than an hour (MRSSM: minutes) *)
-simplifyCoefficientsQ = model === "MSSM" || MemberQ[{mass3, mass4}, MassGlu | MassO | MasssigmaO];
+(* This is done for all processes: a FullSimplify of the whole virtual (done
+   before for MRSSM squark pairs) didn't finish in more than an hour for
+   u u -> suL suR in the MSSM, and where it did it scattered the loop functions
+   over the result: g g -> suL suL* in the MRSSM had 35000 loop-function calls
+   (441 distinct) in 2.2 MB, which g++ couldn't compile in 16 GB. *)
 simplifyCoefficient[c_] :=
    TimeConstrained[Simplify[c, Assumptions -> U == uOfST, TimeConstraint -> 5], 5,
       WriteString["stdout", "."]; c];
 virtCoefficients = Table[
    Module[{t0 = AbsoluteTime[], res},
       res = Collect[totalRef, virtLoopFunction,
-         If[simplifyCoefficientsQ, simplifyCoefficient, Identity][SeriesCoefficient[#, {Dminus4, 0, n}]]&];
+         simplifyCoefficient[SeriesCoefficient[#, {Dminus4, 0, n}]]&];
       Print["  Dminus4^", n, ": ", Round[AbsoluteTime[] - t0], " s"];
       res],
    {n, 0, $Dminus4MaxPower}];
@@ -316,11 +318,11 @@ Print["Writing ME to " <> filePathBorn];
 WriteString[
    OpenWrite[filePathBorn, CharacterEncoding -> "UTF8"],
 "double " <> model <> "::matrixTree_" <> fileName <> "(const double alphas, const double S, const double T, const int Dminus4SeriesCoeff) const {\n" <>
-   If[!FreeQ[dDimBorn, MassGlu^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassGlu], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
-   If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassSq],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
-   If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MassO],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassGlu^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassGlu] && !FreeQ[dDimBorn, U]), "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassSq^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassSq] && !FreeQ[dDimBorn, U]),  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
+   If[!FreeQ[dDimBorn, MassO^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MassO] && !FreeQ[dDimBorn, U]),  "   const double MassO2 = pow<2>(MassO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassTop^n_ /; EvenQ[n]],  "   const double MassTop2 = pow<2>(MassTop);\n", ""] <>
-   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]] || MemberQ[{mass3, mass4}, MasssigmaO],  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
+   If[!FreeQ[dDimBorn, MasssigmaO^n_ /; EvenQ[n]] || (MemberQ[{mass3, mass4}, MasssigmaO] && !FreeQ[dDimBorn, U]),  "   const double MasssigmaO2 = pow<2>(MasssigmaO);\n", ""] <>
    If[!FreeQ[dDimBorn, MassphiO^n_ /; EvenQ[n]],  "   const double MassphiO2 = pow<2>(MassphiO);\n", ""] <>
    If[!FreeQ[dDimBorn, U],  "   const double U = " <> uOfSTC <> ";\n", ""] <>
 "   double res = 0.;
@@ -349,22 +351,8 @@ WriteString[
    }\n}\n"
 ];
 
-simplifyVirt[expr_] :=
-   If[simplifyCoefficientsQ,
-      expr,
-      FullSimplify[expr, Assumptions -> U == uOfST, TimeConstraint -> Infinity]
-   ];
-
 (* WRITE VIRT ME TO ORD(eps^2) *)
-Print["Dminus4^0"];
-total0 =
-   simplifyVirt[virtCoefficients[[1]]];
-Print["Dminus4^1"];
-totalDm4 =
-   simplifyVirt[virtCoefficients[[2]]];
-Print["Dminus4^2"];
-totalDm4Sq =
-   simplifyVirt[virtCoefficients[[3]]];
+{total0, totalDm4, totalDm4Sq} = virtCoefficients;
 
 filePath = FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> fileName <> "_virt_matrix.cpp"}];
 Print["Writing ME to " <> filePath];
@@ -391,7 +379,8 @@ WriteString[
 "   }
    else if (Dminus4SeriesCoeff == 2) {
       return " <> StringReplace[ToString[CForm[totalDm4Sq /. Pi->pi]], {"Power"->"pow", "Log"->"log", "EulerGamma"->"euler"}] <> ";\n" <>
-"   }\n}\n"
+"   }
+   throw std::invalid_argument(\"matrixVirt_" <> fileName <> ": Dminus4SeriesCoeff must be 0, 1 or 2\");\n}\n"
 ];
 
 (* VALIDATION *)

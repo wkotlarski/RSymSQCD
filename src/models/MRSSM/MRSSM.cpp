@@ -8,6 +8,7 @@
 #include "Li2.hpp"
 
 #include <cmath>
+#include <stdexcept>
 
 using boost::math::pow;
 

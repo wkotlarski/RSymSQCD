@@ -16,4 +16,5 @@ double Sgluons::matrixVirt_uubar_OO(const double alphas, const double S, const d
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_uubar_OO: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

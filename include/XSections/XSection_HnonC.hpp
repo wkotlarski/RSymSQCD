@@ -55,8 +55,12 @@ public:
    );
 
    /// soft_collinear: S+HC of the channel; with diagram subtraction, the
-   /// accuracy is absolute, the relative accuracy times |S+HC|
-   std::array<double, 3> integrate(std::optional<std::array<double, 3>> const& soft_collinear = std::nullopt);
+   /// accuracy is absolute, the relative accuracy times |S+HC|.
+   /// accuracy_scale > 0 (channels without S+HC): the accuracy is also
+   /// absolute, the relative accuracy times accuracy_scale
+   std::array<double, 3> integrate(
+      std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
+      double accuracy_scale = 0.);
    double integrand(Point const &) const;
 
  private:
@@ -81,6 +85,9 @@ public:
    // mass of the final-state particle p[i], i = 2 or 3
    double mass(int i) const { return i == 2 ? m1_ : m2_; }
    double density_resonance(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
+   /// lower end of the Breit-Wigner variable theta of a resonance, which
+   /// depends only on its massive decay product (set in integrate())
+   double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
    /// the parton luminosity L(tau) from the table built in integrate(): the
@@ -105,11 +112,18 @@ public:
    std::optional<DiagramSubtraction> ds_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
-   /// ln L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln
-   /// L is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b
-   /// near 1)
-   std::vector<double> log_lumi_;
+   /// L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln L
+   /// is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b near
+   /// 1), and ln L (0 where L <= 0)
+   std::vector<double> lumi_, log_lumi_;
+   /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
+   /// around positive and of similar size), otherwise L
+   std::vector<char> interpolate_log_;
    double logit_min_{}, logit_step_{};
+   /// constants of the phase-space maps, set in integrate()
+   double log_tau_min_{}, log_dC_{};
+   /// theta_lo() for a resonance decaying into p[2] and p[3]
+   std::array<double, 2> theta_lo_{};
 };
 
 #endif // XSECTION_HNONC_H_

@@ -511,12 +511,14 @@ Print["Writing to " <> filePath];
 preamble[expr_] :=
 "   const double k12 = p[0][0]*p[1][0]-p[0][3]*p[1][3];
    const double k13 = p[0][0]*p[2][0]-p[0][3]*p[2][3];
-   const double k35 = p[2][0]*p[4][0]-p[2][1]*p[4][1]-p[2][2]*p[4][2]-p[2][3]*p[4][3];
-   const double T15 = -2*(p[0][0]*p[4][0]-p[0][3]*p[4][3]);
-   const double T25 = -2*(p[1][0]*p[4][0]-p[1][3]*p[4][3]);
    const double S   = 2*k12;
-   const double T   = pow<2>(" <> ToString[mass3] <> ") - 2*k13;
-   const double S35 = pow<2>(" <> ToString[mass3] <> ") + 2*k35;\n" <>
+   const double T   = pow<2>(" <> ToString[mass3] <> ") - 2*k13;\n" <>
+   If[!FreeQ[expr, T15], "   const double T15 = -2*(p[0][0]*p[4][0]-p[0][3]*p[4][3]);\n", ""] <>
+   If[!FreeQ[expr, T25], "   const double T25 = -2*(p[1][0]*p[4][0]-p[1][3]*p[4][3]);\n", ""] <>
+   (* S35 also enters D35 of the Breit-Wigner factors (widthPreamble) *)
+   If[!FreeQ[expr, S35 | BW35 | ReP35 | X3545],
+"   const double k35 = p[2][0]*p[4][0]-p[2][1]*p[4][1]-p[2][2]*p[4][2]-p[2][3]*p[4][3];
+   const double S35 = pow<2>(" <> ToString[mass3] <> ") + 2*k35;\n", ""] <>
    If[!FreeQ[expr, MassGlu^n_ /; EvenQ[n]], "   const double MassGlu2 = pow<2>(MassGlu);\n", ""] <>
    If[!FreeQ[expr, MassSq^n_ /; EvenQ[n]],  "   const double MassSq2 = pow<2>(MassSq);\n", ""] <>
    If[!FreeQ[expr, MassO^n_ /; EvenQ[n]],  "   const double MassO2 = pow<2>(MassO);\n", ""] <>

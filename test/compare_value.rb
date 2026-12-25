@@ -5,7 +5,7 @@
 # usage: compare_value.rb <RSymSQCD> <run>... <check>...
 #
 #   run    "<name>=<RSymSQCD arguments separated by '|'>", the first argument
-#          being the card, e.g. "NLO=card.ini|--set|collider setup.pdf=CT14nlo"
+#          being the card, e.g. "NLO=card.ini|--set|collider.pdf=CT14nlo"
 #   check  "<name>[/<name>]:<reference>:<tolerance>", e.g. "NLO/LO:1.51:digits"
 #          <reference> as printed in the table; <tolerance> is relative, or
 #          "digits" for half a unit of the last printed digit, or

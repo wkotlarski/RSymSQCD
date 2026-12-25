@@ -17,4 +17,5 @@ double MSSM::matrixVirt_gg_glgl(const double alphas, const double S, const doubl
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_gg_glgl: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

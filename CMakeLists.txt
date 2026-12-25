@@ -66,7 +66,12 @@ else()
    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 endif()
 
-if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+# warnings as errors (CI): off by default, as a newer compiler may warn about code
+# that is fine
+option(ENABLE_WERROR "Compile with -Wall -Wextra -pedantic -Werror" OFF)
+if (ENABLE_WERROR)
+   add_compile_options(-Wall -Wextra -pedantic -Werror)
+elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
    add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
@@ -173,6 +178,12 @@ foreach (MODEL MSSM MRSSM Sgluons)
       PUBLIC
          include
          include/Li2
+   )
+   # external headers as system headers: no warnings from them (g++ -Wodr on
+   # LoopTools' anonymous common-block struct in clooptools.h at the LTO link)
+   target_include_directories(
+      ${MODEL}
+      SYSTEM PUBLIC
          ${EIGEN3_INCLUDE_DIR}
          ${Boost_INCLUDE_DIRS}
          ${LIBLOOPTOOLS_INCLUDE_DIR}
@@ -186,17 +197,27 @@ foreach (MODEL MSSM MRSSM Sgluons)
    )
 endforeach()
 
-add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp")
+# git revision for the JSON output, refreshed at every build
+add_custom_target(git_revision
+   COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+      -DOUT=${CMAKE_CURRENT_BINARY_DIR}/include/git_revision.hpp -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_revision.cmake
+   BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/include/git_revision.hpp)
+add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp" "src/models/MRSSM/channels.cpp")
 target_include_directories(
       RSymSQCD
    PUBLIC
       include
+      ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp
+)
+target_include_directories(
+      RSymSQCD
+   SYSTEM PUBLIC
       ${LIBCUBA_INCLUDE_DIR}
       ${LIBLOOPTOOLS_INCLUDE_DIR}
       ${LHAPDF6_INCLUDE_DIR}
-      ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp
       ${Boost_INCLUDE_DIRS}
 )
+add_dependencies(RSymSQCD git_revision)
 target_link_libraries(
       RSymSQCD
    PUBLIC

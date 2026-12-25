@@ -1,5 +1,6 @@
 #include "quadrature.hpp"
 
+#include "spdlog/spdlog.h"
 #include <boost/math/quadrature/gauss.hpp>
 #include <boost/math/quadrature/gauss_kronrod.hpp>
 
@@ -8,7 +9,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <iostream>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -52,6 +55,7 @@ Rule15 const &rule() {
 
 struct Interval {
    double a, b, value, error;
+   double l1; // integral of |f|
 };
 
 std::vector<double> nodes(double a, double b) {
@@ -67,12 +71,13 @@ std::vector<double> nodes(double a, double b) {
 Interval apply(double a, double b, double const *fx) {
    auto const &r = rule();
    const double h = 0.5 * (b - a);
-   double k = 0., g = 0.;
+   double k = 0., g = 0., l1 = 0.;
    for (std::size_t i = 0; i < r.x.size(); ++i) {
       k += r.wk[i] * fx[i];
       g += r.wg[i] * fx[i];
+      l1 += r.wk[i] * std::abs(fx[i]);
    }
-   return {a, b, h * k, std::abs(h * (k - g))};
+   return {a, b, h * k, std::abs(h * (k - g)), std::abs(h) * l1};
 }
 
 } // anonymous namespace
@@ -88,7 +93,7 @@ Result gauss_kronrod_15(std::function<double(double)> const &f, double a,
 
 Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                               double rel_tol, int initial_intervals,
-                              int max_intervals) {
+                              int max_intervals, double l1_tol) {
    const std::size_t n = rule().x.size();
    auto evaluate = [&](std::vector<std::pair<double, double>> const &bounds,
                        long &evaluations) {
@@ -121,17 +126,27 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
    std::vector<Interval> intervals = evaluate(bounds, evaluations);
 
    while (true) {
-      double value = 0., error = 0., l1 = 0.;
+      double value = 0., error = 0., l1 = 0., l1_f = 0.;
       for (auto const &i : intervals) {
          value += i.value;
          error += i.error;
          l1 += std::abs(i.value);
+         l1_f += i.l1;
       }
-      // the second bound ends the refinement of integrals that vanish or cancel
+      // the last bound ends the refinement of integrals that vanish or cancel
       // to rounding errors
-      const double allowed = std::max(rel_tol * std::abs(value), 1e-14 * l1);
-      if (error <= allowed ||
-          static_cast<int>(intervals.size()) >= max_intervals) {
+      const double allowed =
+         std::max({rel_tol * std::abs(value), l1_tol * l1_f, 1e-14 * l1});
+      if (error <= allowed) {
+         return {value, error, evaluations};
+      }
+      if (static_cast<int>(intervals.size()) >= max_intervals) {
+         if (auto log = spdlog::get("console")) {
+            log->warn(
+               "adaptive_gauss_kronrod: {} intervals on [{:.6g}, {:.6g}] "
+               "reached, integral {:.6e} +- {:.1e} (wanted {:.1e})",
+               max_intervals, a, b, value, error, allowed);
+         }
          return {value, error, evaluations};
       }
       // bisect every interval with more than its share of the allowed error
@@ -159,15 +174,33 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
 
 Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
                               double b, double rel_tol, int initial_intervals,
-                              int max_intervals) {
+                              int max_intervals, double l1_tol) {
    auto batch = [&](std::vector<double> const &xs) {
       std::vector<double> values(xs.size());
       std::transform(xs.begin(), xs.end(), values.begin(), f);
       return values;
    };
    return adaptive_gauss_kronrod(batch, a, b, rel_tol, initial_intervals,
-                                 max_intervals);
+                                 max_intervals, l1_tol);
 }
+
+extern "C" void _gfortran_flush_i4(int *unit) __attribute__((weak));
+
+namespace {
+
+/// writes out everything buffered for stdout and stderr (C++ streams, C stdio
+/// and, if linked, the gfortran units): a forked child must not inherit
+/// buffered output, or the output appears twice when the child flushes
+void flush_all_output() {
+   std::cout.flush();
+   std::cerr.flush();
+   std::fflush(nullptr);
+   if (_gfortran_flush_i4 != nullptr) {
+      _gfortran_flush_i4(nullptr);
+   }
+}
+
+} // anonymous namespace
 
 std::vector<double> map_in_processes(std::vector<double> const &xs,
                                      std::function<double(double)> const &f,
@@ -184,6 +217,7 @@ std::vector<double> map_in_processes(std::vector<double> const &xs,
       std::size_t begin, end;
    };
    std::vector<Child> children;
+   flush_all_output();
    for (int p = 0; p < nproc; ++p) {
       const std::size_t begin = xs.size() * p / nproc,
                         end = xs.size() * (p + 1) / nproc;

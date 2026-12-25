@@ -72,8 +72,12 @@ double XSection::integrate_T(double s,
                              std::function<double(double)> const &dsigma_dT,
                              double rel_tol) const {
    const auto [Tmin, Tmax] = t_range(s);
-   // one 15-point rule is usually enough; refine only if not
-   return quadrature::adaptive_gauss_kronrod(dsigma_dT, Tmin, Tmax, rel_tol)
+   // one 15-point rule is usually enough; refine only if not. Accuracy also
+   // relative to the integral of |dsigma/dT|: near a zero of sigmahat(s) the
+   // tau integral needs no relative accuracy of sigmahat, and noise of the
+   // integrand (LoopTools at large mass ratios) would make it unreachable
+   return quadrature::adaptive_gauss_kronrod(dsigma_dT, Tmin, Tmax, rel_tol, 1,
+                                             2000, rel_tol)
       .value;
 }
 

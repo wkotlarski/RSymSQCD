@@ -12,7 +12,7 @@
 namespace {
 
 boost::property_tree::ptree make_card() {
-   std::istringstream ini("[collider setup]\nsqrt_S = 13e+3\npdf = "
+   std::istringstream ini("[collider]\nsqrt_s = 13e+3\npdf = "
                           "MMHT2014lo68cl\n[masses]\ngluino = 1500\n");
    boost::property_tree::ptree pt;
    boost::property_tree::ini_parser::read_ini(ini, pt);
@@ -28,8 +28,8 @@ TEST(CardOverrides, ParsesKeyAndValue) {
 }
 
 TEST(CardOverrides, TrimsSpacesButKeepsThemInsideNames) {
-   const auto o = parse_card_override("  collider setup . sqrt_S = 13.6e3 ");
-   EXPECT_EQ(o.key, "collider setup.sqrt_S");
+   const auto o = parse_card_override("  my section . sqrt_s = 13.6e3 ");
+   EXPECT_EQ(o.key, "my section.sqrt_s");
    EXPECT_EQ(o.value, "13.6e3");
 }
 
@@ -48,27 +48,27 @@ TEST(CardOverrides, RejectsMalformedOverrides) {
 TEST(CardOverrides, OverridesExistingEntriesInOrder) {
    auto pt = make_card();
    const auto applied =
-      apply_card_overrides(pt, {"collider setup.sqrt_S=13.6e3",
-                                "masses.gluino=2000", "masses.gluino=2500"});
+      apply_card_overrides(pt, {"collider.sqrt_s=13.6e3", "masses.gluino=2000",
+                                "masses.gluino=2500"});
    ASSERT_EQ(applied.size(), 3u);
    for (auto const &o : applied) {
       EXPECT_FALSE(o.added) << o.key;
    }
-   EXPECT_DOUBLE_EQ(pt.get<double>("collider setup.sqrt_S"), 13.6e3);
+   EXPECT_DOUBLE_EQ(pt.get<double>("collider.sqrt_s"), 13.6e3);
    EXPECT_DOUBLE_EQ(pt.get<double>("masses.gluino"), 2500.);
-   EXPECT_EQ(pt.get<std::string>("collider setup.pdf"), "MMHT2014lo68cl");
+   EXPECT_EQ(pt.get<std::string>("collider.pdf"), "MMHT2014lo68cl");
 }
 
 TEST(CardOverrides, ReportsAndAddsNewEntries) {
    auto pt = make_card();
    const auto applied = apply_card_overrides(
-      pt, {"masses.squarks=1800", "technical parameters.dS=1e-4"});
+      pt, {"masses.squarks=1800", "technical.delta_s=1e-4"});
    ASSERT_EQ(applied.size(), 2u);
    EXPECT_TRUE(applied[0].added);
-   EXPECT_EQ(applied[1].key, "technical parameters.dS");
+   EXPECT_EQ(applied[1].key, "technical.delta_s");
    EXPECT_TRUE(applied[1].added);
    EXPECT_DOUBLE_EQ(pt.get<double>("masses.squarks"), 1800.);
-   EXPECT_DOUBLE_EQ(pt.get<double>("technical parameters.dS"), 1e-4);
+   EXPECT_DOUBLE_EQ(pt.get<double>("technical.delta_s"), 1e-4);
 }
 
 TEST(CardOverrides, MalformedOverrideLeavesCardUnchanged) {
@@ -76,4 +76,109 @@ TEST(CardOverrides, MalformedOverrideLeavesCardUnchanged) {
    EXPECT_THROW(apply_card_overrides(pt, {"masses.gluino=2500", "bad"}),
                 std::invalid_argument);
    EXPECT_DOUBLE_EQ(pt.get<double>("masses.gluino"), 1500.);
+}
+
+// read_run_card
+// ---------------------------------------------------------------------------
+
+namespace {
+
+boost::property_tree::ptree parse(std::string const &text) {
+   std::istringstream ini(text);
+   boost::property_tree::ptree pt;
+   boost::property_tree::ini_parser::read_ini(ini, pt);
+   return pt;
+}
+
+const std::string mrssm_card =
+   "[collider]\nsqrt_s = 13e3\npdf = MMHT2014nlo68cl\n"
+   "mu_r = 1500\nmu_f = 1500\n"
+   "[process]\nmodel = MRSSM\nprocess = pp_suLsuR\norder = NLO\n"
+   "[masses]\nsquarks = 1500\ngluino = 2000\n"
+   "pseudoscalar_sgluon = 5000\ntop = 172\n";
+
+/// the message of the std::invalid_argument read_run_card throws, or "" if
+/// it doesn't
+std::string error_of(std::string const &text) {
+   try {
+      read_run_card(parse(text));
+   } catch (std::invalid_argument const &e) {
+      return e.what();
+   }
+   return "";
+}
+
+} // anonymous namespace
+
+TEST(RunCard, ReadsValuesAndDefaults) {
+   const auto c = read_run_card(parse(mrssm_card));
+   EXPECT_DOUBLE_EQ(c.sqrt_s, 13e3);
+   EXPECT_EQ(c.pdf, "MMHT2014nlo68cl");
+   EXPECT_EQ(c.model, "MRSSM");
+   EXPECT_EQ(c.order, "NLO");
+   EXPECT_DOUBLE_EQ(c.pseudoscalar_sgluon.value(), 5000.);
+   EXPECT_FALSE(c.sgluon);
+   EXPECT_DOUBLE_EQ(c.delta_s, 1e-5);
+   EXPECT_DOUBLE_EQ(c.delta_c, 1e-6);
+   EXPECT_EQ(c.scheme, Scheme::DR);
+   EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), -1.);
+   EXPECT_EQ(c.eta_sign, -1);
+   EXPECT_DOUBLE_EQ(c.delta, 0.);
+}
+
+TEST(RunCard, ReadsDiagramSubtraction) {
+   const auto c = read_run_card(
+      parse(mrssm_card +
+            "[technical]\ndelta_s = 1e-4\nscheme = DS\nwidth_over_mass = 1e-2\n"
+            "[developer]\neta_sign = 1\n"));
+   EXPECT_DOUBLE_EQ(c.delta_s, 1e-4);
+   EXPECT_EQ(c.scheme, Scheme::DS);
+   EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), 1e-2);
+   EXPECT_EQ(c.eta_sign, 1);
+}
+
+TEST(RunCard, RejectsTheOldFormatWithAHint) {
+   EXPECT_NE(
+      error_of("[collider setup]\nsqrt_S = 13e3\n").find("convert_run_card.py"),
+      std::string::npos);
+}
+
+TEST(RunCard, ReportsAllProblems) {
+   const auto e =
+      error_of("[collider]\nsqrt_s = abc\npdf = X\nmu_r = -1\n"
+               "[process]\nmodel = MRSSM\nprocess = pp_suLsuR\norder = NNLO\n"
+               "[masses]\nsquarks = 1500\ngluino = 2000\ntop = 172\nsgluon = "
+               "1000\nstop = 1\n"
+               "[technical]\nscheme = DS\n[extra]\nx = 1\n");
+   for (std::string const problem :
+        {"collider.sqrt_s = abc isn't a number",
+         "collider.mu_r must be positive", "missing collider.mu_f",
+         "process.order = NNLO", "missing masses.pseudoscalar_sgluon",
+         "masses.sgluon isn't a parameter of the MRSSM",
+         "unknown key masses.stop",
+         "width_over_mass is required with scheme = DS",
+         "unknown section [extra]"}) {
+      EXPECT_NE(e.find(problem), std::string::npos) << problem << " in\n" << e;
+   }
+}
+
+TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
+   const auto e = error_of(mrssm_card + "[technical]\nwidth_over_mass = 1e-2\n"
+                                        "[developer]\neta_sign = 2\n");
+   EXPECT_NE(e.find("width_over_mass is only for scheme = DS"),
+             std::string::npos)
+      << e;
+   EXPECT_NE(e.find("eta_sign must be -1 or 1"), std::string::npos) << e;
+}
+
+TEST(RunCard, SquarkFlavoursOnlyInTheMSSM) {
+   std::string card = mrssm_card;
+   card.insert(card.find("order = NLO\n"), "squark_flavours = 4\n");
+   EXPECT_NE(error_of(card).find("only for the MSSM"), std::string::npos);
+   const auto c = read_run_card(
+      parse("[collider]\nsqrt_s = 13e3\npdf = X\nmu_r = 1\nmu_f = 1\n"
+            "[process]\nmodel = MSSM\nprocess = pp_sqsq+cc\norder = "
+            "LO\nsquark_flavours = 4\n"
+            "[masses]\nsquarks = 1500\ngluino = 2000\ntop = 172\n"));
+   EXPECT_EQ(c.squark_flavours, 4);
 }

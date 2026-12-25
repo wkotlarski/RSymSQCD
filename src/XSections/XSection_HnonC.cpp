@@ -88,7 +88,9 @@ XSection_HnonC::XSection_HnonC(
    }
 }
 
-std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double, 3>> const& soft_collinear) {
+std::array<double, 3> XSection_HnonC::integrate(
+   std::optional<std::array<double, 3>> const &soft_collinear,
+   double accuracy_scale) {
    if (kinematically_closed()) {
       return {};
    }
@@ -123,6 +125,14 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
 
    alphas_ = pdf_->alphasQ(muR_);
    build_luminosity_table();
+   log_tau_min_ = std::log(s_threshold() / Sqr(sqrtS_));
+   log_dC_ = std::log(dC_);
+   if (ds_) {
+      for (int i : {2, 3}) {
+         theta_lo_[i - 2] = std::atan((Sqr(mass(i)) - Sqr(ds_->mass)) /
+                                      (ds_->mass * ds_->width));
+      }
+   }
 
    // with diagram subtraction, one integration per channel, each with its own
    // Vegas grid (the channels use the variables differently)
@@ -135,6 +145,17 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
    if (ds_ && soft_collinear) {
       accuracy_abs = accuracy_rel*std::abs((*soft_collinear)[0])/std::sqrt(nchannels);
       spdlog::get("console")->info("diagram subtraction: absolute accuracy of the hard part per channel {:.1e} fb", accuracy_abs);
+   }
+   // A channel without S+HC (real emission only) is finite and usually tiny:
+   // a relative accuracy w.r.t. itself would spend most of the run on it
+   // (q'q'bar -> squark gluino qbar: 0.025 fb of 2100 fb, 64 % of the hard
+   // evaluations). Its accuracy is then absolute, set by the caller from the
+   // other channels of the process.
+   if (!soft_collinear && accuracy_scale > 0.) {
+      accuracy_abs = accuracy_rel * accuracy_scale / std::sqrt(nchannels);
+      spdlog::get("console")->info("real emission only: absolute accuracy of "
+                                   "the hard part per channel {:.1e} fb",
+                                   accuracy_abs);
    }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {
@@ -184,11 +205,10 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double S = Sqr(sqrtS_);
 
    // tau = x1 x2, logarithmic
-   const double tau_min = s_threshold()/S;
-   const double tau = std::pow(tau_min, 1. - xx[5]);
+   const double tau = std::exp((1. - xx[5]) * log_tau_min_);
    const double shat = tau * S;
    const double shat_sqrt = std::sqrt(shat);
-   const double jac_x = -tau * std::log(tau_min);
+   const double jac_x = -tau * log_tau_min_;
 
    PhaseSpacePoint ps;
 
@@ -226,7 +246,7 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double p1_perp = pstar*sin_star;
 
    // parton polar angle, logarithmic towards both beams
-   const double log_dC = -std::log(dC_);
+   const double log_dC = -log_dC_;
    const bool forward = xx[2] < 0.5;
    // y = 1 - cos for forward, 1 + cos for backward partons, in [dC, 1]
    const double y = dC_*std::exp(2.*log_dC*(forward ? xx[2] : 1. - xx[2]));
@@ -311,15 +331,14 @@ XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
    const double gamma = ds_->mass*ds_->width;
 
    PhaseSpacePoint ps;
-   const double tau_min = s_threshold()/S;
-   ps.tau = std::pow(tau_min, 1. - xx[5]);
+   ps.tau = std::exp((1. - xx[5]) * log_tau_min_);
    ps.v_tail = xx[6];
    ps.shat = ps.tau * S;
-   ps.jac_x = -ps.tau * std::log(tau_min);
+   ps.jac_x = -ps.tau * log_tau_min_;
    const double shat_sqrt = std::sqrt(ps.shat);
 
    // s of the resonance
-   const double theta_lo = std::atan((mi_sqr - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double theta = theta_lo + (theta_hi - theta_lo)*xx[1];
    ps.mirrorable = std::abs(theta) <= std::min(-theta_lo, theta_hi);
@@ -366,7 +385,7 @@ double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
    const double c = ps.shat - 2.*shat_sqrt*Ej;
    const double jac_E1 = Ej*std::sqrt(kallen_final(c))/c; // E1_max - E1_min
    const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
-   const double jac_cos = -2.*std::log(dC_)*y;
+   const double jac_cos = -2. * log_dC_ * y;
    return pi/(jac_Ej*jac_E1*jac_cos);
 }
 
@@ -382,13 +401,17 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
       Q[nu] = p[r.squark][nu] + p[4][nu];
    }
    const double s = dot(Q, Q);
-   const double theta_lo = std::atan((Sqr(mi) - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double p_s = gamma/(Sqr(s - M2) + Sqr(gamma))/(theta_hi - theta_lo);
    const auto& pk = p[5 - r.squark];
    const double pk_abs = std::sqrt(Sqr(pk[1]) + Sqr(pk[2]) + Sqr(pk[3]));
    const double pstar = (s - Sqr(mi))/(2.*std::sqrt(s));
    return p_s*pi*shat_sqrt*std::sqrt(s)/(2.*pk_abs*pstar);
+}
+
+double XSection_HnonC::theta_lo(DiagramSubtraction::Resonance const &r) const {
+   return theta_lo_[r.squark - 2]; // squark is 2 or 3, see the constructor
 }
 
 bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {
@@ -509,9 +532,9 @@ double XSection_HnonC::integrand(XSection_HnonC::Point const &xx) const {
 
 void XSection_HnonC::build_luminosity_table() {
    // from the threshold (with diagram subtraction the subtraction terms need
-   // only tau above it, as the resonance is heavier than its decay product) up
-   // to where L drops below 1e-15 of its value at the threshold: beyond, L is
-   // negligible and, with PDFs that turn negative at large x, can be negative
+   // only tau above it, as the resonance is heavier than its decay product) to
+   // tau = 1 - 1e-8. L can be negative (PDFs beyond LO needn't be positive),
+   // also at the threshold.
    constexpr int n = 1000;
    const double tau_min = s_threshold() / Sqr(sqrtS_);
    logit_min_ = std::log(tau_min / (1. - tau_min));
@@ -519,57 +542,70 @@ void XSection_HnonC::build_luminosity_table() {
    logit_step_ = (logit_max - logit_min_) / (n - 1);
    std::vector<int> nodes(n);
    std::iota(nodes.begin(), nodes.end(), 0);
-   log_lumi_.assign(n, 0.);
+   lumi_.assign(n, 0.);
    std::for_each(std::execution::par, nodes.begin(), nodes.end(), [&](int i) {
       const double tau = 1. / (1. + std::exp(-(logit_min_ + i * logit_step_)));
-      log_lumi_[i] = luminosity(tau);
+      lumi_[i] = luminosity(tau);
    });
-   const double cut = 1e-15 * log_lumi_.front();
-   const auto end = std::find_if(log_lumi_.begin(), log_lumi_.end(),
-                                 [cut](double l) { return !(l > cut); });
-   log_lumi_.erase(end, log_lumi_.end());
-   if (log_lumi_.size() < 4) {
-      throw std::runtime_error(
-         "XSection_HnonC: the parton luminosity vanishes above the threshold");
+   // ln L is much smoother than L, but only where L is positive and not close
+   // to a zero: there the 4 nodes of a cell differ by less than a factor of ~3
+   log_lumi_.assign(n, 0.);
+   std::transform(lumi_.begin(), lumi_.end(), log_lumi_.begin(),
+                  [](double l) { return l > 0. ? std::log(l) : 0.; });
+   interpolate_log_.assign(n, 0);
+   for (int i = 1; i <= n - 3; ++i) {
+      const auto [lo, hi] =
+         std::minmax_element(lumi_.begin() + i - 1, lumi_.begin() + i + 3);
+      interpolate_log_[i] = *lo > 0. && *hi < 10. * *lo;
    }
-   std::transform(log_lumi_.begin(), log_lumi_.end(), log_lumi_.begin(),
-                  [](double l) { return std::log(l); });
    if (integration_verbosity_ > 0) {
-      // accuracy of the interpolation, between the nodes where L matters
+      // accuracy of the interpolation between the nodes, relative to the
+      // largest |L| of the cell, where |L| > 1e-6 of its maximum
+      auto abs_less = [](double a, double b) {
+         return std::abs(a) < std::abs(b);
+      };
+      const double relevant =
+         1e-6 *
+         std::abs(*std::max_element(lumi_.begin(), lumi_.end(), abs_less));
       double max_dev = 0.;
-      // where L > 1e-6 of its value at the threshold
-      const double relevant = log_lumi_.front() + std::log(1e-6);
-      for (int i = 1; i + 2 < static_cast<int>(log_lumi_.size()) &&
-                      log_lumi_[i + 1] > relevant;
-           i += 3) {
-         const double tau =
-            1. / (1. + std::exp(-(logit_min_ + (i + 0.5) * logit_step_)));
-         max_dev = std::max(
-            max_dev, std::abs(luminosity_table(tau) / luminosity(tau) - 1.));
+      for (int i = 1; i <= n - 3; i += 3) {
+         const double scale = std::abs(*std::max_element(
+            lumi_.begin() + i - 1, lumi_.begin() + i + 3, abs_less));
+         if (scale > relevant) {
+            const double tau =
+               1. / (1. + std::exp(-(logit_min_ + (i + 0.5) * logit_step_)));
+            max_dev = std::max(
+               max_dev,
+               std::abs(luminosity_table(tau) - luminosity(tau)) / scale);
+         }
       }
-      spdlog::get("console")->info("luminosity table: {} nodes, max. relative "
-                                   "deviation {:.1e} between them",
-                                   log_lumi_.size(), max_dev);
+      spdlog::get("console")->info(
+         "luminosity table: {} nodes, {} with L < 0, max. relative deviation "
+         "{:.1e} between them",
+         n,
+         std::count_if(lumi_.begin(), lumi_.end(),
+                       [](double l) { return l < 0.; }),
+         max_dev);
    }
 }
 
 double XSection_HnonC::luminosity_table(double tau) const {
-   // cubic Lagrange interpolation of ln L in logit(tau) through the 4 nodes
-   // around tau (one-sided at the ends)
-   const int n = static_cast<int>(log_lumi_.size());
+   // cubic Lagrange interpolation in logit(tau) through the 4 nodes around tau
+   // (one-sided at the ends), of ln L where possible and of L elsewhere
+   const int n = static_cast<int>(lumi_.size());
    const double t = (std::log(tau / (1. - tau)) - logit_min_) / logit_step_;
    if (t >= n - 1) {
       return 0.;
    }
    const int i = std::clamp(static_cast<int>(std::floor(t)), 1, n - 3);
    const double u = t - i;
-   const double y0 = log_lumi_[i - 1], y1 = log_lumi_[i], y2 = log_lumi_[i + 1],
-                y3 = log_lumi_[i + 2];
-   const double log_l = -u * (u - 1.) * (u - 2.) / 6. * y0 +
-                        (u + 1.) * (u - 1.) * (u - 2.) / 2. * y1 -
-                        (u + 1.) * u * (u - 2.) / 2. * y2 +
-                        (u + 1.) * u * (u - 1.) / 6. * y3;
-   return std::exp(log_l);
+   const bool use_log = interpolate_log_[i] != 0;
+   auto const &y = use_log ? log_lumi_ : lumi_;
+   const double value = -u * (u - 1.) * (u - 2.) / 6. * y[i - 1] +
+                        (u + 1.) * (u - 1.) * (u - 2.) / 2. * y[i] -
+                        (u + 1.) * u * (u - 2.) / 2. * y[i + 1] +
+                        (u + 1.) * u * (u - 1.) / 6. * y[i + 2];
+   return use_log ? std::exp(value) : value;
 }
 
 double XSection_HnonC::luminosity_tails_sample(double tau, double x_min,
