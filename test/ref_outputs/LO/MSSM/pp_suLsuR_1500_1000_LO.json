@@ -1,0 +1,29 @@
+{
+   "cross sections": {
+      "qq->sqLsqR(+g)": {
+         "tree": {
+            "err": 1.481742482968148e-06,
+            "res": 6.37790938469837
+         }
+      }
+   },
+   "format_version": 2,
+   "masses": {
+      "gluino": 1000.0,
+      "squarks": 1500.0,
+      "top": 172.0
+   },
+   "mu_f": 1500.0,
+   "mu_r": 1500.0,
+   "pdf": "MMHT2014lo68cl",
+   "process": "pp_suLsuR",
+   "sqrt(S)": 13000.0,
+   "squark flavours": 5,
+   "totals": {
+      "LO": {
+         "err": 1.481742482968148e-06,
+         "res": 6.37790938469837
+      }
+   },
+   "units": "fb"
+}

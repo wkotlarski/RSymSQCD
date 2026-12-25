@@ -171,6 +171,16 @@ TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
    EXPECT_NE(e.find("eta_sign must be -1 or 1"), std::string::npos) << e;
 }
 
+TEST(RunCard, RejectsLargeCutsAndIntegers) {
+   const auto e = error_of(mrssm_card + "[technical]\ndelta_s = 1\ndelta_c = "
+                                        "3\n[developer]\neta_sign = 1e12\n");
+   for (std::string const problem :
+        {"delta_s must be below 1", "delta_c must be below 1",
+         "eta_sign must be an integer"}) {
+      EXPECT_NE(e.find(problem), std::string::npos) << problem << " in\n" << e;
+   }
+}
+
 TEST(RunCard, LoopLibrary) {
    EXPECT_FALSE(read_run_card(parse(mrssm_card)).loop_library.has_value());
    const auto c = read_run_card(

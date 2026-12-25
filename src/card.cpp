@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -135,7 +136,8 @@ class CardReader {
 
    std::optional<int> integer(std::string const &key, bool required) {
       const auto x = number(key, required);
-      if (x && *x != std::round(*x)) {
+      if (x && (*x != std::round(*x) ||
+                std::abs(*x) > std::numeric_limits<int>::max())) {
          error(key + " must be an integer");
          return std::nullopt;
       }
@@ -248,6 +250,9 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
    c.delta_c = r.positive("technical.delta_c", false).value_or(c.delta_c);
    if (c.delta_s >= 1.) {
       r.error("technical.delta_s must be below 1");
+   }
+   if (c.delta_c >= 1.) {
+      r.error("technical.delta_c must be below 1");
    }
    if (const auto scheme = r.string("technical.scheme", false)) {
       if (*scheme == "DR") {

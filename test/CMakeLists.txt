@@ -134,6 +134,11 @@ add_xsection_tests(LO
    "MRSSM/pp_sqgl+cc/pp_sqgl+cc_BMP3_LO|pp_sqgl+cc_BMP3_LO"
    "MRSSM/pp_OO/pp_OO_BMP1_LO|pp_OO_BMP1_LO"
    "Sgluons/pp_OO/pp_OO_1000_LO|Sgluons/pp_OO_1000_LO"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_1000_LO|MSSM/pp_suLsuR_1500_1000_LO"
+   "MSSM/pp_susu/pp_susu_1500_1000_LO|MSSM/pp_susu_1500_1000_LO"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_1000_LO|MSSM/pp_sqsqdagger_1500_1000_LO"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_1000_LO|MSSM/pp_sqsq+cc_1500_1000_LO"
+   "MSSM/pp_glgl/pp_glgl_1500_1000_LO|MSSM/pp_glgl_1500_1000_LO"
 )
 
 add_xsection_tests(NLO
@@ -177,8 +182,24 @@ add_xsection_tests(NLO
    "MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|pp_sqgl+cc_1000_1500_DS"
    # pp -> sigma_O sigma_O
    "MRSSM/pp_OO/pp_OO_BMP1_NLO|pp_OO_BMP1_NLO"
-   # MSSM (pp_suLsuLdagger is switched off in main.cpp: it returns 0); DS at the default precision
-   # of the hard part takes about an hour here
+   # MSSM: squark pairs (NoDR, DR, DS), gluino pairs (NoDR, DR, DS), squark + gluino; the DS ones with
+   # --precision-hard=3
+   "MSSM/pp_suLsuLdagger/pp_suLsuLdagger_BMP1|MSSM/pp_suLsuLdagger_BMP1"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_1000|MSSM/pp_suLsuR_1500_1000"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DR|MSSM/pp_suLsuR_1500_2000_DR"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DS|MSSM/pp_suLsuR_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_susu/pp_susu_1500_1000|MSSM/pp_susu_1500_1000"
+   "MSSM/pp_susu/pp_susu_1500_2000_DR|MSSM/pp_susu_1500_2000_DR"
+   "MSSM/pp_susu/pp_susu_1500_2000_DS|MSSM/pp_susu_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_1000|MSSM/pp_sqsqdagger_1500_1000"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DR|MSSM/pp_sqsqdagger_1500_2000_DR"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS|MSSM/pp_sqsqdagger_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_1000|MSSM/pp_sqsq+cc_1500_1000"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DR|MSSM/pp_sqsq+cc_1500_2000_DR"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DS|MSSM/pp_sqsq+cc_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_glgl/pp_glgl_1000_1500|MSSM/pp_glgl_1000_1500"
+   "MSSM/pp_glgl/pp_glgl_1500_1000_DR|MSSM/pp_glgl_1500_1000_DR"
+   "MSSM/pp_glgl/pp_glgl_1500_1000_DS|MSSM/pp_glgl_1500_1000_DS|--precision-hard=3"
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1500|MSSM/pp_sqgl+cc_1500_1500"
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1000_DS|MSSM/pp_sqgl+cc_1500_1000_DS|--precision-hard=3"
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision-hard=3"
@@ -190,12 +211,13 @@ add_xsection_tests(NLO
 # (FORM overflows MaxTermSize), so RSymSQCD must refuse scheme = DR with an on-shell state
 add_test(
    NAME "NLO squark-gluino DR is refused"
-   COMMAND sh -c "\"$0\" \"$@\" 2>&1; exit 0" $<TARGET_FILE:RSymSQCD>
+   COMMAND sh -c "\"$0\" \"$@\" 2>&1; echo \"exit code $?\"" $<TARGET_FILE:RSymSQCD>
       --card=${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
-      --enable-born=0 --enable-virt=0 --enable-sc=0
 )
 set_tests_properties("NLO squark-gluino DR is refused" PROPERTIES
-   LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available")
+   LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available.*exit code 1\n"
+   # refused before the first integration
+   FAIL_REGULAR_EXPRESSION "Results for" TIMEOUT 20)
 
 # invalid input: an error message and exit code 1, not a crash or a cross section of 0
 # ------------------------------------------------------------------------------------------------------
@@ -210,6 +232,7 @@ endfunction()
 set(lo_card ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
 set(sgluon_card ${CMAKE_SOURCE_DIR}/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
 add_refusal_test("no run card" "Error: .*card.*required")
+add_refusal_test("delta_c above 1" "delta_c must be below 1" ${lo_card} --set technical.delta_c=3)
 add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
 add_refusal_test("malformed option value" "Error: .*abc.*precision-born" --precision-born=abc ${lo_card})
 add_refusal_test("precision 0" "Error: .*precision-hard.*at least 1" --precision-hard=0 ${lo_card})

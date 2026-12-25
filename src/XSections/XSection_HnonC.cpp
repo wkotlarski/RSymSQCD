@@ -171,6 +171,15 @@ std::array<double, 3> XSection_HnonC::integrate(
          this, nvec_, accuracy_rel, accuracy_abs, cuba_flags, seed, neval_min,
          neval_max, nstart, nincrease, nbatch, gridno, state_file, nullptr,
          &neval, &fail, integral, error, prob);
+      if (fail < 0) {
+         throw std::runtime_error("the integration of the hard part failed "
+                                  "(Vegas: dimension out of range)");
+      }
+      if (fail > 0) {
+         spdlog::get("console")->warn(
+            "Hard part: the accuracy wasn't reached with {} evaluations",
+            neval);
+      }
       result[0] += integral[0];
       result[1] += Sqr(error[0]);
       result[2] = std::max(result[2], prob[0]);
