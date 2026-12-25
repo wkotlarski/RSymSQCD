@@ -1,6 +1,6 @@
 # Validation of RSymSQCD: comparison data
 
-As of 2026-12-20. All three models (MRSSM, MSSM, sgluon simplified model) agree with independent codes: matrix
+As of 2026-12-25. All three models (MRSSM, MSSM, sgluon simplified model) agree with independent codes: matrix
 elements to 3e-11 or better, cross sections within the statistical errors. The open deviations are listed at the end.
 
 Cross sections are in fb. Unless stated otherwise: 13 TeV, MMHT2014nlo68cl, two-cutoff slicing with δS = 1e-4 to 1e-5
@@ -68,14 +68,59 @@ Dirac gluino are wrong, so GoSam is the reference for gluino-exchange channels.
 | pp → ũL ũL* | BMP1, μ = 1500 GeV | 0.514494(28) | MG5_aMC + GoSam 0.514428(91) | 0.7σ |
 | pp → ũL ũL* | BMP2, μ = 1500 GeV, DR | 0.30107(20) | MG5_aMC + GoSam + MadSTR istr=1 0.300923(55) | 0.7σ |
 | pp → ũL ũL* | BMP3, μ = 500 GeV, DR | 520.2(7) | MG5_aMC + GoSam + MadSTR istr=1 520.31(9) | 0.2σ |
-| pp → q̃ q̃ (ss) | m_q̃ 1500, m_g̃ 2000, m_O 100 TeV, DR | 6.4324(39) | MadSTR istr=1 (DR) 6.4331(36) | 0.13σ |
-| pp → q̃ q̃ (ss) | same, DS, Γ/m 1e-2 / 1e-3 / 1e-4 | 6.3580 / 6.3557 / 6.3555 | MadSTR istr=3 6.3601(38); grid 6.3536 | 0.1-0.6σ |
-| pp → q̃ q̃* (sb) | same, DS, Γ/m 1e-2 | 3.2287 | NNLL-fast grid 3.2393 | 0.3 % |
-| pp → q̃ q̃, q̃ q̃* | NNLL-fast points without an on-shell gluino | | NNLL-fast grid | ≤ 0.25 % |
+| pp → q̃_L q̃_R | m_q̃ 1500, m_g̃ 2000, m_O 100 TeV, DR / DS | 6.3999(38) / 6.3300(38) | MG5_aMC + GoSam + MadSTR 6.4005(36) / 6.3313(16) | 0.1σ / 0.3σ |
+| pp → q̃_L q̃_R | BMP1 | 19.712(11) | MG5_aMC + GoSam 19.716(5) | 0.3σ |
+| pp → q̃_L q̃_R | BMP2, DR / DS | 5.9129(38) / 5.8453(38) | MG5_aMC + GoSam + MadSTR 5.9117(14) / 5.8478(13) | 0.3σ / 0.6σ |
+| pp → q̃_L q̃_R | BMP3, DR | 172.29(18) | MG5_aMC + GoSam + MadSTR 172.29(4) | 0.0σ |
+| pp → q̃ q̃ (ss) | m_q̃ 1500, m_g̃ 2000, m_O 100 TeV, DR | 6.4325(38) | MadSTR istr=1 (DR) 6.4331(36) | 0.1σ |
+| pp → q̃ q̃ (ss) | same, DS, Γ/m 1e-2 / 1e-3 | 6.3581(38) / 6.3558(38) | MadSTR istr=3 6.3595(16) (1e-2); grid 6.3536(38) | 0.3-0.8σ |
+| pp → q̃ q̃ (ss) | m_q̃ 500, m_g̃ 3000, DR | 54.269(53) | MadSTR istr=1 54.246(37) | 0.4σ |
+| pp → q̃ q̃ (ss) | m_q̃ 500, m_g̃ 3000, DS, Γ/m 1e-2 / 3.3e-3 | 56.290(53) / 56.305(53) | MadSTR istr=3, corrected 56.288(42) / 56.304(67) | 0.0σ |
+| pp → q̃ q̃ (ss) | m_q̃ 500, m_g̃ 2000, DS, Γ/m 1e-2 | 203.76(18) | MadSTR istr=3, corrected 203.92(19) | 0.6σ |
+| pp → q̃ q̃ (ss) | m_q̃ 1000, m_g̃ 3000, DS, Γ/m 1e-2 | 11.550(9) | MadSTR istr=3, corrected 11.548(8) | 0.2σ |
+| pp → q̃ q̃ (ss) | NNLL-fast grid, 13 TeV, 25 points in m_q̃, m_g̃ = 0.5-3 TeV, m_O 2 and 100 TeV | | NNLL-fast grid | −0.14 to +0.08 %, mean −0.01 %, ≤ 1.1σ |
+| pp → q̃ q̃* (sb) | NNLL-fast grid, 13 TeV, 28 points, same range | | NNLL-fast grid | −0.19 to +0.14 %, mean 0.00 %, ≤ 1.7σ |
+| ss / sb | NNLL-fast grids, 13.6 TeV, 8 / 6 points, same range | | NNLL-fast grid | −0.13 to +0.09 %, ≤ 1.3σ / −0.13 to +0.19 %, ≤ 1.7σ |
 | Paper tables, squark pairs | 1707.04557 draft setup | | Draft tables | within 1σ, except the BMP1 gu (DR) row of the draft, which predates the DR fix |
 
-The NNLL-fast grids use DS (MadSTR istr=3). With m_g̃ just above m_q̃, RSymSQCD with DR is up to 2 % higher; that is
-the DR − DS difference, shown by the MadSTR runs above.
+"ss" is pp_sqLsqR+cc, "sb" is pp_sqsqdagger; q̃_L q̃_R is pp_sqLsqR, i.e. ss without the charge-conjugate process. The ss,
+sb and 1500, 2000 rows use the set-up of the NNLL-fast grids: PDF4LHC21_40_pdfas, μ = m_q̃.
+
+The NNLL-fast grids use DS (MadSTR istr=3, Γ/m = 3.2e-3). With m_g̃ just above m_q̃, RSymSQCD with DR is up to 2 % higher;
+that is the DR − DS difference, shown by the MadSTR runs above. The grid comparison uses the scheme of the grid.
+
+**MadSTR and the ss grids at light squarks and heavy gluinos.** There the ss grids are too high, and the grid rows above leave
+these points out:
+
+| √S, m_q̃, m_g̃, m_O | Grid | RSymSQCD, DS | Grid / RSymSQCD − 1 |
+| --- | --- | --- | --- |
+| 13 TeV, 500, 2000, 100 TeV | 205.03(12) | 203.76(18) | +0.6 % |
+| 13 TeV, 500, 3000, 100 TeV | 58.73(5) | 56.29(5) | +4.3 % |
+| 13 TeV, 1000, 3000, 100 TeV | 11.574(8) | 11.550(9) | +0.2 % |
+| 13.6 TeV, 500, 2000, 100 TeV | 228.49(16) | 227.00(20) | +0.7 % |
+| 13.6 TeV, 500, 3000, 100 TeV | 66.07(5) | 63.29(6) | +4.4 % |
+| 13.6 TeV, 500, 3000, 2 TeV | 59.82(4) | 56.58(6) | +5.7 % |
+| 13.6 TeV, 1000, 3000, 100 TeV | 13.608(12) | 13.594(10) | +0.1 % |
+
+Cause: `get_pdf_flux_ratio` in MadSTR's `transform_os.f` sets the on-shell subtraction term to 0 if the energy of a reshuffled
+incoming parton exceeds the beam energy. MadGraph passes the momenta in the frame where the squark pair has p_z = 0, not in the
+lab frame, so points with x < 1 lose the term too, and their on-shell gluino stays in the cross section with a weight ∝ 1/Γ.
+"Corrected" in the table further up means that line removed (the test x > 1 follows it). Checks (2026-12-25):
+
+- With the line removed MadGraph agrees with RSymSQCD (three rows above, at two widths for 500, 3000).
+- The subtracted real emission of MadSTR and RSymSQCD agrees point by point; the condition above reproduces MadSTR's zeros exactly.
+- The dropped terms of the u g channel (500, 3000, Γ/m 1e-2) integrate to 0.1517(16) fb with MadGraph's integrator and to
+  0.1504(6) fb with an independent program.
+- Released MadSTR gives less than the full effect, because the narrow peak is undersampled: in the u u channel, runs of 2 million
+  points show 0.108(16) fb with underestimated errors (0.073 fb if weighted with them), runs of 20 million 0.155(8) fb.
+- GoSam and RSymSQCD virtuals agree at these masses to 1e-6, and the DR results agree (54.269(53) and 54.246(37) fb).
+
+The full size of the terms, relative to the grid, is above 0.1 % at 85 of the 325 mass points with m_g̃ > m_q̃ (m_q̃ ≤ 1.4 TeV,
+m_g̃ ≥ 1.4 TeV), above 1 % at 32 (m_q̃ ≤ 0.9 TeV, m_g̃ ≥ 1.9 TeV) and at most 6 % (500, 3000), nearly the same at 13 and 13.6 TeV. The
+grids contain a random part of it. sb is not affected within 0.2 %: its cross section is about 90 times larger there.
+
+DS results depend on the frame of the reshuffling at O(Γ/m): RSymSQCD uses the partonic centre-of-mass frame; in MadGraph's frame
+ss is 0.04 % higher at m_q̃ 1500, m_g̃ 2000 and at BMP2, and 0.01 % lower at 500, 3000 (all at Γ/m = 1e-2).
 
 MRSSM processes without an external NLO reference are checked by pole cancellation, δS/δC independence and, where
 possible, a limit:

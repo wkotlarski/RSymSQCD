@@ -276,6 +276,11 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
   them when a matrix element changes, and add new functions to them.
 - The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
+- MadSTR (all versions up to at least 2025-09) with DS (istr 3-6) leaves part of an on-shell resonance in the cross section if it is
+  much heavier than the final state: `get_pdf_flux_ratio` (`transform_os.f`) compares the reshuffled parton energies, given in
+  MadGraph's frame, with the beam energy. Remove that line (the test x > 1 after it is right) before comparing. The ss NNLL-fast grids
+  are too high for this reason at m_sq < 1.4 TeV and m_gl > 1.4 TeV (up to 6 %, see `VALIDATION.md`).
+- MadGraph's error is too small when narrow peaks are undersampled: compare several seeds or the steps `res_*.txt` of a run.
 - The cross sections in 1707.04557 (Sec. 5, Tabs. 3-5) were computed with MadGraph5_aMC@NLO + GoSam and
   hand-written counterterms in `ancillary/MG-validation/matrix.f90` ("method 2"); RSymSQCD (slicing) was
   the cross-check. The original file (git 2d21a2f) had a wrong gg -> q̃ q̃* counterterm (fixed in c79f0a4):
