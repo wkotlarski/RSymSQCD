@@ -19,4 +19,5 @@ double MRSSM::matrixVirt_ug_suLglbar(const double alphas, const double S, const 
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_ug_suLglbar: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

@@ -29,7 +29,6 @@ public:
 
    // virtual
    double matrixVirt_uu_suLsuR(double, double, double, double, int, int, double) const;
-   double matrixVirt_ud_suLsdR(double, double, double, double, int, int, double) const;
 
    // soft
    double matrixSoft_uu_suLsuRg_dp(double, double, double) const;
@@ -120,10 +119,7 @@ public:
    double matrixHard_gu_glglbaru_DS_res35(double, std::array<std::array<double, 4>, 5> const&) const;
    double matrixHard_gu_glglbaru_DS_res45(double, std::array<std::array<double, 4>, 5> const&) const;
 
-   double matrixTree_ubarg_suLdaggergl(double, double, double, int) const;
    double matrixTree_ug_suLglbar(double, double, double, int) const;
-   double matrixTree_ubarg_suRdaggerglbar(double, double, double, int) const;
-   double matrixTree_ug_suRgl(double, double, double, int) const;
 
    // ------------------------------------------------------------------------------------
    //    squark + gluino at NLO: u g -> suL glbar (+X); the processes with suR gl and the

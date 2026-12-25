@@ -18,4 +18,5 @@ double MRSSM::matrixVirt_uubar_sigmaOsigmaO(const double alphas, const double S,
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_uubar_sigmaOsigmaO: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

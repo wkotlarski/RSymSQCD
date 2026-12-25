@@ -39,6 +39,10 @@ struct DiagramSubtraction {
 class XSection_HnonC : public XSection {
 public:
    using Momenta = std::array<std::array<double, 4>, 5>;
+   /// point of the unit cube: tau, the 2 -> 3 phase space and, with diagram
+   /// subtraction, the momentum fraction that samples the luminosity tails of
+   /// the subtraction terms (unused without DS)
+   using Point = std::array<double, 7>;
 
    XSection_HnonC(
       XSectionParameters const& parameters,
@@ -51,38 +55,55 @@ public:
    );
 
    /// soft_collinear: S+HC of the channel; with diagram subtraction, the
-   /// accuracy is absolute, the relative accuracy times |S+HC|
-   std::array<double, 3> integrate(std::optional<std::array<double, 3>> const& soft_collinear = std::nullopt);
-   double integrand(std::array<double, 7> const&) const;
+   /// accuracy is absolute, the relative accuracy times |S+HC|.
+   /// accuracy_scale > 0 (channels without S+HC): the accuracy is also
+   /// absolute, the relative accuracy times accuracy_scale
+   std::array<double, 3> integrate(
+      std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
+      double accuracy_scale = 0.);
+   double integrand(Point const &) const;
 
-private:
+ private:
    struct PhaseSpacePoint {
       Momenta p;
-      double x1, x2, shat;
-      double jacobian; ///< of the map from the unit cube to dx1 dx2 dE_j dE_1 dcos/pi dphi dpsi
-      double jac_x;    ///< the part of the jacobian from x1 and x2
+      double tau, shat;
+      double v_tail;   ///< xx[6], see Point
+      double jacobian; ///< of the map from the unit cube to dtau dE_j dE_1
+                       ///< dcos/pi dphi dpsi
+      double jac_x;    ///< the part of the jacobian from tau
       bool mirrorable {false}; ///< see resonant_phase_space
    };
    /// 2 -> 3 phase space with variables adapted to the soft and collinear cuts
-   std::optional<PhaseSpacePoint> phase_space(std::array<double, 7> const&) const;
+   std::optional<PhaseSpacePoint> phase_space(Point const &) const;
    /// 2 -> 3 phase space along the Breit-Wigner of a resonance; mirror gives
    /// the point with s - M^2 -> M^2 - s
-   std::optional<PhaseSpacePoint> resonant_phase_space(std::array<double, 7> const&, DiagramSubtraction::Resonance const&, bool mirror = false) const;
+   std::optional<PhaseSpacePoint>
+   resonant_phase_space(Point const &, DiagramSubtraction::Resonance const &,
+                        bool mirror = false) const;
    /// densities of the two maps w.r.t. dE_j dE_1 dcos/pi dphi dpsi
    double density_channel0(PhaseSpacePoint const&) const;
    // mass of the final-state particle p[i], i = 2 or 3
    double mass(int i) const { return i == 2 ? m1_ : m2_; }
    double density_resonance(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
+   /// lower end of the Breit-Wigner variable theta of a resonance, which
+   /// depends only on its massive decay product (set in integrate())
+   double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
-   /// sum over the flavours of f(x1) f(x2)
-   double parton_luminosity(double x1, double x2) const;
+   /// the parton luminosity L(tau) from the table built in integrate(): the
+   /// matrix elements don't depend on the boost of the partonic system, so the
+   /// integral over its rapidity is done in the luminosity
+   double luminosity_table(double tau) const;
+   void build_luminosity_table();
    /// the integrand at one phase-space point, without the jacobian
    double weight(PhaseSpacePoint const&) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]
    double breit_wigner(Momenta const&, int squark) const;
    /// DS subtraction term of one resonance, without the jacobian
    double subtraction_term(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
+   /// one-point estimate of the two tails x > x_min of L(tau), with ln x = v ln
+   /// x_min
+   double luminosity_tails_sample(double tau, double x_min, double v) const;
 
    const double dS_;
    const double dC_;
@@ -91,6 +112,18 @@ private:
    std::optional<DiagramSubtraction> ds_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
+   /// L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln L
+   /// is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b near
+   /// 1), and ln L (0 where L <= 0)
+   std::vector<double> lumi_, log_lumi_;
+   /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
+   /// around positive and of similar size), otherwise L
+   std::vector<char> interpolate_log_;
+   double logit_min_{}, logit_step_{};
+   /// constants of the phase-space maps, set in integrate()
+   double log_tau_min_{}, log_dC_{};
+   /// theta_lo() for a resonance decaying into p[2] and p[3]
+   std::array<double, 2> theta_lo_{};
 };
 
 #endif // XSECTION_HNONC_H_

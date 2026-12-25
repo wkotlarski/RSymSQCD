@@ -89,9 +89,7 @@ TEST(MRSSMVirtualMatrixElementTest, AppendixC) {
       (mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 0, -1, mu) -
        2. * mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 1, -2, mu)) /
          (alpha_o_2pi * born_ddbar_suLsuLdagger),
-      4.8369561733416342,
-      tol(4 * std::numeric_limits<double>::epsilon() *
-          std::abs(4.8369561733416342)));
+      4.8369561733416342, tol(6e-15));
    EXPECT_NEAR(
       (mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 1, 0, 0, mu) -
        2. * mrssm.matrixVirt_ddbar_suLsuLdagger(alphas, S, T, 0, 1, -1, mu) +

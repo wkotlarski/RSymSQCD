@@ -28,7 +28,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -Bbuild -DLT_PREFIX=/home/runner/work/LoopTools -DCUBA_PREFIX=/home/runner/work/Cuba -DLHAPDF6_ROOT_DIR=/home/runner/work/LHAPDF -DENABLE_TESTS=On -DCMAKE_CXX_COMPILER=clang++ -DENABLE_COVERAGE=On
+          cmake -Bbuild -DLT_PREFIX=/home/runner/work/LoopTools -DCUBA_PREFIX=/home/runner/work/Cuba -DLHAPDF6_ROOT_DIR=/home/runner/work/LHAPDF -DENABLE_TESTS=On -DCMAKE_CXX_COMPILER=clang++ -DENABLE_COVERAGE=On -DENABLE_WERROR=On
           cmake --build build -j2
 
       - name: Test MEs

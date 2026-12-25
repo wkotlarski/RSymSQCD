@@ -2,6 +2,11 @@
 
 #include <boost/property_tree/ptree.hpp>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -68,4 +73,225 @@ apply_card_overrides(boost::property_tree::ptree &card,
       applied.push_back({std::move(key), std::move(value), added});
    }
    return applied;
+}
+
+std::string to_string(Scheme scheme) {
+   return scheme == Scheme::DS ? "DS" : "DR";
+}
+
+namespace {
+
+/// collects the problems of a run card, to report all of them at once
+class CardReader {
+ public:
+   explicit CardReader(boost::property_tree::ptree const &card) : card_(card) {}
+
+   void error(std::string const &message) { errors_.push_back(message); }
+   std::vector<std::string> const &errors() const { return errors_; }
+
+   std::optional<std::string> raw(std::string const &key) const {
+      if (auto v = card_.get_optional<std::string>(key)) {
+         return trim(*v);
+      }
+      return std::nullopt;
+   }
+
+   std::optional<std::string> string(std::string const &key, bool required) {
+      auto v = raw(key);
+      if (!v || v->empty()) {
+         if (required) {
+            error("missing " + key);
+         }
+         return std::nullopt;
+      }
+      return v;
+   }
+
+   std::optional<double> number(std::string const &key, bool required) {
+      const auto v = string(key, required);
+      if (!v) {
+         return std::nullopt;
+      }
+      try {
+         std::size_t pos = 0;
+         const double x = std::stod(*v, &pos);
+         if (pos == v->size() && std::isfinite(x)) {
+            return x;
+         }
+      } catch (std::exception const &) {
+      }
+      error(key + " = " + *v + " isn't a number");
+      return std::nullopt;
+   }
+
+   std::optional<double> positive(std::string const &key, bool required) {
+      const auto x = number(key, required);
+      if (x && *x <= 0.) {
+         error(key + " must be positive");
+         return std::nullopt;
+      }
+      return x;
+   }
+
+   std::optional<int> integer(std::string const &key, bool required) {
+      const auto x = number(key, required);
+      if (x && *x != std::round(*x)) {
+         error(key + " must be an integer");
+         return std::nullopt;
+      }
+      return x ? std::optional<int>(static_cast<int>(*x)) : std::nullopt;
+   }
+
+   bool has(std::string const &key) const { return raw(key).has_value(); }
+
+ private:
+   boost::property_tree::ptree const &card_;
+   std::vector<std::string> errors_;
+};
+
+const std::map<std::string, std::set<std::string>> card_keys{
+   {"collider", {"sqrt_s", "pdf", "mu_r", "mu_f"}},
+   {"process", {"model", "process", "order", "squark_flavours"}},
+   {"masses", {"squarks", "gluino", "top", "pseudoscalar_sgluon", "sgluon"}},
+   {"technical",
+    {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library"}},
+   {"developer", {"eta_sign", "delta"}}};
+
+/// the masses each model needs (and allows)
+const std::map<std::string, std::set<std::string>> model_masses{
+   {"MRSSM", {"squarks", "gluino", "top", "pseudoscalar_sgluon"}},
+   {"MSSM", {"squarks", "gluino", "top"}},
+   {"Sgluons", {"sgluon", "top"}}};
+
+constexpr const char *old_format_hint =
+   "this run card has the format before version 1.0.0; rename [collider "
+   "setup] to [collider], sqrt_S to sqrt_s, [technical parameters] to "
+   "[technical], dS to delta_s, dC to delta_c; WidthOverMass < 0 becomes "
+   "scheme = DR, WidthOverMass > 0 becomes scheme = DS and width_over_mass = "
+   "<value>; eta_sign and delta move to [developer] (or are left out: "
+   "defaults -1 and 0). utils/convert_run_card.py in the git repository "
+   "converts a card.";
+
+} // anonymous namespace
+
+RunCard read_run_card(boost::property_tree::ptree const &card) {
+   CardReader r(card);
+
+   if (card.get_child_optional("collider setup") ||
+       card.get_child_optional("technical parameters")) {
+      throw std::invalid_argument(old_format_hint);
+   }
+
+   // unknown sections and keys (also top-level entries outside a section)
+   for (auto const &[section, keys] : card) {
+      const auto known = card_keys.find(section);
+      if (known == card_keys.end()) {
+         r.error(keys.empty() && !keys.data().empty()
+                    ? "entry " + section + " outside of a section"
+                    : "unknown section [" + section + "]");
+         continue;
+      }
+      for (auto const &key : keys) {
+         if (!known->second.count(key.first)) {
+            r.error("unknown key " + section + "." + key.first);
+         }
+      }
+   }
+
+   RunCard c;
+   c.sqrt_s = r.positive("collider.sqrt_s", true).value_or(0.);
+   c.pdf = r.string("collider.pdf", true).value_or("");
+   c.mu_r = r.positive("collider.mu_r", true).value_or(0.);
+   c.mu_f = r.positive("collider.mu_f", true).value_or(0.);
+
+   c.model = r.string("process.model", true).value_or("");
+   c.process = r.string("process.process", true).value_or("");
+   c.order = r.string("process.order", true).value_or("");
+   if (!c.order.empty() && c.order != "LO" && c.order != "NLO") {
+      r.error("process.order = " + c.order + ": LO or NLO");
+   }
+   const auto masses = model_masses.find(c.model);
+   if (!c.model.empty() && masses == model_masses.end()) {
+      r.error("process.model = " + c.model + ": MRSSM, MSSM or Sgluons");
+   }
+   if (r.has("process.squark_flavours")) {
+      if (c.model != "MSSM") {
+         r.error("process.squark_flavours is only for the MSSM");
+      } else if (auto n = r.integer("process.squark_flavours", false)) {
+         if (*n < 1 || *n > 5) {
+            r.error("process.squark_flavours must be 1 to 5");
+         } else {
+            c.squark_flavours = *n;
+         }
+      }
+   }
+
+   if (masses != model_masses.end()) {
+      auto mass = [&](std::string const &name) -> std::optional<double> {
+         const std::string key = "masses." + name;
+         if (!masses->second.count(name)) {
+            if (r.has(key)) {
+               r.error(key + " isn't a parameter of the " + c.model);
+            }
+            return std::nullopt;
+         }
+         return r.positive(key, true);
+      };
+      c.squarks = mass("squarks");
+      c.gluino = mass("gluino");
+      c.top = mass("top");
+      c.pseudoscalar_sgluon = mass("pseudoscalar_sgluon");
+      c.sgluon = mass("sgluon");
+   }
+
+   c.delta_s = r.positive("technical.delta_s", false).value_or(c.delta_s);
+   c.delta_c = r.positive("technical.delta_c", false).value_or(c.delta_c);
+   if (c.delta_s >= 1.) {
+      r.error("technical.delta_s must be below 1");
+   }
+   if (const auto scheme = r.string("technical.scheme", false)) {
+      if (*scheme == "DR") {
+         c.scheme = Scheme::DR;
+      } else if (*scheme == "DS") {
+         c.scheme = Scheme::DS;
+      } else {
+         r.error("technical.scheme = " + *scheme + ": DR or DS");
+      }
+   }
+   const auto width = r.positive("technical.width_over_mass", false);
+   if (c.scheme == Scheme::DS) {
+      if (!width && !r.has("technical.width_over_mass")) {
+         r.error("technical.width_over_mass is required with scheme = DS");
+      }
+      c.width_over_mass = width.value_or(0.);
+   } else if (r.has("technical.width_over_mass")) {
+      r.error("technical.width_over_mass is only for scheme = DS");
+   }
+
+   if (const auto library = r.string("technical.loop_library", false)) {
+      if (*library == "LoopTools" || *library == "Collier") {
+         c.loop_library = *library;
+      } else {
+         r.error("technical.loop_library = " + *library +
+                 ": LoopTools or Collier");
+      }
+   }
+
+   if (const auto eta = r.integer("developer.eta_sign", false)) {
+      if (*eta != 1 && *eta != -1) {
+         r.error("developer.eta_sign must be -1 or 1");
+      } else {
+         c.eta_sign = *eta;
+      }
+   }
+   c.delta = r.number("developer.delta", false).value_or(c.delta);
+
+   if (!r.errors().empty()) {
+      std::string message = "invalid run card:";
+      for (auto const &e : r.errors()) {
+         message += "\n   " + e;
+      }
+      throw std::invalid_argument(message);
+   }
+   return c;
 }

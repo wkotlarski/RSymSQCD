@@ -15,11 +15,12 @@ public:
    {};
 
    std::array<double, 3> integrate();
-   double integrand(const double xx[]);
 
 private:
-   double alphas_ {}; ///< alpha_s(muR), set in integrate()
-   std::function<double(double, double, double, double, int, int, double)> f;
+  double dsigma_dT(double s, double T) const;
+
+  double alphas_{}; ///< alpha_s(muR), set in integrate()
+  std::function<double(double, double, double, double, int, int, double)> f;
 };
 
 #endif // XSECTION_VIRT_H_

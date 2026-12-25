@@ -1,0 +1,95 @@
+#ifndef RSYMSQCD_QUADRATURE_HPP
+#define RSYMSQCD_QUADRATURE_HPP
+
+#include <boost/math/quadrature/gauss.hpp>
+#include <boost/math/quadrature/gauss_kronrod.hpp>
+
+#include <algorithm>
+#include <functional>
+#include <vector>
+
+namespace quadrature {
+
+struct Result {
+   double value{};
+   double error{};     ///< |Kronrod - Gauss| summed over the intervals
+   long evaluations{}; ///< number of integrand evaluations
+};
+
+/// 15-point Gauss-Kronrod rule on [a, b] (error estimate from the embedded
+/// 7-point Gauss rule)
+Result gauss_kronrod_15(std::function<double(double)> const &f, double a,
+                        double b);
+
+/// Integrand evaluated at many points at once (e.g. in parallel processes)
+using BatchFunction =
+   std::function<std::vector<double>(std::vector<double> const &)>;
+
+/// Adaptive 15-point Gauss-Kronrod on [a, b] until
+/// error <= max(rel_tol |value|, l1_tol * integral of |f|).
+/// l1_tol > 0 is for inner integrals of nested ones: where the integral is
+/// small compared with its integrand (a zero of a partonic cross section), a
+/// relative accuracy of the value is neither needed nor reachable with an
+/// integrand that has rounding noise (LoopTools near large mass ratios).
+/// Starts with initial_intervals equal intervals; in each step all intervals
+/// with more than their share of the allowed error are bisected, and the nodes
+/// of all new intervals are evaluated in one call of f. Warns (logger
+/// "console") when max_intervals is reached before the accuracy.
+Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
+                              double rel_tol, int initial_intervals = 4,
+                              int max_intervals = 2000, double l1_tol = 0.);
+
+/// The same for an integrand evaluated point by point in this process
+Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
+                              double b, double rel_tol,
+                              int initial_intervals = 1,
+                              int max_intervals = 2000, double l1_tol = 0.);
+
+/// Evaluates f at all xs in up to nproc forked processes (in this process if
+/// nproc <= 1). For integrands with global state that can't run in threads,
+/// such as LoopTools.
+std::vector<double> map_in_processes(std::vector<double> const &xs,
+                                     std::function<double(double)> const &f,
+                                     int nproc);
+
+/// number of processes for map_in_processes: CUBACORES if set (as for Cuba),
+/// else the number of cores
+int number_of_processes();
+
+/// {a, b} and the points t(k) of all knots k that lie inside (a, b), sorted
+template <class T>
+std::vector<double> breakpoints(double a, double b,
+                                std::vector<double> const &knots, T const &t) {
+   std::vector<double> p{a, b};
+   for (double k : knots) {
+      const double y = t(k);
+      if (y > a && y < b) {
+         p.push_back(y);
+      }
+   }
+   std::sort(p.begin(), p.end());
+   return p;
+}
+
+/// sum of the integrals of f over the intervals between consecutive points p,
+/// with an N-point Gauss rule (N < 10) or the 15-point Gauss-Kronrod rule (N =
+/// 15) on each: for integrands that are smooth only piecewise (PDFs between
+/// their grid knots)
+template <int N, class F>
+double integrate_pieces(F const &f, std::vector<double> const &p) {
+   double sum = 0.;
+   for (std::size_t i = 0; i + 1 < p.size(); ++i) {
+      if constexpr (N == 15) {
+         sum += boost::math::quadrature::gauss_kronrod<double, 15>::integrate(
+            f, p[i], p[i + 1], 0, 0.);
+      } else {
+         sum += boost::math::quadrature::gauss<double, N>::integrate(f, p[i],
+                                                                     p[i + 1]);
+      }
+   }
+   return sum;
+}
+
+} // namespace quadrature
+
+#endif // RSYMSQCD_QUADRATURE_HPP

@@ -31,6 +31,7 @@ of 1e-9 off resonance, so they test the full matrix element of the DS code.
 | --- | --- | --- | --- |
 | MRSSM | q q̄, gg → q̃ q̃*; qq → q̃ q̃ | Born, all channels | 1e-15 |
 | MRSSM | Squark pairs | Real emission, 9 channels (uu, gu → ũL ũR ū, u ū, d d̄, gg, gu, g ū, gd, g d̄) | 3e-11 |
+| MRSSM | q q′ → q̃ q̃′ g covered by uu → ũL ũR g: u d → ũL d̃R g at (p1, p2) + (p2, p1) = uu → ũL ũR g; also u s, and b b → b̃1 b̃2 g = uu (massless b); u d → ũR d̃L g = u d → ũL d̃R g; u d → ũL d̃L g has no diagrams (R-symmetry). The u d term alone is 12-99 % of uu, so the identity isn't trivial (MG only, 2026-12-22) | Real emission, MG vs MG | 2.2e-16 |
 | MRSSM | u d̄ → ũL d̃L* | Born | 9e-16 |
 | MRSSM | u d̄ → ũL d̃L* g | Real emission | 9e-13 |
 | MRSSM | g u → ũL d̃L* d | Real emission, no DR / DS | 1.7e-11 / 2.5e-13 |
@@ -187,6 +188,23 @@ Single channels, MG5_aMC patched vs RSymSQCD: gg only at m_O = 300 GeV 83507(15)
 48.45(2) vs 48.42; q q̄ only at 1 TeV 5.426(2) vs 5.427(2). The same bug affected the Dirac gluino pair: gg only at
 m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
 
+## Integration: factorised luminosity × partonic cross section vs the old 3D/4D Cuba integration
+
+The integrators were rewritten (2026-12-21) as σ = ∫dτ L(τ) σ̂(τS), with the PDF integrals split at the PDF grid
+knots (see CLAUDE.md, Numerics). Compared with the previous code (Cuhre/Divonne over x1, x2, T, z; Vegas over
+x1, x2 and the 2 → 3 phase space), MRSSM σ_O pair (13.6 TeV, MSHT20, m_O = 1 TeV, m_q̃ = m_g̃ = 1.5 TeV),
+pp_sqsqdagger BMP2 DR and pp_sqgl+cc 1500/1000 DS, every channel and part:
+
+| Part | Agreement with the old code | Notes |
+| --- | --- | --- |
+| Born | ≤ 0.05σ (≤ 3·10⁻⁸) | new errors 10-100 times smaller |
+| Virtual | ≤ 0.13σ | ~300 times fewer loop evaluations |
+| S+HC | ≤ 5.5·10⁻⁶ relative (up to ~10σ of Cuhre's errors) | new values stable to ≤ 3·10⁻⁷ under a change of the z map and of the Gauss rule (7 vs 15 points per knot interval) and to 10⁻¹⁰ in the requested precision; the old Cuhre runs don't converge at precision 7 |
+| Hard (no DS / DR / DS) | ≤ 0.36σ | DS subtraction term with MadSTR's rescaled-x luminosity (tails x > resc sampled by Vegas) |
+
+The 11 NLO test references whose S+HC parts moved by more than 2σ of their old errors (2.5·10⁻⁷ to 5.5·10⁻⁶
+relative, all in gq channels) were regenerated with the new code.
+
 ## Open deviations and what isn't covered
 
 - Tab. 5 of 1707.04557 (ũL ũL*, MMHT2014nlo, 13 TeV) gives 0.512 / 0.301 / 502 fb at BM1-3, against 0.5145 / 0.3011 /
@@ -195,8 +213,6 @@ m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
   block lacks the squark mass counterterm. Rerun with that gg counterterm (2026-12-20): 0.51491(9), 0.30261(6) and
   558.30(9) fb, i.e. +0.1 %, +0.6 % and +7.3 %, while the paper is −0.5 %, 0 % and −3.5 %. So the old counterterm
   isn't the cause, and the paper's BM1 and BM3 values are not reproduced. Tab. 4 (ũL ũR) agrees.
-- Four NLO test references (ũL ũL* BMP1 and BMP2, q̃L q̃R BMP2, q̃L q̃R + c.c. BMP2) differ in the soft+collinear part by about 5e-6 relative (2-6σ). The references predate the precision
-  change of commit b728b4a and quote errors 10 times smaller than the current ones.
 - gg → q̃ g̃ with DR isn't generated (FORM runs out of memory); DS is available for that channel.
 - φ_O (scalar sgluon) pair production isn't implemented. Its mass counterterm, δm_O² + 8 m_g̃ δm_g̃, is checked only
   for its UV divergence (equal to that of the on-shell δm_φ²).

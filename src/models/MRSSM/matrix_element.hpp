@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 using boost::math::pow;
 // the generated virtual matrix elements call A0, B0i, ... and use the

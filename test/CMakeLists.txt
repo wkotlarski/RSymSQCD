@@ -179,7 +179,7 @@ add_xsection_tests(NLO
 )
 
 # squark + gluino with diagram removal: the gg -> sq gl qbar DR matrix elements weren't generated
-# (FORM overflows MaxTermSize), so RSymSQCD must refuse WidthOverMass < 0 with an on-shell state
+# (FORM overflows MaxTermSize), so RSymSQCD must refuse scheme = DR with an on-shell state
 add_test(
    NAME "NLO squark-gluino DR is refused"
    # RSymSQCD aborts with the uncaught exception, which ctest counts as a failure whatever the output
@@ -225,7 +225,7 @@ endfunction()
 # Tab. 3: sigma_LO with LO and NLO PDFs, K(LO) = NLO / LO(LO PDF), K(NLO) = NLO / LO(NLO PDF).
 # Each row is split into the LO-PDF columns (sigma_LO, K(LO)), which agree in every row, and the
 # NLO-PDF columns (sigma_LO, K(NLO)), which agree only for sqLsqR at BMP2 and BMP3. Elsewhere the
-# paper's K(NLO) is 0.5-1 % below ours (ours: sqLsqR BMP1 1.767; sqsqdagger 1.634, 1.527, 1.487) and
+# paper's K(NLO) is 0.5-1 % below ours (ours: sqLsqR BMP1 1.766; sqsqdagger 1.634, 1.527, 1.487) and
 # its sigma_LO(NLO PDF) at sqsqdagger BMP2 is 1.78 (ours 1.7745). The paper's columns don't fit
 # each other there either: at sqLsqR BMP1 its NLO 19.72 / 11.2 = 1.76, not 1.75. At sqsqdagger
 # BMP1 the NLO moved since (4.409 -> 4.440) with the fix of the q qbar' channels.
@@ -257,7 +257,7 @@ foreach(row IN ITEMS
       "NLO=MRSSM/${proc}/${proc}_${nlo}.ini"
       "LO:${lo_lopdf}:${tol}" "NLO/LO:${k_lo}:digits")
    add_published_test("arXiv:1707.04557 Tab. 3, ${proc} ${bm}, NLO PDF columns"
-      "LO_NLOPDF=MRSSM/${proc}/${proc}_${bm}_LO.ini|--set|collider setup.pdf=MMHT2014nlo68cl"
+      "LO_NLOPDF=MRSSM/${proc}/${proc}_${bm}_LO.ini|--set|collider.pdf=MMHT2014nlo68cl"
       "NLO=MRSSM/${proc}/${proc}_${nlo}.ini"
       "LO_NLOPDF:${lo_nlopdf}:${tol}" "NLO/LO_NLOPDF:${k_nlo}:digits" ${disabled})
 endforeach()
@@ -295,7 +295,7 @@ foreach(row IN ITEMS
          set(disabled DISABLED)
       endif()
       add_published_test("arXiv:1707.04557 Tab. ${tab}, ${proc} ${bm}, ${pdf}"
-         "NLO=MRSSM/${proc}/${proc}_${bm}.ini|--set|collider setup.pdf=${pdf}"
+         "NLO=MRSSM/${proc}/${proc}_${bm}.ini|--set|collider.pdf=${pdf}"
          "NLO:${value}:digits:2e-3" ${disabled})
    endforeach()
 endforeach()
@@ -334,7 +334,7 @@ foreach(row IN ITEMS
             set(disabled DISABLED)
          endif()
          add_published_test("arXiv:1611.06622 Tab. ${tab}, sgluon pair, m_O = ${m}, ${sqrtS} TeV"
-            "${order}=Sgluons/pp_OO/pp_OO_1000_${order}.ini|--set|masses.sgluon=${m}|--set|collider setup.mu_r=${m}|--set|collider setup.mu_f=${m}|--set|collider setup.sqrt_S=${sqrtS}e3"
+            "${order}=Sgluons/pp_OO/pp_OO_1000_${order}.ini|--set|masses.sgluon=${m}|--set|collider.mu_r=${m}|--set|collider.mu_f=${m}|--set|collider.sqrt_s=${sqrtS}e3"
             "${order}:${value}:${tol}" ${disabled})
       endforeach()
    endforeach()
@@ -361,10 +361,10 @@ foreach(row IN ITEMS
    list(GET row 3 m)
    list(GET row 4 lo)
    list(GET row 5 nlo)
-   set(common "--set|masses.sgluon=${m}|--set|collider setup.mu_r=${m}|--set|collider setup.mu_f=${m}|--set|collider setup.sqrt_S=${sqrtS}e3")
+   set(common "--set|masses.sgluon=${m}|--set|collider.mu_r=${m}|--set|collider.mu_f=${m}|--set|collider.sqrt_s=${sqrtS}e3")
    add_published_test("RSymSQCD paper, sgluon pair, m_O = ${m}, ${sqrtS} TeV"
-      "LO=Sgluons/pp_OO/pp_OO_1000_LO.ini|${common}|--set|collider setup.pdf=${lo_pdf}"
-      "NLO=Sgluons/pp_OO/pp_OO_1000_NLO.ini|${common}|--set|collider setup.pdf=${nlo_pdf}"
+      "LO=Sgluons/pp_OO/pp_OO_1000_LO.ini|${common}|--set|collider.pdf=${lo_pdf}"
+      "NLO=Sgluons/pp_OO/pp_OO_1000_NLO.ini|${common}|--set|collider.pdf=${nlo_pdf}"
       "LO:${lo}:digits" "NLO:${nlo}:digits:2e-3")
 endforeach()
 

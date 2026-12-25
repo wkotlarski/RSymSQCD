@@ -16,4 +16,5 @@ double Sgluons::matrixVirt_gg_OO(const double alphas, const double S, const doub
    else if (Dminus4SeriesCoeff == 2) {
       return 0;
    }
+   throw std::invalid_argument("matrixVirt_gg_OO: Dminus4SeriesCoeff must be 0, 1 or 2");
 }

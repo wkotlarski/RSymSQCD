@@ -1,6 +1,5 @@
 double MSSM::matrixTree_udbar_suLsdRdagger(const double alphas, const double S, const double T, const int Dminus4SeriesCoeff) const {
    const double MassGlu2 = pow<2>(MassGlu);
-   const double MassSq2 = pow<2>(MassSq);
    double res = 0.;
    if (Dminus4SeriesCoeff == 0) {
       res = (32*(alphas*alphas)*MassGlu2*(pi*pi)*S)/(9.*pow<2>(MassGlu2 - T));

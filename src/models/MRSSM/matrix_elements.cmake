@@ -8,10 +8,7 @@ set(MRSSM_MATRIX_ELEMENTS
    mrssm_gg_suLsuLdagger_born_matrix.cpp
    mrssm_uubar_glglbar_born_matrix.cpp
    mrssm_gg_glglbar_born_matrix.cpp
-   mrssm_ubarg_suLdaggergl_born_matrix.cpp
    mrssm_ug_suLglbar_born_matrix.cpp
-   mrssm_ubarg_suRdaggerglbar_born_matrix.cpp
-   mrssm_ug_suRgl_born_matrix.cpp
 
    # pp -> suL suR
 

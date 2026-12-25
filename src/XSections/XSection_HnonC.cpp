@@ -10,6 +10,7 @@
 #include <cassert>
 #include <cmath>
 #include <execution>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -27,20 +28,17 @@ constexpr int nvec_ {10'000};
 int forwarder(const int*, const double xx[][7],
    const int*, double ff[], void *userdata,
    int const* nvec, int const*, double const*, int const*) {
-   std::vector<std::array<double, 7>> input;
+   std::vector<XSection_HnonC::Point> input;
    input.reserve(*nvec);
    for(int i=0; i<*nvec; ++i) {
-      input.emplace_back(reinterpret_cast<std::array<double, 7> const&>(xx[i]));
+      input.emplace_back(
+         reinterpret_cast<XSection_HnonC::Point const &>(xx[i]));
    }
-   std::transform(
-      std::execution::par_unseq,
-      std::begin(input),
-      std::end(input),
-      ff,
-      [&userdata](std::array<double, 7> const& x) -> double {
-         return static_cast<XSection_HnonC*>(userdata)->integrand(x);
-      }
-   );
+   std::transform(std::execution::par_unseq, std::begin(input), std::end(input),
+                  ff, [&userdata](XSection_HnonC::Point const &x) -> double {
+                     return static_cast<XSection_HnonC *>(userdata)->integrand(
+                        x);
+                  });
    return 0;
 }
 
@@ -90,13 +88,15 @@ XSection_HnonC::XSection_HnonC(
    }
 }
 
-std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double, 3>> const& soft_collinear) {
+std::array<double, 3> XSection_HnonC::integrate(
+   std::optional<std::array<double, 3>> const &soft_collinear,
+   double accuracy_scale) {
    if (kinematically_closed()) {
       return {};
    }
 
    //  integral dimension, number of integrands
-   static constexpr int ndim = 7;
+   static constexpr int ndim = std::tuple_size_v<Point>;
    static constexpr int ncomp = 1;
    //  accuraccy
    const double accuracy_rel {std::pow(10., -integration_precision_)};
@@ -124,6 +124,15 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
    cubacores(&nn, &pn);
 
    alphas_ = pdf_->alphasQ(muR_);
+   build_luminosity_table();
+   log_tau_min_ = std::log(s_threshold() / Sqr(sqrtS_));
+   log_dC_ = std::log(dC_);
+   if (ds_) {
+      for (int i : {2, 3}) {
+         theta_lo_[i - 2] = std::atan((Sqr(mass(i)) - Sqr(ds_->mass)) /
+                                      (ds_->mass * ds_->width));
+      }
+   }
 
    // with diagram subtraction, one integration per channel, each with its own
    // Vegas grid (the channels use the variables differently)
@@ -137,13 +146,28 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
       accuracy_abs = accuracy_rel*std::abs((*soft_collinear)[0])/std::sqrt(nchannels);
       spdlog::get("console")->info("diagram subtraction: absolute accuracy of the hard part per channel {:.1e} fb", accuracy_abs);
    }
+   // A channel without S+HC (real emission only) is finite and usually tiny:
+   // a relative accuracy w.r.t. itself would spend most of the run on it
+   // (q'q'bar -> squark gluino qbar: 0.025 fb of 2100 fb, 64 % of the hard
+   // evaluations). Its accuracy is then absolute, set by the caller from the
+   // other channels of the process.
+   if (!soft_collinear && accuracy_scale > 0.) {
+      accuracy_abs = accuracy_rel * accuracy_scale / std::sqrt(nchannels);
+      spdlog::get("console")->info("real emission only: absolute accuracy of "
+                                   "the hard part per channel {:.1e} fb",
+                                   accuracy_abs);
+   }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {
-      llVegas(ndim, ncomp, (integrand_t)forwarder, this, nvec_,
-         accuracy_rel, accuracy_abs, integration_verbosity_, seed,
-         neval_min, neval_max, nstart, nincrease, nbatch,
-         gridno, state_file, nullptr,
-         &neval, &fail, integral, error, prob );
+      // Vegas calls the integrand with the arguments of forwarder, more than
+      // integrand_t declares; the cast through void (*)() says that this is
+      // intended
+      llVegas(
+         ndim, ncomp,
+         reinterpret_cast<integrand_t>(reinterpret_cast<void (*)()>(forwarder)),
+         this, nvec_, accuracy_rel, accuracy_abs, integration_verbosity_, seed,
+         neval_min, neval_max, nstart, nincrease, nbatch, gridno, state_file,
+         nullptr, &neval, &fail, integral, error, prob);
       result[0] += integral[0];
       result[1] += Sqr(error[0]);
       result[2] = std::max(result[2], prob[0]);
@@ -154,19 +178,18 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
 }
 
 /*
- *  2 -> 3 phase space (particles 1 and 2 with masses m1_ and m2_, massless parton j)
- *  with variables that make the soft and collinear cuts the edges of the
- *  unit cube and flatten the singularities there:
+ *  2 -> 3 phase space (particles 1 and 2 with masses m1_ and m2_, massless
+ * parton j) with variables that make the soft and collinear cuts the edges of
+ * the unit cube and flatten the singularities there:
  *
- *  xx[5], xx[6]: Bjorken x1, x2 (linear)
- *  xx[0]:        ln(E_j), E_j in [dS sqrt(shat)/2, E_j^max] (soft singularity ~ 1/E_j)
- *  xx[1]:        E_1 between its kinematic limits (linear)
+ *  xx[5]:        tau = x1 x2 (logarithmic); the rapidity is integrated in the
+ * luminosity xx[0]:        ln(E_j), E_j in [dS sqrt(shat)/2, E_j^max] (soft
+ * singularity ~ 1/E_j) xx[1]:        E_1 between its kinematic limits (linear)
  *  xx[2]:        polar angle of the parton w.r.t. the beam, as ln(1 - cos) for
  *                xx[2] < 1/2 and ln(1 + cos) for xx[2] > 1/2, both in [dC, 1]
- *                (collinear singularities ~ 1/(1 -/+ cos), cut at 1 -/+ cos = dC)
- *  xx[3]:        azimuth of the parton
- *  xx[4]:        azimuth of squark 1 around the parton (the angle between them
- *                is fixed by E_j and E_1)
+ *                (collinear singularities ~ 1/(1 -/+ cos), cut at 1 -/+ cos =
+ * dC) xx[3]:        azimuth of the parton xx[4]:        azimuth of squark 1
+ * around the parton (the angle between them is fixed by E_j and E_1)
  *
  *  In the partonic CMS (all energies there)
  *     dPS3 = 1/(32 (2 pi)^5) dE_j dE_1 dcos(theta_j) dphi_j dpsi_1,
@@ -176,18 +199,16 @@ std::array<double, 3> XSection_HnonC::integrate(std::optional<std::array<double,
  *  3-body kinematics based on
  *  http://www.t39.ph.tum.de/T39_files/T39_people_files/duell_files/Dipl-MultiPion.pdf
  */
-std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::array<double, 7> const& xx) const
-{
+std::optional<XSection_HnonC::PhaseSpacePoint>
+XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double m1_sqr = Sqr(m1_), m2_sqr = Sqr(m2_);
    const double S = Sqr(sqrtS_);
 
-   // Bjorken x
-   const double tau_min = s_threshold()/S;
-   const double x1 = tau_min      + (1. - tau_min)     *xx[5];
-   const double x2 = tau_min/x1   + (1. - tau_min/x1)  *xx[6];
-   const double shat = x1*x2*S;
+   // tau = x1 x2, logarithmic
+   const double tau = std::exp((1. - xx[5]) * log_tau_min_);
+   const double shat = tau * S;
    const double shat_sqrt = std::sqrt(shat);
-   const double jac_x = (1. - tau_min)*(1. - tau_min/x1);
+   const double jac_x = -tau * log_tau_min_;
 
    PhaseSpacePoint ps;
 
@@ -225,7 +246,7 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
    const double p1_perp = pstar*sin_star;
 
    // parton polar angle, logarithmic towards both beams
-   const double log_dC = -std::log(dC_);
+   const double log_dC = -log_dC_;
    const bool forward = xx[2] < 0.5;
    // y = 1 - cos for forward, 1 + cos for backward partons, in [dC, 1]
    const double y = dC_*std::exp(2.*log_dC*(forward ? xx[2] : 1. - xx[2]));
@@ -261,8 +282,8 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
          && p[2][0] >= m1_
    );
 
-   ps.x1 = x1;
-   ps.x2 = x2;
+   ps.tau = tau;
+   ps.v_tail = xx[6];
    ps.shat = shat;
    ps.jac_x = jac_x;
    ps.jacobian = jac_x*jac_Ej*jac_E1*jac_cos/pi;
@@ -274,30 +295,32 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::phase_space(std::
  *  channel above (0) and one channel per resonance r, e.g. g q -> squark k +
  *  gluino*(s), gluino* -> squark i + parton, with
  *
- *  xx[5], xx[6]: Bjorken x1, x2 as above
- *  xx[1]:        s along the Breit-Wigner, theta = atan((s - M^2)/(M Gamma)) flat,
- *                s in [m_i^2, (sqrt(shat) - m_k)^2]
- *  xx[2], xx[3]: polar angle (cos flat) and azimuth of particle k in the partonic CMS
- *  xx[0], xx[4]: polar angle (cos flat) and azimuth of particle i in the resonance frame
+ *  xx[5]:        tau as above
+ *  xx[1]:        s along the Breit-Wigner, theta = atan((s - M^2)/(M Gamma))
+ * flat, s in [m_i^2, (sqrt(shat) - m_k)^2] xx[2], xx[3]: polar angle (cos flat)
+ * and azimuth of particle k in the partonic CMS xx[0], xx[4]: polar angle (cos
+ * flat) and azimuth of particle i in the resonance frame
  *
- *  Each channel is integrated separately (channel_). The points of each channel are weighted with a_c/sum_c' a_c' g_c'(p), where g_c
- *  is the density of channel c w.r.t. dE_j dE_1 (dcos/pi) dphi_j dpsi_1 (in units
- *  of 2 pi), as in channel 0, and a_0 = 1/2, a_r = 1/(2 n_r). The points of a
- *  resonance channel outside of the hard region (soft and collinear cuts) are
- *  dropped. Near the pole the diagram-subtracted integrand is odd in s - M^2,
- *  ~ (s - M^2) BW, and its variance would grow ~ 1/Gamma: each point with s - M^2
- *  in the largest interval symmetric around 0 is therefore averaged with its
- *  mirror, s - M^2 -> M^2 - s (antithetic sampling, which keeps the distribution
- *  of the points).
+ *  Each channel is integrated separately (channel_). The points of each channel
+ * are weighted with a_c/sum_c' a_c' g_c'(p), where g_c is the density of
+ * channel c w.r.t. dE_j dE_1 (dcos/pi) dphi_j dpsi_1 (in units of 2 pi), as in
+ * channel 0, and a_0 = 1/2, a_r = 1/(2 n_r). The points of a resonance channel
+ * outside of the hard region (soft and collinear cuts) are dropped. Near the
+ * pole the diagram-subtracted integrand is odd in s - M^2, ~ (s - M^2) BW, and
+ * its variance would grow ~ 1/Gamma: each point with s - M^2 in the largest
+ * interval symmetric around 0 is therefore averaged with its mirror, s - M^2 ->
+ * M^2 - s (antithetic sampling, which keeps the distribution of the points).
  *
  *  With dPS3 = 1/(8 (2 pi)^5) dE_j dE_1 dcos dphi dpsi and
- *  dPS3 = dPS2(shat; m, sqrt(s)) ds/(2 pi) dPS2(s; m, 0), dPS2 = |p|/(16 pi^2 sqrt(shat)) dOmega,
- *  the density of channel r is p(s) pi sqrt(shat s)/(2 |p_k| |p*|), with p(s) the
- *  density of s and |p*| the momentum in the resonance frame.
+ *  dPS3 = dPS2(shat; m, sqrt(s)) ds/(2 pi) dPS2(s; m, 0), dPS2 = |p|/(16 pi^2
+ * sqrt(shat)) dOmega, the density of channel r is p(s) pi sqrt(shat s)/(2 |p_k|
+ * |p*|), with p(s) the density of s and |p*| the momentum in the resonance
+ * frame.
  */
-std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::resonant_phase_space(
-   std::array<double, 7> const& xx, DiagramSubtraction::Resonance const& r, bool mirror) const
-{
+std::optional<XSection_HnonC::PhaseSpacePoint>
+XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
+                                     DiagramSubtraction::Resonance const &r,
+                                     bool mirror) const {
    // the resonance decays into particle i and the parton, particle k recoils
    const int i = r.squark;
    const int k = 5 - i;
@@ -308,15 +331,14 @@ std::optional<XSection_HnonC::PhaseSpacePoint> XSection_HnonC::resonant_phase_sp
    const double gamma = ds_->mass*ds_->width;
 
    PhaseSpacePoint ps;
-   const double tau_min = s_threshold()/S;
-   ps.x1 = tau_min      + (1. - tau_min)     *xx[5];
-   ps.x2 = tau_min/ps.x1 + (1. - tau_min/ps.x1)*xx[6];
-   ps.shat = ps.x1*ps.x2*S;
-   ps.jac_x = (1. - tau_min)*(1. - tau_min/ps.x1);
+   ps.tau = std::exp((1. - xx[5]) * log_tau_min_);
+   ps.v_tail = xx[6];
+   ps.shat = ps.tau * S;
+   ps.jac_x = -ps.tau * log_tau_min_;
    const double shat_sqrt = std::sqrt(ps.shat);
 
    // s of the resonance
-   const double theta_lo = std::atan((mi_sqr - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double theta = theta_lo + (theta_hi - theta_lo)*xx[1];
    ps.mirrorable = std::abs(theta) <= std::min(-theta_lo, theta_hi);
@@ -363,7 +385,7 @@ double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
    const double c = ps.shat - 2.*shat_sqrt*Ej;
    const double jac_E1 = Ej*std::sqrt(kallen_final(c))/c; // E1_max - E1_min
    const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
-   const double jac_cos = -2.*std::log(dC_)*y;
+   const double jac_cos = -2. * log_dC_ * y;
    return pi/(jac_Ej*jac_E1*jac_cos);
 }
 
@@ -379,7 +401,7 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
       Q[nu] = p[r.squark][nu] + p[4][nu];
    }
    const double s = dot(Q, Q);
-   const double theta_lo = std::atan((Sqr(mi) - M2)/gamma);
+   const double theta_lo = this->theta_lo(r);
    const double theta_hi = std::atan((Sqr(shat_sqrt - mk) - M2)/gamma);
    const double p_s = gamma/(Sqr(s - M2) + Sqr(gamma))/(theta_hi - theta_lo);
    const auto& pk = p[5 - r.squark];
@@ -388,18 +410,14 @@ double XSection_HnonC::density_resonance(PhaseSpacePoint const& ps, DiagramSubtr
    return p_s*pi*shat_sqrt*std::sqrt(s)/(2.*pk_abs*pstar);
 }
 
+double XSection_HnonC::theta_lo(DiagramSubtraction::Resonance const &r) const {
+   return theta_lo_[r.squark - 2]; // squark is 2 or 3, see the constructor
+}
+
 bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {
    auto const& p = ps.p;
    const double Ej = p[4][0];
    return Ej >= 0.5*dS_*std::sqrt(ps.shat) && std::abs(p[4][3]) <= (1. - dC_)*Ej;
-}
-
-double XSection_HnonC::parton_luminosity(double x1, double x2) const {
-   double lumi = 0.0;
-   for (const auto& fl : flav_) {
-      lumi += fl.at(2) * pdf_->xfxQ(fl.at(0), x1, muF_) * pdf_->xfxQ(fl.at(1), x2, muF_);
-   }
-   return lumi/(x1*x2);
 }
 
 double XSection_HnonC::breit_wigner(Momenta const& p, int squark) const {
@@ -446,15 +464,21 @@ double XSection_HnonC::subtraction_term(PhaseSpacePoint const& ps, DiagramSubtra
    q[0] = {0.5*E, 0., 0.,  0.5*E};
    q[1] = {0.5*E, 0., 0., -0.5*E};
 
-   // the Bjorken x are rescaled by the same factor
+   // the Bjorken x are rescaled by the same factor, tau by its square. MadSTR
+   // rescales the x of each event, so with resc_x < 1 the rescaled x stay below
+   // resc_x: the luminosity at the rescaled tau lacks the two tails x > resc_x,
+   // which Vegas integrates over xx[6] (one point per phase-space point).
    const double resc_x = E/std::sqrt(ps.shat);
-   const double x1 = ps.x1*resc_x;
-   const double x2 = ps.x2*resc_x;
-   if (x1 >= 1. || x2 >= 1.) {
+   const double tau = ps.tau * Sqr(resc_x);
+   if (tau >= 1.) {
       return 0.;
    }
+   double lumi = luminosity_table(tau);
+   if (resc_x < 1.) {
+      lumi -= luminosity_tails_sample(tau, resc_x, ps.v_tail);
+   }
 
-   return r.numerator(alphas_, q)*breit_wigner(p, i)*parton_luminosity(x1, x2)/Sqr(E);
+   return r.numerator(alphas_, q) * breit_wigner(p, i) * lumi / Sqr(E);
 }
 
 double XSection_HnonC::weight(PhaseSpacePoint const& ps) const {
@@ -465,7 +489,7 @@ double XSection_HnonC::weight(PhaseSpacePoint const& ps) const {
       return 0.;
    }
 
-   double res = ME2*parton_luminosity(ps.x1, ps.x2)/ps.shat;
+   double res = ME2 * luminosity_table(ps.tau) / ps.shat;
    if (ds_) {
       for (auto const& r : ds_->resonances) {
          res -= subtraction_term(ps, r);
@@ -474,7 +498,7 @@ double XSection_HnonC::weight(PhaseSpacePoint const& ps) const {
    return res*to_fb/(128.*pi_sqr);
 }
 
-double XSection_HnonC::integrand(std::array<double, 7> const& xx) const {
+double XSection_HnonC::integrand(XSection_HnonC::Point const &xx) const {
    if (!ds_) {
       const auto ps = phase_space(xx);
       return ps ? weight(*ps)*ps->jacobian : 0.;
@@ -504,4 +528,99 @@ double XSection_HnonC::integrand(std::array<double, 7> const& xx) const {
       return 0.5*(contribution(ps) + contribution(resonant_phase_space(xx, r, true)));
    }
    return contribution(ps);
+}
+
+void XSection_HnonC::build_luminosity_table() {
+   // from the threshold (with diagram subtraction the subtraction terms need
+   // only tau above it, as the resonance is heavier than its decay product) to
+   // tau = 1 - 1e-8. L can be negative (PDFs beyond LO needn't be positive),
+   // also at the threshold.
+   constexpr int n = 1000;
+   const double tau_min = s_threshold() / Sqr(sqrtS_);
+   logit_min_ = std::log(tau_min / (1. - tau_min));
+   const double logit_max = std::log((1. - 1e-8) / 1e-8);
+   logit_step_ = (logit_max - logit_min_) / (n - 1);
+   std::vector<int> nodes(n);
+   std::iota(nodes.begin(), nodes.end(), 0);
+   lumi_.assign(n, 0.);
+   std::for_each(std::execution::par, nodes.begin(), nodes.end(), [&](int i) {
+      const double tau = 1. / (1. + std::exp(-(logit_min_ + i * logit_step_)));
+      lumi_[i] = luminosity(tau);
+   });
+   // ln L is much smoother than L, but only where L is positive and not close
+   // to a zero: there the 4 nodes of a cell differ by less than a factor of ~3
+   log_lumi_.assign(n, 0.);
+   std::transform(lumi_.begin(), lumi_.end(), log_lumi_.begin(),
+                  [](double l) { return l > 0. ? std::log(l) : 0.; });
+   interpolate_log_.assign(n, 0);
+   for (int i = 1; i <= n - 3; ++i) {
+      const auto [lo, hi] =
+         std::minmax_element(lumi_.begin() + i - 1, lumi_.begin() + i + 3);
+      interpolate_log_[i] = *lo > 0. && *hi < 10. * *lo;
+   }
+   if (integration_verbosity_ > 0) {
+      // accuracy of the interpolation between the nodes, relative to the
+      // largest |L| of the cell, where |L| > 1e-6 of its maximum
+      auto abs_less = [](double a, double b) {
+         return std::abs(a) < std::abs(b);
+      };
+      const double relevant =
+         1e-6 *
+         std::abs(*std::max_element(lumi_.begin(), lumi_.end(), abs_less));
+      double max_dev = 0.;
+      for (int i = 1; i <= n - 3; i += 3) {
+         const double scale = std::abs(*std::max_element(
+            lumi_.begin() + i - 1, lumi_.begin() + i + 3, abs_less));
+         if (scale > relevant) {
+            const double tau =
+               1. / (1. + std::exp(-(logit_min_ + (i + 0.5) * logit_step_)));
+            max_dev = std::max(
+               max_dev,
+               std::abs(luminosity_table(tau) - luminosity(tau)) / scale);
+         }
+      }
+      spdlog::get("console")->info(
+         "luminosity table: {} nodes, {} with L < 0, max. relative deviation "
+         "{:.1e} between them",
+         n,
+         std::count_if(lumi_.begin(), lumi_.end(),
+                       [](double l) { return l < 0.; }),
+         max_dev);
+   }
+}
+
+double XSection_HnonC::luminosity_table(double tau) const {
+   // cubic Lagrange interpolation in logit(tau) through the 4 nodes around tau
+   // (one-sided at the ends), of ln L where possible and of L elsewhere
+   const int n = static_cast<int>(lumi_.size());
+   const double t = (std::log(tau / (1. - tau)) - logit_min_) / logit_step_;
+   if (t >= n - 1) {
+      return 0.;
+   }
+   const int i = std::clamp(static_cast<int>(std::floor(t)), 1, n - 3);
+   const double u = t - i;
+   const bool use_log = interpolate_log_[i] != 0;
+   auto const &y = use_log ? log_lumi_ : lumi_;
+   const double value = -u * (u - 1.) * (u - 2.) / 6. * y[i - 1] +
+                        (u + 1.) * (u - 1.) * (u - 2.) / 2. * y[i] -
+                        (u + 1.) * u * (u - 2.) / 2. * y[i + 1] +
+                        (u + 1.) * u * (u - 1.) / 6. * y[i + 2];
+   return use_log ? std::exp(value) : value;
+}
+
+double XSection_HnonC::luminosity_tails_sample(double tau, double x_min,
+                                               double v) const {
+   // int_{x_min}^1 dx/x sum_flav weight [f_i(x) f_j(tau/x) + f_i(tau/x) f_j(x)]
+   // at the single point ln x = v ln x_min (jacobian -ln x_min)
+   const double log_x_min = std::log(x_min);
+   const double x = std::exp(v * log_x_min);
+   thread_local std::vector<double> f1(13), f2(13);
+   xfx_all(x, f1);
+   xfx_all(tau / x, f2);
+   double sum = 0.;
+   for (auto const &fl : flav_) {
+      const int i = pdf_index(fl.at(0)), j = pdf_index(fl.at(1));
+      sum += fl.at(2) * (f1[i] * f2[j] + f2[i] * f1[j]);
+   }
+   return -log_x_min * sum / tau;
 }
