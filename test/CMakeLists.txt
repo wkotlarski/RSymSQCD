@@ -226,7 +226,7 @@ endfunction()
 # Tab. 3: sigma_LO with LO and NLO PDFs, K(LO) = NLO / LO(LO PDF), K(NLO) = NLO / LO(NLO PDF).
 # Each row is split into the LO-PDF columns (sigma_LO, K(LO)), which agree in every row, and the
 # NLO-PDF columns (sigma_LO, K(NLO)), which agree only for sqLsqR at BMP2 and BMP3. Elsewhere the
-# paper's K(NLO) is 0.5-1 % below ours (ours: sqLsqR BMP1 1.767; sqsqdagger 1.634, 1.527, 1.487) and
+# paper's K(NLO) is 0.5-1 % below ours (ours: sqLsqR BMP1 1.766; sqsqdagger 1.634, 1.527, 1.487) and
 # its sigma_LO(NLO PDF) at sqsqdagger BMP2 is 1.78 (ours 1.7745). The paper's columns don't fit
 # each other there either: at sqLsqR BMP1 its NLO 19.72 / 11.2 = 1.76, not 1.75. At sqsqdagger
 # BMP1 the NLO moved since (4.409 -> 4.440) with the fix of the q qbar' channels.
