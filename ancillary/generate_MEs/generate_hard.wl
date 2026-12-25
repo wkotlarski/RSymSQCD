@@ -488,10 +488,52 @@ termwiseApart[expr_] := Module[{terms, res},
       res
    ]
 ];
-result = If[hasGluino, termwiseApart[result], MultivariateApart[result]];
+(* Partial fractions or not. FormCalc's form, a sum of products of propagators, is
+   accurate near the soft and collinear cuts; the partial fractions cancel there between
+   terms, and lose all digits for a soft parton when an internal line goes on shell as
+   E5 -> 0 (e.g. the gluino in g g -> suL glbar ubar for m_gluino = m_squark: relative
+   error 3e2 at E5 = 1e-9 sqrt(s)/2, the end of the hard region without a Born). Both are
+   optimised by optimize_hard.py (FORM), after which the partial fractions can be much
+   faster. They are kept for the files below: those where FormCalc's form is less
+   accurate, or no more than 10 times as accurate and more than 2 times slower (checked
+   against float128 at generic, soft (x = 1e-9..1e-2), collinear and threshold points for
+   m_gluino/m_squark = 1000/1500 and 1500/1500 (DR, DS: 1000/1500 only, as they are used only
+   for unequal masses), 2026-12-25). For a new process, compare the two:
+   RSYM_PARTIAL_FRACTIONS=all or none in the environment overrides the list. *)
+keepPartialFractions = {
+   "mrssm_ddbar_suLglbarubar_hard-DS", "mrssm_ddbar_suLglbarubar_hard-DSgl", "mrssm_ddbar_suLsuLdaggerg_hard",
+   "mrssm_gd_suLsuLdaggerd_hard", "mrssm_gg_glglbarg_hard", "mrssm_gg_sigmaOsigmaOg_hard",
+   "mrssm_gg_suLglbarubar_hard-DS", "mrssm_gg_suLglbarubar_hard-DSgl", "mrssm_gg_suLsuLdaggerg_hard",
+   "mrssm_gubar_suLsuLdaggerubar_hard-DR", "mrssm_gubar_suLsuLdaggerubar_hard-DS", "mrssm_gu_glglbaru_hard-DR",
+   "mrssm_gu_glglbaru_hard-DS", "mrssm_gu_suLsdLdaggerd_hard-DR", "mrssm_gu_suLsuLdaggeru_hard-DR",
+   "mrssm_gu_suLsuLdaggeru_hard-DS", "mrssm_gu_suLsuRubar_hard-DR", "mrssm_gu_suLsuRubar_hard-DS",
+   "mrssm_udbar_suLglbardbar_hard", "mrssm_udbar_suLglbardbar_hard-DR", "mrssm_udbar_suLglbardbar_hard-DS",
+   "mrssm_ud_suLglbard_hard", "mrssm_ud_suLglbard_hard-DR", "mrssm_ud_suLglbard_hard-DS",
+   "mrssm_ug_suLglbarg_hard", "mrssm_uubar_suLglbarubar_hard-DR", "mrssm_uubar_suLglbarubar_hard-DRgl",
+   "mrssm_uubar_suLglbarubar_hard-DS", "mrssm_uubar_suLglbarubar_hard-DSgl", "mssm_ddbar_suLglubar_hard-DS",
+   "mssm_ddbar_suLglubar_hard-DSgl", "mssm_ddbar_suLsuLdaggerg_hard", "mssm_gd_suLsuLdaggerd_hard",
+   "mssm_gg_glglg_hard", "mssm_gg_suLglubar_hard-DS", "mssm_gg_suLglubar_hard-DSgl",
+   "mssm_gg_suLsuLdaggerg_hard", "mssm_gubar_glglubar_hard-DR", "mssm_gubar_suLsuLdaggerubar_hard-DR",
+   "mssm_gubar_suLsuLdaggerubar_hard-DS", "mssm_gu_glglu_hard-DR", "mssm_gu_suLsdLdaggerd_hard-DR",
+   "mssm_gu_suLsdRdbar_hard-DR", "mssm_gu_suLsuLdaggeru_hard-DR", "mssm_gu_suLsuLdaggeru_hard-DS",
+   "mssm_gu_suLsuRubar_hard-DR", "mssm_gu_suLsuRubar_hard-DS", "mssm_udbar_suLgldbar_hard-DR",
+   "mssm_udbar_suLgldbar_hard-DS", "mssm_ud_suLgld_hard-DR", "mssm_ud_suLgld_hard-DS",
+   "mssm_ug_suLglg_hard", "mssm_uubar_suLglubar_hard-DRgl", "mssm_uubar_suLglubar_hard-DS",
+   "mssm_uubar_suLglubar_hard-DSgl", "mssm_uu_suLglu_hard-DS", "sgluons_gg_OOg_hard"
+};
+fileBase = ToLowerCase[model] <> "_" <> procName <> "_hard" <> If[scheme === "NoDR", "", "-" <> scheme];
+partialFractionsQ = Switch[Environment["RSYM_PARTIAL_FRACTIONS"],
+   "all", True,
+   "none", False,
+   $Failed, MemberQ[keepPartialFractions, fileBase],
+   _, Print["RSYM_PARTIAL_FRACTIONS must be all or none"]; Quit[1]
+];
+Print[If[partialFractionsQ, "partial fractions (MultivariateApart)", "no partial fractions"], " for ", fileBase];
+apart[expr_] := Which[!partialFractionsQ, expr, hasGluino, termwiseApart[expr], True, MultivariateApart[expr]];
+result = apart[result];
 If[diagSubtraction,
    (* with the same factors as the full ME: on shell, |M|^2 (s - m^2)^2 -> the subtraction term *)
-subtractionTerms = MultivariateApart[#*colAverage*helSum*polAverage*finalStateSymmetry /. MassSu[_]|MassSd[_]->MassSq]& /@ subtractionTerms
+subtractionTerms = (If[partialFractionsQ, MultivariateApart, Identity][#*colAverage*helSum*polAverage*finalStateSymmetry /. MassSu[_]|MassSd[_]->MassSq])& /@ subtractionTerms
 ];
 
 Unprotect[Power];
@@ -502,8 +544,7 @@ squareAbbreviation = {MassGlu, MassSq, MassO, MassTop, MasssigmaO, MassphiO, mu}
 Format[Power[x_ /; MemberQ[squareAbbreviation, x], i_Integer /; EvenQ[i]], CForm] := Format["pow<" <> ToString[i/2] <> ">(" <> ToString@CForm[x^2] <> ")", OutputForm];
 Protect[Power];
 
-suffix = If[scheme === "NoDR", "", "-" <> scheme];
-filePath = FileNameJoin[{"src", "models", model, ToLowerCase[model] <> "_" <> procName <> "_hard" <> suffix <> ".cpp"}];
+filePath = FileNameJoin[{"src", "models", model, fileBase <> ".cpp"}];
 Print["Writing to " <> filePath];
 
 (* the momenta are in the partonic centre-of-mass frame, with the incoming

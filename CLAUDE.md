@@ -137,6 +137,20 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   full 2→3 matrix element (`SoftLimit` keeps only the leading E5^-2 term before the partial fractions).
 - `generate_hard.wl <Model> <nr> <NoDR|DR|DS|DRgl|DSgl>`: 2→3 real emission; DR/DS (diagram
   removal/subtraction) for an on-shell squark (s45), DRgl/DSgl for an on-shell gluino (s35).
+  Then run `ancillary/generate_MEs/optimize_hard.py <files>` on the new files (needs FORM, e.g. FormCalc's):
+  it replaces the divisions by reciprocals computed once and lets FORM (`Format O3`: Horner, common
+  subexpressions) rewrite the expanded polynomial, 2-4 times faster. Optimised files start with
+  `// optimised by optimize_hard.py` and are skipped. FORM's output is reproducible, and its Horner order can
+  change the accuracy near the cuts by a factor of ~10-100.
+- Partial fractions (`MultivariateApart`) cancel between terms near the soft and collinear cuts and lose all
+  digits for a soft parton when an internal line goes on shell as E5 -> 0 (degenerate masses, e.g. the gluino
+  in g g -> q̃ g̃ q̄ for m_g̃ = m_q̃: relative error 3e2 at x = 2E5/√ŝ = 1e-9, where the channels without a Born
+  are integrated (dS0); the cross section was off by 11 %). `generate_hard.wl` keeps FormCalc's form
+  (products of propagators) except for the files in `keepPartialFractions`, where it is less accurate or much
+  slower after FORM; `RSYM_PARTIAL_FRACTIONS=all|none` overrides the list. For a new process compare both
+  against a float128 evaluation of the same expression at generic, soft (x down to 1e-9) and collinear points.
+  Even so the real MEs lose up to ~8 digits in double near the cuts: compare hard MEs with relative
+  tolerances, not to the last digit.
 - Process numbers differ between the scripts; see the `Switch[processNr, ...]` at their top.
 - The MSSM shares the process numbers with the MRSSM: for the Majorana gluino `-F[15] -> F[15]`
   and "glbar" → "gl" in the names.
