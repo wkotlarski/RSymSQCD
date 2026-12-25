@@ -104,11 +104,14 @@ replaceAngularIntegrals = {
 };
 
 expr = expr /. replaceAngularIntegrals;
-(* every soft denominator must have been replaced by its integral *)
-If[!FreeQ[Denominator /@ If[Head[expr] === Plus, List @@ expr, {expr}], T15|T25|S35p],
-   Print["Error: soft denominators without an angular integral: ",
-      InputForm[Union[Cases[expr, Power[x_, n_?Negative] /; !FreeQ[x, T15|T25|S35p] :> x^n, Infinity]]]];
-   Quit[1]
+(* every soft denominator, i.e. one that vanishes for k5 -> 0, must have been replaced by its
+   integral; others, such as S + T15 + T25 in the output of generate_soft.wl, are regular *)
+With[{softDen = Union[Cases[expr, Power[x_, n_?Negative] /;
+         !FreeQ[x, T15|T25|S35p] && PossibleZeroQ[x /. T15|T25|S35p -> 0] :> x^n, {0, Infinity}]]},
+   If[softDen =!= {},
+      Print["Error: soft denominators without an angular integral: ", InputForm[softDen]];
+      Quit[1]
+   ]
 ];
 expr = expr /. T15|T25|S35p->0;
 
