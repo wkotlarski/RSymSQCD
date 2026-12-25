@@ -118,6 +118,18 @@ find_library(LIBLOOPTOOLS_LIBRARY NAMES ooptools PATHS ${LT_PREFIX}/lib ${LT_PRE
 
 find_package(LHAPDF6 REQUIRED)
 
+# Collier (optional): alternative to LoopTools for the one-loop integrals, chosen in the run card
+option(ENABLE_COLLIER "Build with Collier as an alternative loop library (needs a Fortran compiler)" OFF)
+if(ENABLE_COLLIER)
+   enable_language(Fortran)
+   find_library(COLLIER_LIBRARY NAMES collier PATHS ${COLLIER_PREFIX}/lib ${COLLIER_PREFIX}/lib64)
+   find_path(COLLIER_MODULE_DIR NAMES collier.mod PATHS ${COLLIER_PREFIX}/include ${COLLIER_PREFIX}/modules)
+   if(NOT COLLIER_LIBRARY OR NOT COLLIER_MODULE_DIR)
+      message(FATAL_ERROR "Collier not found: set COLLIER_PREFIX (needs lib/libcollier and include/collier.mod)")
+   endif()
+   message(STATUS "Collier: ${COLLIER_LIBRARY}")
+endif()
+
 # find_path(LIBCOLORFULL_INCLUDE_DIRS NAMES ColorFull/Core/Tree_level_gluon_basis.h)
 # if(APPLE)
 #    find_library(LIBCOLORFULL_LIBRARY NAMES ColorFull/libColorFull.dylib)
@@ -159,6 +171,21 @@ else()
    message(STATUS "spdlog found. Using system spdlog.")
 endif()
 
+# one-loop integrals for the virtual matrix elements (LoopTools, optionally Collier)
+add_library(loop_functions SHARED src/loop_functions/loop_functions.cpp src/loop_functions/looptools_backend.cpp)
+target_include_directories(loop_functions PUBLIC include PRIVATE src/loop_functions)
+target_include_directories(loop_functions SYSTEM PRIVATE ${LIBLOOPTOOLS_INCLUDE_DIR})
+target_link_libraries(loop_functions PRIVATE ${LIBLOOPTOOLS_LIBRARY} ${FORTRAN_LIBS})
+if(ENABLE_COLLIER)
+   target_sources(loop_functions PRIVATE src/loop_functions/collier_wrapper.f90)
+   # a gfortran LTO object can't be linked when C++ is compiled by clang
+   set_source_files_properties(src/loop_functions/collier_wrapper.f90 PROPERTIES COMPILE_OPTIONS "-fno-lto")
+   target_include_directories(loop_functions PRIVATE ${COLLIER_MODULE_DIR})
+   target_compile_definitions(loop_functions PRIVATE RSYMSQCD_WITH_COLLIER)
+   target_link_libraries(loop_functions PRIVATE ${COLLIER_LIBRARY})
+   set_target_properties(loop_functions PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/modules)
+endif()
+
 # the matrix elements listed in src/models/<model>/matrix_elements.cmake are
 # compiled one by one (in parallel), with matrix_element.hpp included in front;
 # the others are included in <model>.cpp
@@ -186,13 +213,11 @@ foreach (MODEL MSSM MRSSM Sgluons)
       SYSTEM PUBLIC
          ${EIGEN3_INCLUDE_DIR}
          ${Boost_INCLUDE_DIRS}
-         ${LIBLOOPTOOLS_INCLUDE_DIR}
    )
    target_link_libraries(
       ${MODEL}
          PUBLIC
-         ${FORTRAN_LIBS}
-         ${LIBLOOPTOOLS_LIBRARY}
+         loop_functions
          spdlog::spdlog
    )
 endforeach()
@@ -213,7 +238,6 @@ target_include_directories(
       RSymSQCD
    SYSTEM PUBLIC
       ${LIBCUBA_INCLUDE_DIR}
-      ${LIBLOOPTOOLS_INCLUDE_DIR}
       ${LHAPDF6_INCLUDE_DIR}
       ${Boost_INCLUDE_DIRS}
 )
@@ -224,7 +248,7 @@ target_link_libraries(
       MSSM MRSSM Sgluons
       ${LIBCUBA_LIBRARY}
       ${LHAPDF6_LIBRARY}
-      ${LIBLOOPTOOLS_LIBRARY}
+      loop_functions
       Boost::program_options
       nlohmann_json::nlohmann_json
       TBB::tbb

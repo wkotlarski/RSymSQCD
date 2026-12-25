@@ -15,7 +15,7 @@
 #include "models/MSSM.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 
@@ -263,7 +263,7 @@ const std::vector<VirtCase> virtuals {
 };
 
 TEST(MSSMMatrixElements, Virtual) {
-   ltini();
+   loop_functions::initialize();
    for (int mp = 0; mp < 2; ++mp) {
       const MSSM m = make_model(mp, -1.);
       for (auto const& c : virtuals) {
@@ -284,10 +284,10 @@ TEST(MSSMMatrixElements, Virtual) {
                EXPECT_NEAR(fin, c.fin[mp][i], c.fin_tolerance) << c.name << " " << mp << " " << i;
             }
          }
-         clearcache();
+         loop_functions::clearcache();
       }
    }
-   ltexi();
+   loop_functions::finish();
 }
 
 struct SoftCase { std::string name; SoftDp dp; Soft sp, finite; Mass m3, m4; Refs rdp, rsp, rfinite; };

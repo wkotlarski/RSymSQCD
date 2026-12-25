@@ -1,7 +1,7 @@
 #include "models/MRSSM.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 #include <iomanip>

@@ -19,6 +19,7 @@ If you use it, please cite:
 * [cmake](https://cmake.org)
 * [Cuba](http://www.feynarts.de/cuba)
 * [LoopTools](http://www.feynarts.de/looptools)
+* optionally [Collier](https://collier.hepforge.org) and a Fortran compiler, as an alternative to LoopTools for the one-loop integrals
 * [LHAPDF](https://lhapdf.hepforge.org)
 * Threading Building Blocks
 
@@ -46,6 +47,9 @@ cmake --build build
 
 There is one project specific CMake variable: `OPTIMIZE_FOR_NATIVE` which enables (default is `OFF`) CPU specific optimizations (`-march=native` on GCC or Clang and `-xHost` on Intel).
 Use it if you plan to run the code on the same (or reasonably similar) machine as the one you are compiling it on.
+
+`-DENABLE_COLLIER=On -DCOLLIER_PREFIX=YOUR_COLLIER_LOCATION/COLLIER-1.2.10` builds in Collier (compiled with `-fPIC`, as by its own CMake build) as an alternative to LoopTools: it is selected with `loop_library = Collier` in the `[technical]` section of the run card (default `LoopTools`).
+Both give the same results.
 
 The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs that generated the matrix elements (`ancillary`) are in the git repository only, not in the release tarballs.
 

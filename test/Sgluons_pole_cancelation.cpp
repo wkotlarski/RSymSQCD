@@ -1,7 +1,7 @@
 #include "models/Sgluons.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 #include <cmath>
@@ -27,7 +27,7 @@ TEST(SgluonsPoleCancelation, DoublePole) {
    static constexpr double mu = 1500.;
    const double m2 = pow<2>(params.mO);
 
-   ltini();
+   loop_functions::initialize();
 
    std::mt19937 gen(12345);
    std::uniform_real_distribution<> sqrtSdis(2.*params.mO*1.001, 20'000.);

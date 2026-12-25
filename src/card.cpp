@@ -153,7 +153,8 @@ const std::map<std::string, std::set<std::string>> card_keys{
    {"collider", {"sqrt_s", "pdf", "mu_r", "mu_f"}},
    {"process", {"model", "process", "order", "squark_flavours"}},
    {"masses", {"squarks", "gluino", "top", "pseudoscalar_sgluon", "sgluon"}},
-   {"technical", {"delta_s", "delta_c", "scheme", "width_over_mass"}},
+   {"technical",
+    {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library"}},
    {"developer", {"eta_sign", "delta"}}};
 
 /// the masses each model needs (and allows)
@@ -265,6 +266,15 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
       c.width_over_mass = width.value_or(0.);
    } else if (r.has("technical.width_over_mass")) {
       r.error("technical.width_over_mass is only for scheme = DS");
+   }
+
+   if (const auto library = r.string("technical.loop_library", false)) {
+      if (*library == "LoopTools" || *library == "Collier") {
+         c.loop_library = *library;
+      } else {
+         r.error("technical.loop_library = " + *library +
+                 ": LoopTools or Collier");
+      }
    }
 
    if (const auto eta = r.integer("developer.eta_sign", false)) {

@@ -171,6 +171,16 @@ TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
    EXPECT_NE(e.find("eta_sign must be -1 or 1"), std::string::npos) << e;
 }
 
+TEST(RunCard, LoopLibrary) {
+   EXPECT_EQ(read_run_card(parse(mrssm_card)).loop_library, "LoopTools");
+   const auto c = read_run_card(
+      parse(mrssm_card + "[technical]\nloop_library = Collier\n"));
+   EXPECT_EQ(c.loop_library, "Collier");
+   EXPECT_NE(error_of(mrssm_card + "[technical]\nloop_library = QCDLoop\n")
+                .find("LoopTools or Collier"),
+             std::string::npos);
+}
+
 TEST(RunCard, SquarkFlavoursOnlyInTheMSSM) {
    std::string card = mrssm_card;
    card.insert(card.find("order = NLO\n"), "squark_flavours = 4\n");

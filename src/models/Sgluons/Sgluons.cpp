@@ -3,13 +3,16 @@
 #include "mathematica_wrapper.hpp"
 
 #include "Li2.hpp"
+#include "loop_functions.hpp"
 #include <boost/math/special_functions/pow.hpp>
-#include "clooptools.h"
 
 #include <cmath>
 #include <stdexcept>
 
 using boost::math::pow;
+// the generated virtual matrix elements call A0, B0i, ... and use the
+// coefficient names unqualified
+using namespace loop_functions;
 
 Sgluons::Sgluons(SgluonParameters const& params)
    : MassO {params.mO}, MassTop {params.mt}

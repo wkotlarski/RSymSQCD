@@ -10,6 +10,7 @@ its numbers: check it before validating something again, and add new checks to i
 
 - Build: `cmake -Bbuild -DCMAKE_PREFIX_PATH="<Cuba>;<LoopTools>" -DENABLE_TESTS=On` (or `CUBA_PREFIX`,
   `LT_PREFIX`, `LHAPDF6_ROOT_DIR`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
+  `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=<Collier>` adds Collier (needs a Fortran compiler), selected per run.
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
@@ -25,7 +26,8 @@ its numbers: check it before validating something again, and add new checks to i
   `[collider]` sqrt_s, pdf (LHAPDF name), mu_r, mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO,
   NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
   sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DR
-  (default) or DS, width_over_mass (Γ/m, only and required with DS); `[developer]` (optional) eta_sign, delta: the
+  (default) or DS, width_over_mass (Γ/m, only and required with DS),
+  loop_library = LoopTools (default) or Collier; `[developer]` (optional) eta_sign, delta: the
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.
@@ -210,7 +212,19 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 
 ## Numerics and performance
 
-- `XSection_Virt` clears the LoopTools cache after every point (`clearcache()`): without it the cache
+- One-loop integrals go through `include/loop_functions.hpp` (`src/loop_functions/`): LoopTools' C++
+  interface (`A0`, `B0i(bb0, ...)`, `C0i`, `D0i`, `setmudim`, `setlambda`, `clearcache`) and conventions,
+  computed by LoopTools or Collier (`loop_library` in the run card; in the tests the environment variable
+  `RSYMSQCD_LOOP_LIBRARY`, which ctest sets for the "(Collier)" copies of the ME tests). The generated MEs
+  get the names from `using namespace loop_functions` in `matrix_element.hpp`; only
+  `src/loop_functions/looptools_backend.cpp` includes `clooptools.h` (it defines the coefficient names and
+  `Re` as macros). The coefficient list with Collier's array indices is `include/loop_coefficients.def`.
+- Collier backend: Collier normalises with Γ(1+ε), LoopTools with r_Γ; the finite parts differ by π²/6 times
+  the 1/ε² coefficient, absorbed by Δ_IR2 = π²/6. The 1/ε and 1/ε² coefficients come from evaluations with
+  (Δ_UV, Δ_IR1, Δ_IR2) = (1, 1, π²/6) and (0, 0, 1 + π²/6) minus the finite one, cached per kinematics:
+  Collier's separate Δ_UV coefficients can't be used: Collier 1.2.10 returns 0 for DB00(0;0,0), whose
+  value is (Δ_IR − Δ_UV)/12 (correct for p² ≠ 0 and for the scaleless B0, B1). LoopTools returns 1e123 for the single pole of DB0/DB1(0,0,0) (no ME uses them).
+- `XSection_Virt` clears the loop-integral cache after every point (`clearcache()`): without it the cache
   grows with the number of points until the run is killed for lack of memory.
 - Virt and SC compute their τ nodes in forked processes (`quadrature::map_in_processes`, number from
   `CUBACORES`, default all cores; LoopTools can't run in threads); `XSection_HnonC` evaluates its integrand

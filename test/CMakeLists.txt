@@ -25,8 +25,7 @@ add_test("MRSSM tree matrix elements" MRSSM_tree_matrix_elements)
 
 add_executable(MRSSM_virtual_matrix_elements MRSSM_virtual_matrix_elements.cpp)
 target_include_directories(MRSSM_virtual_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
-target_include_directories(MRSSM_virtual_matrix_elements SYSTEM PUBLIC ${LIBLOOPTOOLS_INCLUDE_DIR})
-target_link_libraries(MRSSM_virtual_matrix_elements GTest::gtest GTest::gtest_main MRSSM ${FORTRAN_LIBS} ${LIBLOOPTOOLS_LIBRARY})
+target_link_libraries(MRSSM_virtual_matrix_elements GTest::gtest GTest::gtest_main MRSSM)
 add_test("MRSSM virtual matrix elements" MRSSM_virtual_matrix_elements)
 
 add_executable(MRSSM_soft_matrix_elements MRSSM_soft_matrix_elements.cpp)
@@ -395,3 +394,21 @@ add_executable(Sgluons_matrix_elements Sgluons_matrix_elements.cpp)
 target_include_directories(Sgluons_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(Sgluons_matrix_elements GTest::gtest GTest::gtest_main Sgluons)
 add_test("Sgluons matrix elements" Sgluons_matrix_elements)
+
+# the tests with virtual matrix elements again with Collier as the loop library
+if(ENABLE_COLLIER)
+   foreach(t
+         "MRSSM virtual matrix elements:MRSSM_virtual_matrix_elements"
+         "MRSSM matrix elements:MRSSM_matrix_elements"
+         "MRSSM sgluon pair and qq' squark pair poles:MRSSM_sgluon_qqprime_poles"
+         "MSSM matrix elements:MSSM_matrix_elements"
+         "MSSM pole cancelation:MSSM_pole_cancelation"
+         "Sgluons matrix elements:Sgluons_matrix_elements"
+         "Sgluons pole cancelation:Sgluons_pole_cancelation")
+      string(REPLACE ":" ";" t "${t}")
+      list(GET t 0 name)
+      list(GET t 1 exe)
+      add_test(NAME "${name} (Collier)" COMMAND ${exe})
+      set_tests_properties("${name} (Collier)" PROPERTIES ENVIRONMENT "RSYMSQCD_LOOP_LIBRARY=Collier")
+   endforeach()
+endif()

@@ -7,7 +7,7 @@
 #include "models/MRSSM.hpp"
 #include "constants.hpp"
 
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include "gtest/gtest.h"
 
@@ -229,7 +229,7 @@ const std::vector<VirtCase> virtuals {
 };
 
 TEST(MRSSMMatrixElements, Virtual) {
-   ltini();
+   loop_functions::initialize();
    for (int mp = 0; mp < n_mass_points; ++mp) {
       const auto m = make_model(mp, 1e-3);
       for (auto const& c : virtuals) {
@@ -247,10 +247,10 @@ TEST(MRSSMMatrixElements, Virtual) {
             EXPECT_TRUE(near_rel(sgl, c.sgl[mp][i], 1e-10)) << c.name << " " << mp << " " << i;
             EXPECT_TRUE(near_rel(fin, c.fin[mp][i], 1e-9)) << c.name << " " << mp << " " << i;
          }
-         clearcache();
+         loop_functions::clearcache();
       }
    }
-   ltexi();
+   loop_functions::finish();
 }
 
 struct SoftCase { std::string name; SoftDp dp; Soft sp, finite; Mass m3, m4; Refs rdp, rsp, rfinite; };

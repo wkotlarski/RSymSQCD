@@ -11,6 +11,7 @@
 
 // models
 #include "channel_lists.hpp"
+#include "loop_functions.hpp"
 #include "models/MRSSM.hpp"
 #include "models/MRSSM_channels.hpp"
 #include "models/MSSM.hpp"
@@ -175,6 +176,15 @@ int main(int argc, char* argv[]) {
       rc = read_run_card(pt);
    } catch (const std::invalid_argument &e) {
       console->error("{}: {}", card, e.what());
+      return 1;
+   }
+
+   try {
+      const auto library = loop_functions::library_from_name(rc.loop_library);
+      loop_functions::set_library(library);
+      console->info("Loop library: {}", loop_functions::library_name(library));
+   } catch (const std::exception &e) {
+      console->error("{}", e.what());
       return 1;
    }
 
@@ -736,7 +746,9 @@ int main(int argc, char* argv[]) {
          {"WidthOverMass", rc.signed_width_over_mass()},
          {"scheme", to_string(rc.scheme)},
          {"eta_sign", rc.eta_sign},
-         {"delta", rc.delta}};
+         {"delta", rc.delta},
+         {"loop_library",
+          loop_functions::library_name(loop_functions::get_library())}};
       break;
    }
    }

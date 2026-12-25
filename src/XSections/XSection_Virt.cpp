@@ -2,7 +2,7 @@
 #include "constants.hpp"
 
 #include "LHAPDF/LHAPDF.h"
-#include "clooptools.h"
+#include "loop_functions.hpp"
 
 #include <array>
 #include <cmath>
@@ -30,7 +30,7 @@ double XSection_Virt::dsigma_dT(double s, double T) const {
    // LoopTools integrals are shared only by the 4 calls below (same
    // kinematics): clearing the cache keeps it from growing with the number of
    // phase-space points and keeps the lookups fast
-   clearcache();
+   loop_functions::clearcache();
 
    const double alphas = alphas_;
    const double part1 = f(alphas, s, T, 1, 0, 0, muR_);
@@ -48,13 +48,12 @@ std::array<double, 3> XSection_Virt::integrate() {
    if (kinematically_closed()) {
       return {};
    }
-   static bool looptools_initialized = false;
-   if (!looptools_initialized) {
+   static bool loop_library_initialized = false;
+   if (!loop_library_initialized) {
       std::cout << std::endl;
-      ltini();
-      setuvdiv(1);
+      loop_functions::initialize();
       flush_fortran_output();
-      looptools_initialized = true;
+      loop_library_initialized = true;
    }
    alphas_ = pdf_->alphasQ(muR_);
    const double rel_tol = std::pow(10., -integration_precision_);
@@ -67,6 +66,6 @@ std::array<double, 3> XSection_Virt::integrate() {
       return integral / (16. * pi * s * s);
    };
    const auto result = convolve_with_luminosity(sigmahat, rel_tol, true);
-   clearcache();
+   loop_functions::clearcache();
    return result;
 }
