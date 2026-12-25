@@ -190,13 +190,37 @@ add_xsection_tests(NLO
 # (FORM overflows MaxTermSize), so RSymSQCD must refuse scheme = DR with an on-shell state
 add_test(
    NAME "NLO squark-gluino DR is refused"
-   # RSymSQCD aborts with the uncaught exception, which ctest counts as a failure whatever the output
    COMMAND sh -c "\"$0\" \"$@\" 2>&1; exit 0" $<TARGET_FILE:RSymSQCD>
       --card=${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
       --enable-born=0 --enable-virt=0 --enable-sc=0
 )
 set_tests_properties("NLO squark-gluino DR is refused" PROPERTIES
    LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available")
+
+# invalid input: an error message and exit code 1, not a crash or a cross section of 0
+# ------------------------------------------------------------------------------------------------------
+
+function(add_refusal_test name message)
+   add_test(NAME "invalid input: ${name}"
+      COMMAND sh -c "\"$0\" \"$@\" 2>&1; echo \"exit code $?\"" $<TARGET_FILE:RSymSQCD> ${ARGN})
+   set_tests_properties("invalid input: ${name}" PROPERTIES
+      PASS_REGULAR_EXPRESSION "${message}.*exit code 1\n")
+endfunction()
+
+set(lo_card ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
+set(sgluon_card ${CMAKE_SOURCE_DIR}/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
+add_refusal_test("no run card" "Error: .*card.*required")
+add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
+add_refusal_test("malformed option value" "Error: .*abc.*precision-born" --precision-born=abc ${lo_card})
+add_refusal_test("precision 0" "Error: .*precision-hard.*at least 1" --precision-hard=0 ${lo_card})
+add_refusal_test("two run cards" "Error: .*card" ${lo_card} ${lo_card})
+add_refusal_test("unknown subprocess" "unknown subprocess foo; those of pp_suLsuR at LO are:\n" --subprocess=foo ${lo_card})
+add_refusal_test("MSSM process in the MRSSM at LO" "pp_glgl isn't implemented in the MRSSM at LO"
+   ${lo_card} --set process.process=pp_glgl)
+add_refusal_test("squark process for Sgluons at LO" "pp_suLsuR isn't implemented for Sgluons"
+   ${sgluon_card} --set process.process=pp_suLsuR)
+add_refusal_test("squark process for Sgluons at NLO" "pp_suLsuR isn't implemented for Sgluons"
+   ${sgluon_card} --set process.process=pp_suLsuR --set process.order=NLO)
 
 # cross sections against published tables
 # ------------------------------------------------------------------------------------------------------
