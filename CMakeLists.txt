@@ -162,13 +162,33 @@ if (NOT spdlog_FOUND)
    FetchContent_Declare(
       spdlog
       GIT_REPOSITORY https://github.com/gabime/spdlog
-      GIT_TAG        v1.12.0
+      GIT_TAG        v1.15.3
    )
    FetchContent_MakeAvailable(spdlog)
    target_compile_options(spdlog PRIVATE -fPIC)
    include_directories("${spdlog_SOURCE_DIR}/include")
 else()
    message(STATUS "spdlog found. Using system spdlog.")
+   # some versions of fmt (10.1) and clang (21) don't compile spdlog's headers as C++20: "call to
+   # consteval function ... is not a constant expression". Then without the compile-time check of
+   # the format strings
+   include(CheckCXXSourceCompiles)
+   set(CMAKE_REQUIRED_LIBRARIES spdlog::spdlog)
+   check_cxx_source_compiles("
+      #include <spdlog/spdlog.h>
+      int main() { spdlog::warn(\"{}\", 1.); }" SPDLOG_COMPILES)
+   if (NOT SPDLOG_COMPILES)
+      set(CMAKE_REQUIRED_DEFINITIONS -DFMT_CONSTEVAL=)
+      check_cxx_source_compiles("
+         #include <spdlog/spdlog.h>
+         int main() { spdlog::warn(\"{}\", 1.); }" SPDLOG_COMPILES_WITHOUT_CONSTEVAL)
+      unset(CMAKE_REQUIRED_DEFINITIONS)
+      if (NOT SPDLOG_COMPILES_WITHOUT_CONSTEVAL)
+         message(FATAL_ERROR "The installed spdlog doesn't compile as C++20")
+      endif()
+      add_compile_definitions(FMT_CONSTEVAL=)
+   endif()
+   unset(CMAKE_REQUIRED_LIBRARIES)
 endif()
 
 # one-loop integrals for the virtual matrix elements (LoopTools, optionally Collier)
