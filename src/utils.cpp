@@ -11,7 +11,9 @@
 #include <cmath>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <string_view>
+#include <vector>
 
 using boost::math::pow;
 
@@ -33,9 +35,9 @@ void warn_if_unreliable(std::string_view channel, std::string_view part,
    }
 }
 
-} // namespace
-
-std::string format_with_error(double value, double error) {
+/// value in scientific notation with as many digits as the error resolves (two
+/// significant digits of the error); 6 digits if the error is 0
+std::string format_value(double value, double error) {
    int digits = 6;
    if (error > 0. && value != 0. && std::isfinite(value) &&
        std::isfinite(error)) {
@@ -43,30 +45,63 @@ std::string format_with_error(double value, double error) {
       const int ee = static_cast<int>(std::floor(std::log10(error)));
       digits = std::clamp(ev - ee + 2, 2, 16);
    }
-   return fmt::format("{: .{}e} +/- {:.1e}", value, digits - 1, error);
+   return fmt::format("{: .{}e}", value, digits - 1);
 }
+
+/// one line "label: value +/- error unit" of a block of results
+struct Row {
+   std::string_view label;
+   double value, error;
+   std::string_view unit{" fb"};
+};
+
+/// prints the title and the rows below a separator as wide as the widest row,
+/// with aligned columns; a second separator goes before the last row if it is
+/// the sum of the others
+void print_block(std::string_view title, std::vector<Row> const &rows,
+                 bool last_is_sum = false) {
+   std::vector<std::string> values;
+   std::size_t label_width = 0, value_width = 0;
+   for (Row const &r : rows) {
+      values.push_back(format_value(r.value, r.error));
+      label_width = std::max(label_width, r.label.size());
+      value_width = std::max(value_width, values.back().size());
+   }
+   std::vector<std::string> lines;
+   std::size_t width = 0;
+   for (std::size_t i = 0; i < rows.size(); ++i) {
+      Row const &r = rows[i];
+      lines.push_back(fmt::format("{:>{}}: {:<{}} +/- {:.1e}{}", r.label,
+                                  label_width, values[i], value_width, r.error,
+                                  r.unit));
+      width = std::max(width, lines.back().size());
+   }
+   const std::string separator(width, '-');
+   fmt::print("\n{}\n{}\n", title, separator);
+   for (std::size_t i = 0; i < lines.size(); ++i) {
+      if (last_is_sum && i + 1 == lines.size()) {
+         fmt::print("{}\n", separator);
+      }
+      fmt::print("{}\n", lines[i]);
+   }
+}
+
+} // namespace
 
 void print_to_terminal(
    std::string_view str,
    std::array<double, 3> const& tree, std::array<double, 3> const& virt, std::array<double, 3> const& soft, std:: array<double,3> const& hard)
 {
-   static constexpr std::string_view line = "-------------------------------------------------------------------\n";
-
-   fmt::print("\nResults for subprocess {}\n{}", str, line);
-   fmt::print("          Born (B): {} fb\n",
-              format_with_error(tree.at(0), tree.at(1)));
-   fmt::print("       Virtual (V): {} fb\n",
-              format_with_error(virt.at(0), virt.at(1)));
-   fmt::print("       Real (S+HC): {} fb\n",
-              format_with_error(soft.at(0), soft.at(1)));
-   fmt::print("        Real (HnC): {} fb\n",
-              format_with_error(hard.at(0), hard.at(1)));
-   fmt::print("{}", line);
-   fmt::print(
-      "sum (B+V+S+HC+HnC): {} fb\n",
-      format_with_error(tree.at(0) + virt.at(0) + hard.at(0) + soft.at(0),
-                        std::sqrt(pow<2>(tree.at(1)) + pow<2>(virt.at(1)) +
-                                  pow<2>(hard.at(1)) + pow<2>(soft.at(1)))));
+   print_block(
+      fmt::format("Results for subprocess {}", str),
+      {{"Born (B)", tree.at(0), tree.at(1)},
+       {"Virtual (V)", virt.at(0), virt.at(1)},
+       {"Real (S+HC)", soft.at(0), soft.at(1)},
+       {"Real (HnC)", hard.at(0), hard.at(1)},
+       {"sum (B+V+S+HC+HnC)", tree.at(0) + virt.at(0) + hard.at(0) + soft.at(0),
+        std::sqrt(pow<2>(tree.at(1)) + pow<2>(virt.at(1)) + pow<2>(hard.at(1)) +
+                  pow<2>(soft.at(1)))}},
+      true);
    warn_if_unreliable(str, "Born", tree);
    warn_if_unreliable(str, "Virtual", virt);
    warn_if_unreliable(str, "S+HC", soft);
@@ -74,11 +109,8 @@ void print_to_terminal(
 }
 
 void print_to_terminal(std::string_view str, std::array<double, 3> const& tree) {
-   fmt::print("\nResults for subprocess {}\n", str);
-   fmt::print(
-      "---------------------------------------------------------------\n");
-   fmt::print("       born: {} fb\n",
-              format_with_error(tree.at(0), tree.at(1)));
+   print_block(fmt::format("Results for subprocess {}", str),
+               {{"Born (B)", tree.at(0), tree.at(1)}});
    warn_if_unreliable(str, "Born", tree);
 }
 
@@ -150,19 +182,14 @@ Totals totals(std::vector<ChannelResult> const &channels, bool nlo) {
 }
 
 void print_to_terminal(Totals const &t) {
-   fmt::print("\nTotal cross section\n");
-   fmt::print(
-      "---------------------------------------------------------------\n");
-   fmt::print("         LO: {} fb\n",
-              format_with_error(t.lo.at(0), t.lo.at(1)));
+   std::vector<Row> rows{{"LO", t.lo.at(0), t.lo.at(1)}};
    if (t.nlo) {
-      fmt::print("        NLO: {} fb\n",
-                 format_with_error(t.nlo->at(0), t.nlo->at(1)));
+      rows.push_back({"NLO", t.nlo->at(0), t.nlo->at(1)});
    }
    if (t.k) {
-      fmt::print("     NLO/LO: {}\n",
-                 format_with_error(t.k->at(0), t.k->at(1)));
+      rows.push_back({"NLO/LO", t.k->at(0), t.k->at(1), ""});
    }
+   print_block("Total cross section", rows);
 }
 
 void totals_to_json(nlohmann::json &j, Totals const &t) {

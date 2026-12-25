@@ -20,11 +20,6 @@ struct ChannelResult {
 void print_to_terminal(ChannelResult const&);
 void xsec_to_json(nlohmann::json&, ChannelResult const&);
 
-/// "value +/- error" in scientific notation, with as many digits of the value
-/// as the error resolves (two significant digits of the error); 6 digits if
-/// the error is 0
-std::string format_with_error(double value, double error);
-
 /// sums over the channels: LO (Born), NLO (Born + virtual + S+HC + hard) and
 /// K = NLO/LO, {value, error}; errors added in quadrature
 struct Totals {

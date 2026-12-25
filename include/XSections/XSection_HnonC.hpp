@@ -112,10 +112,13 @@ public:
    std::optional<DiagramSubtraction> ds_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
-   /// ln L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln
-   /// L is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b
-   /// near 1)
-   std::vector<double> log_lumi_;
+   /// L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln L
+   /// is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b near
+   /// 1), and ln L (0 where L <= 0)
+   std::vector<double> lumi_, log_lumi_;
+   /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
+   /// around positive and of similar size), otherwise L
+   std::vector<char> interpolate_log_;
    double logit_min_{}, logit_step_{};
    /// constants of the phase-space maps, set in integrate()
    double log_tau_min_{}, log_dC_{};

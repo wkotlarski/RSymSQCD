@@ -31,6 +31,7 @@ of 1e-9 off resonance, so they test the full matrix element of the DS code.
 | --- | --- | --- | --- |
 | MRSSM | q q̄, gg → q̃ q̃*; qq → q̃ q̃ | Born, all channels | 1e-15 |
 | MRSSM | Squark pairs | Real emission, 9 channels (uu, gu → ũL ũR ū, u ū, d d̄, gg, gu, g ū, gd, g d̄) | 3e-11 |
+| MRSSM | q q′ → q̃ q̃′ g covered by uu → ũL ũR g: u d → ũL d̃R g at (p1, p2) + (p2, p1) = uu → ũL ũR g; also u s, and b b → b̃1 b̃2 g = uu (massless b); u d → ũR d̃L g = u d → ũL d̃R g; u d → ũL d̃L g has no diagrams (R-symmetry). The u d term alone is 12-99 % of uu, so the identity isn't trivial (MG only, 2026-12-22) | Real emission, MG vs MG | 2.2e-16 |
 | MRSSM | u d̄ → ũL d̃L* | Born | 9e-16 |
 | MRSSM | u d̄ → ũL d̃L* g | Real emission | 9e-13 |
 | MRSSM | g u → ũL d̃L* d | Real emission, no DR / DS | 1.7e-11 / 2.5e-13 |
