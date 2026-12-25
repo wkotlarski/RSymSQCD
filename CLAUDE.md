@@ -140,7 +140,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   gauge invariance and UV finiteness and prints the IR poles at a numerical point.
 - `generate_soft_eikonal.wl <Model> <nr>` → `partial_fraction_soft.wl <file>` →
   `integrate_soft.wl <file-fractioned>`: soft limit from colour-correlated Borns, integrated over the
-  soft region (writes `matrixSoft_*_{dp,sp,finite}`). `generate_soft2.wl` is the older route via the
+  soft region (writes `matrixSoft_*_{dp,sp,finite}`). `generate_soft.wl` is the older route via the
   full 2→3 matrix element (`SoftLimit` keeps only the leading E5^-2 term before the partial fractions).
 - `generate_hard.wl <Model> <nr> <NoDR|DR|DS|DRgl|DSgl>`: 2→3 real emission; DR/DS (diagram
   removal/subtraction) for an on-shell squark (s45), DRgl/DSgl for an on-shell gluino (s35).
