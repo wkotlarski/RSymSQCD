@@ -1,292 +1,186 @@
 #include "XSections/XSection_SC.hpp"
-#include "constants.hpp"
-#include "mathematica_wrapper.hpp"
 #include "Li2.hpp"
+#include "constants.hpp"
+#include "quadrature.hpp"
 
-#include <boost/math/special_functions/pow.hpp>
-
-#include "cuba.h"
 #include "LHAPDF/LHAPDF.h"
 
-#include <algorithm>
-#include <thread>
+#include <boost/math/quadrature/gauss_kronrod.hpp>
+#include <boost/math/special_functions/pow.hpp>
+
+#include <array>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
 
 using boost::math::pow;
 
 namespace {
 
-int forwarder_sc(const int *, const double xx[],
-   const int *, double ff[], void *userdata) {
-   ff[0] = static_cast<XSection_SC*>(userdata)->integrand_sc(xx);
-   return 0.;
-}
-int forwarder_c1(const int *, const double xx[],
-   const int *, double ff[], void *userdata) {
-    ff[0] = static_cast<XSection_SC*>(userdata)->integrand_c1(xx);
-    return 0;
-}
-int forwarder_c2A(const int *, const double xx[],
-   const int *, double ff[], void *userdata) {
-    ff[0] = static_cast<XSection_SC*>(userdata)->integrand_c2A(xx);
-    return 0.;
-}
-int forwarder_c2B(const int *, const double xx[],
-   const int *, double ff[], void *userdata) {
-    ff[0] = static_cast<XSection_SC*>(userdata)->integrand_c2B(xx);
-    return 0.;
+/// relative accuracy of the integrals over the scattering angle, which are
+/// cheap: tight enough that only the tau integral limits the precision (the
+/// integrals over momentum fractions use fixed rules between the PDF knots)
+constexpr double inner_tol = 1e-10;
+
+bool is_diagonal(SplittingKernel k) {
+   return k == SplittingKernel::Pqq || k == SplittingKernel::Pgg;
 }
 
-} // anonymous
+/// C_F or C_A for the diagonal kernels
+double casimir(SplittingKernel k) {
+   return k == SplittingKernel::Pqq ? CF : CA;
+}
+
+} // anonymous namespace
+
+double XSection_SC::sigmahat_soft(double s) const {
+   auto integrand = [&](double th) {
+      return f_soft_.value()(alphas_, s, th, dS_, muR_) * std::sin(th);
+   };
+   const double integral =
+      quadrature::adaptive_gauss_kronrod(integrand, 0., pi, inner_tol).value;
+   return integral * beta(s) / (32. * pi * s);
+}
+
+double XSection_SC::sigmahat_born(int leg, double s, int order) const {
+   auto const &born = sp_.at(leg).second.value();
+   const double integral = integrate_T(
+      s, [&](double T) { return born(alphas_, s, T, order); }, inner_tol);
+   return integral / (16. * pi * s * s);
+}
+
+double XSection_SC::luminosity_endpoint(int leg, double tau,
+                                        double log_a) const {
+   // x = tau^u; the end-point terms depend on the momentum fraction of the leg
+   const double log_tau = -std::log(tau);
+   thread_local std::vector<double> f1(13), f2(13);
+   auto integrand = [&](double u) {
+      const double x1 = std::exp(-log_tau * u), x2 = tau / x1;
+      xfx_all(x1, f1);
+      xfx_all(x2, f2);
+      double sum = 0.;
+      for (auto const &fl : flav_) {
+         sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];
+      }
+      const double x = leg == 0 ? x1 : x2;
+      const double l1x = std::log1p(-x), lx = std::log(x);
+      const double g = l1x * l1x - 2. * lx * l1x + 0.5 * lx * lx -
+                       polylogarithm::Li2(1. - x) + log_a * (l1x - lx);
+      return sum * g;
+   };
+   return quadrature::integrate_pieces<15>(integrand,
+                                           luminosity_breakpoints(tau, 0.)) *
+          log_tau / tau;
+}
+
+double XSection_SC::collinear_endpoint(int leg, double tau, double lumi) const {
+   const SplittingKernel kernel = sp_.at(leg).first;
+   if (!sp_.at(leg).second || !is_diagonal(kernel)) {
+      return 0.;
+   }
+   static constexpr int Nf = 5;
+   const double s = tau * sqrtS_ * sqrtS_;
+   const double log_a = std::log(0.5 * dC_ * s / pow<2>(muF_));
+   const double C = casimir(kernel);
+   const double A1 = kernel == SplittingKernel::Pqq
+                        ? CF * (2. * std::log(dS_) + 1.5)
+                        : 2. * CA * std::log(dS_) + (11. * CA - 2. * Nf) / 6.;
+   const double ldS = std::log(dS_), l1dS = std::log1p(-dS_);
+   const double c_dS = -0.5 * l1dS * l1dS + 2. * l1dS * ldS - ldS * ldS +
+                       polylogarithm::Li2(dS_) + log_a * (l1dS - ldS);
+   const double born0 = sigmahat_born(leg, s, 0);
+   const double born_eps = sigmahat_born(leg, s, 1);
+   return lumi * (A1 * (std::log(pow<2>(muR_ / muF_)) * born0 - 2. * born_eps) +
+                  2. * C * c_dS * born0) +
+          2. * C * born0 * luminosity_endpoint(leg, tau, log_a);
+}
+
+double XSection_SC::luminosity_collinear(int leg, double tau,
+                                         double log_a) const {
+   // the splitting parton a has momentum fraction x_a = tau^u (from tau to
+   // 1 - dS) before and x_a/z after the splitting, z from x_a to 1 - dS.
+   // Towards z = 1 the integrand has only the integrable log(1 - z) of the
+   // collinear logarithm (for the diagonal kernels after the subtraction of
+   // the 1/(1 - z) pole), which 1 - z = dS + (1 - x_a - dS) (1 - v)^3 makes
+   // smooth, also for dS = 0 (off-diagonal kernels need no soft cut).
+   if (tau >= 1. - dS_) {
+      return 0.;
+   }
+   const double log_tau = -std::log(tau);
+   const double u_min = std::log1p(-dS_) / std::log(tau);
+   const SplittingKernel kernel = sp_.at(leg).first;
+   // the z -> 1 subtraction of the diagonal kernels
+   const double c_rem = is_diagonal(kernel) ? 2. * casimir(kernel) : 0.;
+   if (dS_ <= 0. && c_rem != 0.) {
+      throw std::invalid_argument(
+         "XSection_SC: a diagonal splitting kernel needs dS > 0");
+   }
+   const int ia = leg, ib = 1 - leg;
+
+   auto const &knots = pdf_x_knots();
+   auto outer = [&](double u) {
+      const double xa = std::exp(-log_tau * u), xb = tau / xa;
+      std::vector<double> fa(13), fb(13), fz(13);
+      xfx_all(xa, fa);
+      xfx_all(xb, fb);
+      const double range = 1. - xa - dS_;
+      auto inner = [&](double v) {
+         const double one_minus_z = dS_ + range * pow<3>(1. - v);
+         const double z = 1. - one_minus_z;
+         const double dz_dv = 3. * range * pow<2>(1. - v);
+         xfx_all(xa / z, fz);
+         const auto P = get_sp(kernel, z);
+         const double log_coll =
+            log_a + std::log(one_minus_z * one_minus_z / z);
+         double sum = 0.;
+         for (auto const &fl : flav_) {
+            const int pa = pdf_index(fl.at(ia)), pb = pdf_index(fl.at(ib));
+            // f(x) = xf/x
+            const double f_z = fz[pa] * z / xa;
+            const double rem = c_rem / one_minus_z * fa[pa] / xa;
+            sum += fl.at(2) * fb[pb] / xb *
+                   ((f_z * P.at(0) - rem) * log_coll - f_z * P.at(1));
+         }
+         return sum * dz_dv / z;
+      };
+      // knot k = xa/z at 1 - z = 1 - xa/k
+      const auto p = quadrature::breakpoints(0., 1., knots, [&](double k) {
+         const double ratio = (1. - xa / k - dS_) / range;
+         return ratio > 0. ? 1. - std::cbrt(ratio) : -1.;
+      });
+      return quadrature::integrate_pieces<7>(inner, p);
+   };
+   // dx_a/x_a = log(1/tau) du
+   return quadrature::integrate_pieces<7>(outer,
+                                          luminosity_breakpoints(tau, u_min)) *
+          log_tau;
+}
+
+double XSection_SC::dsigma_dtau(double tau) const {
+   const double s = tau * sqrtS_ * sqrtS_;
+   const double lumi = luminosity(tau);
+   double result = 0.;
+   if (f_soft_.has_value()) {
+      result += lumi * sigmahat_soft(s);
+   }
+   const double log_a = std::log(0.5 * dC_ * s / pow<2>(muF_));
+   double collinear = 0.;
+   for (int leg : {0, 1}) {
+      collinear += collinear_endpoint(leg, tau, lumi);
+      if (sp_.at(leg).second) {
+         collinear +=
+            sigmahat_born(leg, s, 0) * luminosity_collinear(leg, tau, log_a);
+      }
+   }
+   return result + alphas_ / two_pi * collinear;
+}
 
 std::array<double, 3> XSection_SC::integrate() {
    if (kinematically_closed()) {
       return {};
    }
-
-   // integrals dimensions, number of integrands
-   static constexpr int ncomp = 1;
-   // accuraccy
-   const double accuracy_rel_sc {std::pow(10., -integration_precision_)};
-   const double accuracy_rel_c  {std::pow(10., -integration_precision_)};
-   static constexpr double accuracy_abs {1e-12};
-
-   static constexpr int neval_min = 10'000;
-   long long int neval;
-   static constexpr long long int neval_max {1'000'000'000};
-
-   int nregions, fail;
-
-   const char* env_cubacores = std::getenv("CUBACORES");
-   const int ncores = env_cubacores ? std::atoi(env_cubacores) : std::thread::hardware_concurrency();
-   const int pn = 10'000; // this is Cuba's default, see arXiv:1408.6373
-   cubacores(&ncores, &pn);
-
-   double integral_sc[ncomp] {0.};
-   double error_sc[ncomp]    {0.};
-   double prob_sc[ncomp]     {0.};
-   if (f_soft_.has_value()) {
-      llCuhre(3, ncomp, forwarder_sc, this, 1,
-         accuracy_rel_sc, accuracy_abs, integration_verbosity_,
-         neval_min, neval_max, 1, nullptr, nullptr,
-         &nregions, &neval, &fail, integral_sc, error_sc, prob_sc);
-   }
-
-   double integral_c1[ncomp] {0.};
-   double error_c1[ncomp]    {0.};
-   double prob_c1[ncomp]     {0.};
-   if (sp_.at(0).first == SplittingKernel::Pqq || sp_.at(0).first == SplittingKernel::Pgg ||
-       sp_.at(1).first == SplittingKernel::Pgg || sp_.at(1).first == SplittingKernel::Pgg) {
-      llCuhre(3, ncomp, forwarder_c1, this, 1,
-         accuracy_rel_c, accuracy_abs, integration_verbosity_,
-         neval_min, neval_max, 1, nullptr, nullptr,
-         &nregions, &neval, &fail, integral_c1, error_c1, prob_c1);
-   }
-
-   // c2A and c2B are finite in the dS->0 limit
-   double integral_c2A[ncomp], error_c2A[ncomp], prob_c2A[ncomp];
-   llCuhre(4, ncomp, forwarder_c2A, this, 1,
-      accuracy_rel_c, accuracy_abs, integration_verbosity_,
-      neval_min, neval_max, 1, nullptr, nullptr,
-      &nregions, &neval, &fail, integral_c2A, error_c2A, prob_c2A);
-
-   double integral_c2B[ncomp], error_c2B[ncomp], prob_c2B[ncomp];
-   llCuhre(4, ncomp, forwarder_c2B, this, 1,
-      accuracy_rel_c, accuracy_abs, integration_verbosity_,
-      neval_min, neval_max, 1, nullptr, nullptr,
-      &nregions, &neval, &fail, integral_c2B, error_c2B, prob_c2B);
-
-   std::array<double, 3> result_finite{
-      integral_sc[0] + integral_c1[0] + integral_c2A[0] + integral_c2B[0],
-      std::sqrt(pow<2>(error_sc[0]) + pow<2>(error_c1[0]) +
-                pow<2>(error_c2A[0]) + pow<2>(error_c2B[0])),
-      std::max({prob_sc[0], prob_c1[0], prob_c2A[0], prob_c2B[0]})};
-
-   return result_finite;
-}
-
-double XSection_SC::integrand_sc(const double xx[]) {
-
-   const double x1min = s_threshold()/pow<2>(sqrtS_);
-   static constexpr double xmax = 1.;
-   const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = x1min/x1;
-   const double x2 = x2min + (xmax-x2min)*xx[1];
-
-   double pdf_flux = 0.0;
-   for (const auto& f : flav_) {
-      pdf_flux += f.at(2) * pdf_->xfxQ(f.at(0), x1, muF_) * pdf_->xfxQ(f.at(1), x2, muF_);
-   }
-   pdf_flux /= x1 * x2;
-
-   const double s12 = x1 * x2 * pow<2>(sqrtS_);
-   const double th = xx[2] * pi;
-   const double alphas = pdf_->alphasQ(muR_);
-   double result = pdf_flux * f_soft_.value()(alphas, s12, th, dS_, muR_);
-   result *= to_fb;
-   result *= 0.5/s12 * 1/(16.*pi) * std::sin(th) * beta(s12);
-
-   // jacobian
-   const double jacobian = pi*(1.-x1min)*(1.-x2min);
-   result *= jacobian;
-   return result;
-}
-
-double XSection_SC::integrand_c1(const double xx[]) {
-
-   const double x1min = s_threshold()/pow<2>(sqrtS_);
-   static constexpr double xmax = 1.;
-   const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = x1min/x1;
-   const double x2 = x2min + (xmax-x2min)*xx[1];
-
-   const double s12 = x1 * x2 * pow<2>(sqrtS_);
-
-   const auto [Tmin, Tmax] = t_range(s12);
-   const double T = Tmin + (Tmax-Tmin)*xx[2];
-
-   double pdf_flux = 0.0;
-   for (const auto& inner : flav_) {
-      pdf_flux += inner.at(2) * pdf_->xfxQ(inner.at(0), x1, muF_) * pdf_->xfxQ(inner.at(1), x2, muF_);
-   }
-   pdf_flux /= x1 * x2;
-
-   const double alphas = pdf_->alphasQ(muR_);
-   const double a = s12/pow<2>(muF_)*0.5*dC_;
-   static constexpr int Nf = 5;
-   double result = 0.;
-   if (sp_.at(0).second) {
-      const double xsec_ord0 = sp_.at(0).second.value()(alphas, s12, T, 0);
-      const double xsec_ordEps = sp_.at(0).second.value()(alphas, s12, T, 1);
-      if (sp_.at(0).first == SplittingKernel::Pqq) {
-         result += CF*(2.*std::log(dS_) + 1.5)*(std::log(pow<2>(muR_/muF_))*xsec_ord0 - 2.*xsec_ordEps) +
-            2.*CF*(
-               -0.5*pow<2>(std::log(1 - dS_)) + 2*std::log(1 - dS_)*std::log(dS_) - pow<2>(std::log(dS_)) + pow<2>(std::log(1 - x1)) + (std::log(x1)*(-2*std::log(pow<2>(-1 + x1)) + std::log(x1)))/2. +
-                std::log(a)*(std::log((-1 + dS_)*(-1 + x1)) - std::log(dS_*x1)) + polylogarithm::Li2(dS_) - polylogarithm::Li2(1 - x1)
-			    )*xsec_ord0;
-      }
-      else if (sp_.at(0).first == SplittingKernel::Pgg) {
-         result += (2.*CA*std::log(dS_) + (11*CA - 2*Nf)/6.)*(std::log(pow<2>(muR_/muF_))*xsec_ord0 - 2.*xsec_ordEps) +
-            2.*CA*(
-               -0.5*pow<2>(std::log(1 - dS_)) + 2*std::log(1 - dS_)*std::log(dS_) - pow<2>(std::log(dS_)) + pow<2>(std::log(1 - x1)) + (std::log(x1)*(-2*std::log(pow<2>(-1 + x1)) + std::log(x1)))/2. +
-                std::log(a)*(std::log((-1 + dS_)*(-1 + x1)) - std::log(dS_*x1)) + polylogarithm::Li2(dS_) - polylogarithm::Li2(1 - x1)
-			    )*xsec_ord0;
-      }
-   }
-   if (sp_.at(1).second) {
-      const double xsec_ord0 = sp_.at(1).second.value()(alphas, s12, T, 0);
-      const double xsec_ordEps = sp_.at(1).second.value()(alphas, s12, T, 1);
-      if (sp_.at(1).first == SplittingKernel::Pqq) {
-         result += CF*(2.*std::log(dS_) + 1.5)*(std::log(pow<2>(muR_/muF_))*xsec_ord0 - 2.*xsec_ordEps) +
-            2.*CF*(
-            -0.5*pow<2>(std::log(1 - dS_)) + 2*std::log(1 - dS_)*std::log(dS_) - pow<2>(std::log(dS_)) + pow<2>(std::log(1 - x2)) + (std::log(x2)*(-2*std::log(pow<2>(-1 + x2)) + std::log(x2)))/2. +
-             std::log(a)*(std::log((-1 + dS_)*(-1 + x2)) - std::log(dS_*x2)) + polylogarithm::Li2(dS_) - polylogarithm::Li2(1 - x2)
-			    )*xsec_ord0;
-      }
-      else if (sp_.at(1).first == SplittingKernel::Pgg) {
-         result += (2.*CA*std::log(dS_) + (11*CA - 2*Nf)/6.)*(std::log(pow<2>(muR_/muF_))*xsec_ord0 - 2.*xsec_ordEps) +
-            2*CA*(
-            -0.5*pow<2>(std::log(1 - dS_)) + 2*std::log(1 - dS_)*std::log(dS_) - pow<2>(std::log(dS_)) + pow<2>(std::log(1 - x2)) + (std::log(x2)*(-2*std::log(pow<2>(-1 + x2)) + std::log(x2)))/2. +
-             std::log(a)*(std::log((-1 + dS_)*(-1 + x2)) - std::log(dS_*x2)) + polylogarithm::Li2(dS_) - polylogarithm::Li2(1 - x2)
-			    )*xsec_ord0;
-      }
-   }
-
-   const double jacobian = (xmax-x1min)*(xmax-x2min)*(Tmax-Tmin);
-   result *= alphas/two_pi;
-
-   return result*jacobian*pdf_flux*to_fb/(16.*pi*pow<2>(s12));
-}
-
-double XSection_SC::integrand_c2A(const double xx[]) {
-
-   const double x1min = s_threshold()/pow<2>(sqrtS_);
-   static constexpr double xmax = 1.;
-   const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = x1min/x1;
-   const double x2 = x2min + (xmax-x2min)*xx[1];
-
-   const double s12 = x1 * x2 * pow<2>(sqrtS_);
-
-   const double z = x1 + (1-dS_-x1)*xx[2];
-
-   const auto [Tmin, Tmax] = t_range(s12);
-   const double T = Tmin + (Tmax-Tmin)*xx[3];
-
-   const double phaseFlux= 1/(16.*pi*pow<2>(s12));
-   if (x1/z > 1.) {
-      return 0.;
-   }
-
-   double result = 0.;
-   const double alphas = pdf_->alphasQ(muR_);
-   for (const auto& f : flav_) {
-      if (sp_.at(0).second) {
-         double rem = 0.;
-         if (sp_.at(0).first == SplittingKernel::Pqq) {
-            rem = 2*CF/(1-z)*pdf_->xfxQ(f.at(0), x1, muF_)/x1;
-         }
-         else if (sp_.at(0).first == SplittingKernel::Pgg) {
-            rem = 2*CA/(1-z)*pdf_->xfxQ(f.at(0), x1, muF_)/x1;
-         }
-
-         result += f.at(2) * pdf_->xfxQ(f.at(1), x2, muF_)/x2 * (
-               (pdf_->xfxQ(f.at(0), x1/z, muF_)/(x1/z)*get_sp(sp_.at(0).first, z).at(0) -  rem) * std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z ) -
-               pdf_->xfxQ(f.at(0), x1/z, muF_)/(x1/z)*get_sp(sp_.at(0).first, z).at(1)) * sp_.at(0).second.value()(alphas, s12, T, 0)*phaseFlux;
-      }
-   }
-
-   result *= alphas/two_pi * 1/z * to_fb;
-
-   // multiply by jakobian of integration variable transformation
-   const double jacobian = (1.-x1min)*(1.-x2min)*(Tmax-Tmin)*(1-dS_-x1);
-   result *= jacobian;
-
-   return result;
-}
-
-double XSection_SC::integrand_c2B(const double xx[]) {
-
-   const double x1min = s_threshold()/pow<2>(sqrtS_);
-   static constexpr double xmax = 1.;
-   const double x1 = x1min + (xmax-x1min)*xx[0];
-   const double x2min = x1min/x1;
-   const double x2 = x2min + (xmax-x2min)*xx[1];
-
-   const double s12 = x1 * x2 * pow<2>(sqrtS_);
-
-   const double z = x2 + (1-dS_-x2)*xx[2];
-
-   const auto [Tmin, Tmax] = t_range(s12);
-   const double T = Tmin + (Tmax-Tmin)*xx[3];
-
-   const double phaseFlux= 1/(16.*pi*pow<2>(s12));
-   if (x2/z > 1.) {
-      return 0.;
-   }
-
-   double result = 0.;
-   const double alphas = pdf_->alphasQ(muR_);
-   for (const auto& f : flav_) {
-      if (sp_.at(1).second) {
-         double rem = 0.;
-         if (sp_.at(1).first == SplittingKernel::Pqq) {
-            rem = 2*CF/(1-z)*pdf_->xfxQ(f.at(1), x2, muF_)/x2;
-         }
-         else if (sp_.at(1).first == SplittingKernel::Pgg) {
-            rem = 2*CA/(1-z)*pdf_->xfxQ(f.at(1), x2, muF_)/x2;
-         }
-
-         result += f.at(2) * pdf_->xfxQ(f.at(0), x1, muF_)/x1 * (
-               (pdf_->xfxQ(f.at(1), x2/z, muF_)/(x2/z)*get_sp(sp_.at(1).first, z).at(0) -  rem) * std::log(0.5*dC_ * s12/pow<2>(muF_) * pow<2>(1 - z)/z ) -
-               pdf_->xfxQ(f.at(1), x2/z, muF_)/(x2/z)*get_sp(sp_.at(1).first, z).at(1)) * sp_.at(1).second.value()(alphas, s12, T, 0)*phaseFlux;
-      }
-   }
-
-   result *= alphas/two_pi * 1/z * to_fb;
-
-   // multiply by jakobian of integration variable transformation
-   const double jacobian = (1.-x1min)*(1.-x2min)*(Tmax-Tmin)*(1-dS_-x2);
-   result *= jacobian;
-
-   return result;
+   alphas_ = pdf_->alphasQ(muR_);
+   const double rel_tol = std::pow(10., -integration_precision_);
+   return integrate_tau([this](double tau) { return dsigma_dtau(tau); },
+                        rel_tol, true);
 }
