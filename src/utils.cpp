@@ -48,7 +48,7 @@ std::string format_value(double value, double error) {
    return fmt::format("{: .{}e}", value, digits - 1);
 }
 
-/// one line "label: value +/- error unit" of a block of results
+/// one line "label: value ± error unit" of a block of results
 struct Row {
    std::string_view label;
    double value, error;
@@ -71,10 +71,11 @@ void print_block(std::string_view title, std::vector<Row> const &rows,
    std::size_t width = 0;
    for (std::size_t i = 0; i < rows.size(); ++i) {
       Row const &r = rows[i];
-      lines.push_back(fmt::format("{:>{}}: {:<{}} +/- {:.1e}{}", r.label,
+      lines.push_back(fmt::format("{:>{}}: {:<{}} ± {:.1e}{}", r.label,
                                   label_width, values[i], value_width, r.error,
                                   r.unit));
-      width = std::max(width, lines.back().size());
+      // ± is one column wide but two bytes long
+      width = std::max(width, lines.back().size() - 1);
    }
    const std::string separator(width, '-');
    fmt::print("\n{}\n{}\n", title, separator);
