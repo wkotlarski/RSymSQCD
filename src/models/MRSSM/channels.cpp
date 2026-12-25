@@ -199,7 +199,9 @@ Channels sqLsqR(bool nlo, bool cc) {
    }
    return {
       uu_suLsuR("qq->sqLsqR(+g)" + suffix, qq(cc), "qq_sqLsqR" + opt_suffix),
-      gu_suLsuRubar("gq->sqLsqRqbar" + suffix, gq(cc ? 2 * 5 : 5, cc),
+      // 5 flavours of g -> q qbar times the two beam orderings, as for the
+      // quarks of the +cc list (cc only adds the antiquark entries)
+      gu_suLsuRubar("gq->sqLsqRqbar" + suffix, gq(2 * 5, cc),
                     "gq_sqLsqRqbar" + opt_suffix)};
 }
 
