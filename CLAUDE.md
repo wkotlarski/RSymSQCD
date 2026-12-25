@@ -224,8 +224,9 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   hard-collinear integrand has only the integrable log(1 − z): its map 1 − z = δS + (1 − x − δS)(1 − v)³
   handles that also for δS = 0 (off-diagonal kernels); a log map in 1 − z down to δS made the integrand
   fall exponentially and 7-point rules missed 4·10⁻⁴ with δS = 1e-9.
-- MSHT20 PDFs turn negative at large x, so L(τ) is negative for τ -> 1 (below 1e-15 of its value at
-  threshold): the hard part's table of ln L stops there.
+- NLO antiquark PDFs (MSHT20, MMHT2014) turn negative at large x, so L(τ) can be negative above some τ (0.2-0.7,
+  depending on the flavours), for heavy final states already at threshold. The hard part's table interpolates ln L
+  only where the 4 nodes around are positive and of similar size, and L itself elsewhere; don't take L > 0 for granted.
 - The τ integrals are deterministic and their error estimates (|Kronrod − Gauss|) are conservative;
   vary δS, δC or the precision to test the numerics.
 - Results needn't be bitwise identical after a change of the numerics; compare channels within errors.
