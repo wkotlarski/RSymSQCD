@@ -117,6 +117,9 @@ std::array<double, 3> XSection_HnonC::integrate(
 
    double integral[ncomp], error[ncomp], prob[ncomp];
 
+   // Cuba's flags: the bits above the verbosity (0-3) change the integration
+   const int cuba_flags = std::clamp(integration_verbosity_, 0, 3);
+
    // the integrand is evaluated in parallel threads (see forwarder), not in
    // Cuba's forked workers
    const int nn = 0;
@@ -165,9 +168,9 @@ std::array<double, 3> XSection_HnonC::integrate(
       llVegas(
          ndim, ncomp,
          reinterpret_cast<integrand_t>(reinterpret_cast<void (*)()>(forwarder)),
-         this, nvec_, accuracy_rel, accuracy_abs, integration_verbosity_, seed,
-         neval_min, neval_max, nstart, nincrease, nbatch, gridno, state_file,
-         nullptr, &neval, &fail, integral, error, prob);
+         this, nvec_, accuracy_rel, accuracy_abs, cuba_flags, seed, neval_min,
+         neval_max, nstart, nincrease, nbatch, gridno, state_file, nullptr,
+         &neval, &fail, integral, error, prob);
       result[0] += integral[0];
       result[1] += Sqr(error[0]);
       result[2] = std::max(result[2], prob[0]);
@@ -543,6 +546,8 @@ void XSection_HnonC::build_luminosity_table() {
    std::vector<int> nodes(n);
    std::iota(nodes.begin(), nodes.end(), 0);
    lumi_.assign(n, 0.);
+   // fill the cache of the PDF knots before the threads read it
+   pdf_x_knots();
    std::for_each(std::execution::par, nodes.begin(), nodes.end(), [&](int i) {
       const double tau = 1. / (1. + std::exp(-(logit_min_ + i * logit_step_)));
       lumi_[i] = luminosity(tau);

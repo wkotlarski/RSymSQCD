@@ -48,7 +48,9 @@ using namespace std::chrono_literals;
 namespace po = boost::program_options;
 using namespace std::placeholders;
 
-int main(int argc, char* argv[]) {
+namespace {
+
+int run(int argc, char *argv[]) {
 
    boost::program_options::positional_options_description p;
    p.add("card", -1);
@@ -89,7 +91,7 @@ int main(int argc, char* argv[]) {
       ("verbosity-born", po::value<int>() -> default_value(0), "")
       ("verbosity-virt", po::value<int>() -> default_value(0), "")
       ("verbosity-sc",   po::value<int>() -> default_value(0), "")
-      ("verbosity-hard", po::value<int>() -> default_value(0), "verbosity of hard collinear integration")
+      ("verbosity-hard", po::value<int>() -> default_value(0), "verbosity of hard collinear integration (Vegas: 0 to 3)")
    ;
    desc.add(verbosity);
 
@@ -106,6 +108,14 @@ int main(int argc, char* argv[]) {
    }
 
    boost::program_options::notify(vm);
+
+   for (auto const *option :
+        {"precision-born", "precision-virt", "precision-sc", "precision-hard"}) {
+      if (vm[option].as<int>() < 1) {
+         throw po::error(std::string("the option '--") + option +
+                         "' must be at least 1");
+      }
+   }
 
    spdlog::set_pattern("[%H:%M:%S] [%^%l%$] : %v");
    auto console = spdlog::stdout_color_mt("console");
@@ -347,6 +357,11 @@ int main(int argc, char* argv[]) {
          born_precision, virt_precision, sc_precision, hard_precision,
          born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity,
          enable_born, enable_virt, enable_sc, enable_hard};
+      if (!list_subprocesses && m3 + m4 >= rc.sqrt_s) {
+         console->warn("The final state ({} GeV) isn't below sqrt_s = {} GeV: "
+                       "the cross section is 0",
+                       m3 + m4, rc.sqrt_s);
+      }
       // Channels with real emission only (no S+HC) come last: the absolute
       // accuracy of their hard part is the relative one times the NLO total of
       // the others over sqrt(number of channels), see
@@ -382,6 +397,17 @@ int main(int argc, char* argv[]) {
          } else {
             run(i, 0.);
          }
+      }
+      if (n_selected == 0 && !list_subprocesses) {
+         std::string names;
+         for (auto const &ch : channels) {
+            if (nlo || ch.born) {
+               names += "\n   " + ch.subprocess();
+            }
+         }
+         throw std::invalid_argument("unknown subprocess " + subprocess +
+                                     "; those of " + rc.process + " at " +
+                                     rc.order + " are:" + names);
       }
       const double accuracy_scale =
          std::abs(total) / std::sqrt(std::max(n_selected, 1));
@@ -528,7 +554,10 @@ int main(int argc, char* argv[]) {
                                0., 0., 0.);
                   break;
                default:
-                  break;
+                  console->error(
+                     "Process {} isn't implemented in the MRSSM at LO",
+                     rc.process);
+                  return 1;
             } // end of process block
             break;
          }
@@ -565,6 +594,10 @@ int main(int argc, char* argv[]) {
                            SgluonPairMEs<Sgluons>{&Sgluons::matrixTree_uubar_OO,
                                                   &Sgluons::matrixTree_gg_OO},
                            false, 0., 0., 0.);
+            } else {
+               console->error("Process {} isn't implemented for Sgluons",
+                              rc.process);
+               return 1;
             }
             break;
          }
@@ -738,6 +771,10 @@ int main(int argc, char* argv[]) {
                      &Sgluons::matrixHard_gg_OOg, &Sgluons::matrixHard_gu_OOu,
                      &Sgluons::matrixHard_gubar_OOubar},
                   true, dS, dC, dS0);
+            } else {
+               console->error("Process {} isn't implemented for Sgluons",
+                              rc.process);
+               return 1;
             }
             break;
          }
@@ -845,4 +882,17 @@ int main(int argc, char* argv[]) {
    console->info("JSON output written to {}", fileName);
 
    return 0;
+}
+
+} // anonymous namespace
+
+int main(int argc, char *argv[]) {
+   try {
+      return run(argc, argv);
+   } catch (const po::error &e) {
+      std::cerr << "Error: " << e.what() << " (see RSymSQCD --help)\n";
+   } catch (const std::exception &e) {
+      std::cerr << "Error: " << e.what() << '\n';
+   }
+   return 1;
 }
