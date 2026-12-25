@@ -122,12 +122,17 @@ struct ChannelSettings {
 };
 
 // the hard matrix element and the diagram subtraction of a channel: DR or DS
-// if the resonance can be on shell (DS for a width >= 0)
+// if the resonance can be on shell (DS for a width >= 0). The limits of the
+// cross section from both sides of mass = final_mass differ with DR; exactly
+// there DR is used, as above it. DS has nothing to subtract there: all diagrams
 template <class Model>
 std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
    Model const& model, HardMEs<Model> const& h, Resonance const& res)
 {
-   if (!h.ds || res.mass <= res.final_mass) {
+   const bool on_shell = res.mass > res.final_mass;
+   const bool dr_at_threshold =
+      res.mass == res.final_mass && res.width < 0 && h.dr;
+   if (!h.ds || !(on_shell || dr_at_threshold)) {
       return {h.no_dr, std::nullopt};
    }
    if (res.width < 0) {
