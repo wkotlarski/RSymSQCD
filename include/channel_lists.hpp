@@ -52,7 +52,7 @@ squark_gluino_hard(Model const &model, Parameters const &params,
       if (!f) {
          throw std::runtime_error(
             "diagram removal isn't available for this channel: use "
-            "WidthOverMass > 0 (diagram subtraction)");
+            "scheme = DS (diagram subtraction)");
       }
       return Result{f, std::nullopt};
    };

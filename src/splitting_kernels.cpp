@@ -2,6 +2,8 @@
 #include "mathematica_wrapper.hpp"
 #include "splitting_kernels.hpp"
 
+#include <stdexcept>
+
 std::array<double, 2> Pqq(double z) {
    return {CF*(1.+z*z)/(1.-z), -CF*(1.-z)};
 }
@@ -29,6 +31,6 @@ std::array<double, 2> get_sp(SplittingKernel sp, double z) {
       case SplittingKernel::Pgq:
          return Pgq(z);
       default:
-         throw("Unknown splitting kernel");
+         throw std::invalid_argument("Unknown splitting kernel");
    }
 }

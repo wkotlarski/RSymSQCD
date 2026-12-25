@@ -137,7 +137,9 @@ std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
    }
    if (res.width < 0) {
       if (!h.dr) {
-         throw std::runtime_error("diagram removal isn't available for this channel: use WidthOverMass > 0 (diagram subtraction)");
+         throw std::runtime_error(
+            "diagram removal isn't available for this channel: use scheme = DS "
+            "(diagram subtraction)");
       }
       return {h.dr, std::nullopt};
    }

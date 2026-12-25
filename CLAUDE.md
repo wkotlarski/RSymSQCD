@@ -31,6 +31,9 @@ its numbers: check it before validating something again, and add new checks to i
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.
+- C++20; oldest compilers that accept the code: g++ 9 and clang 10 (syntax check 2026-12-25; with libstdc++ 9/10 only with TBB 2020, as
+  their parallel algorithms need `tbb::task`). Both g++ and clang build everything in a few minutes.
+- 5 light flavours are fixed (flavour sums, splitting functions, γ_g); a PDF set with another `NumFlavors` gives a warning.
 - Implemented processes (`process = ...`):
 
   | Process | MRSSM | MSSM | Sgluons |
@@ -58,8 +61,7 @@ its numbers: check it before validating something again, and add new checks to i
 - Coverage: configure with `-DENABLE_COVERAGE=On` (Clang: source-based coverage, profiles in `<build>/profiles`,
   one per process; GCC: gcov; IPO off, the separately compiled generated matrix elements not instrumented), run
   the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML
-  report in `<build>/coverage/html`). Use Clang: g++ needs more than 22 GB for the largest generated virtuals
-  (`mrssm_gg_suLsuLdagger_virt_matrix.cpp`), even at -O0.
+  report in `<build>/coverage/html`).
 - Releases: pushing a tag `v<version>` (annotated; its message becomes the release notes; `v1.0.0-rc1` gives a
   pre-release) runs `.github/workflows/release.yml`: `git archive` tarball without the paths marked `export-ignore` in
   `.gitattributes` (ancillary, test, .github, CLAUDE.md, VALIDATION.md, ...), built and run from the unpacked tarball,

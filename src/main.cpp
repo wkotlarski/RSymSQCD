@@ -62,18 +62,27 @@ int run(int argc, char *argv[]) {
       "display the version number")("json-outputfile-name", po::value<string>(),
                                     "name of output file in JSON format")(
       "precision-born", po::value<int>()->default_value(6),
-      "")("precision-virt", po::value<int>()->default_value(4), "")
+      "relative accuracy 10^-n of the Born part")(
+      "precision-virt", po::value<int>()->default_value(4),
+      "relative accuracy 10^-n of the virtual part")
       // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
       // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7
       // fb, below the errors of the virtual and hard parts. 7 takes 10 times
       // longer.
       ("precision-sc", po::value<int>()->default_value(6),
-       "")("precision-hard", po::value<int>()->default_value(4),
-           "")("enable-born", po::value<bool>()->default_value(true),
-               "")("enable-virt", po::value<bool>()->default_value(true),
-                   "")("enable-sc", po::value<bool>()->default_value(true), "")(
+       "relative accuracy 10^-n of the soft + collinear part")(
+         "precision-hard", po::value<int>()->default_value(4),
+         "accuracy 10^-n of the hard real emission (relative; with scheme = DS "
+         "relative to the soft + collinear part)")(
+         "enable-born", po::value<bool>()->default_value(true),
+         "calculate the Born part (0 or 1)")(
+         "enable-virt", po::value<bool>()->default_value(true),
+         "calculate the virtual part (0 or 1)")(
+         "enable-sc", po::value<bool>()->default_value(true),
+         "calculate the soft + collinear part (0 or 1)")(
          "enable-hard", po::value<bool>()->default_value(true),
-         "")("card,f", po::value<string>()->required(), "path to a run card")(
+         "calculate the hard real emission (0 or 1)")(
+         "card,f", po::value<string>()->required(), "path to a run card")(
          "set", po::value<std::vector<string>>()->composing(),
          "override a run-card entry, \"section.key=value\" (e.g. --set "
          "masses.gluino=2500 or "
@@ -83,7 +92,8 @@ int run(int argc, char *argv[]) {
          "compute only this partonic channel (names: --list-subprocesses)")(
          "list-subprocesses", po::bool_switch(),
          "list the partonic channels of the card's process and order, and "
-         "exit")("log-level", po::value<string>()->default_value("info"), "");
+         "exit")("log-level", po::value<string>()->default_value("info"),
+                 "trace, info, warn, error, critical or off");
 
    // verbosity of the integration routines
    boost::program_options::options_description verbosity("Integration verbosity");
@@ -321,6 +331,16 @@ int run(int argc, char *argv[]) {
    ss << "Using " << pdf->set().name() << " PDF set, member #" << pdf->memberID()
       << ", version " << pdf->dataversion() << "; LHAPDF ID = " << pdf->lhapdfID();
    console->info(ss.str());
+   // 5 light flavours are built into the flavour sums and the splitting
+   // functions
+   if (pdf->info().has_key("NumFlavors")) {
+      if (const int nf = pdf->info().get_entry_as<int>("NumFlavors"); nf != 5) {
+         console->warn(
+            "The PDF set {} has {} flavours, but RSymSQCD calculates "
+            "with 5: the result isn't consistent",
+            rc.pdf, nf);
+      }
+   }
 
    // parameters used by both LO and NLO calculations
    const double muR = rc.mu_r;
@@ -362,6 +382,19 @@ int run(int argc, char *argv[]) {
                        "the cross section is 0",
                        m3 + m4, rc.sqrt_s);
       }
+      auto selected = [&](auto const &ch) {
+         return (subprocess.empty() || subprocess == ch.subprocess()) &&
+                (nlo || ch.born);
+      };
+      // throws if the scheme (DR, DS) isn't available for a channel: before
+      // the first integration, not after minutes
+      if (nlo && enable_hard && !list_subprocesses) {
+         for (auto const &ch : channels) {
+            if (selected(ch)) {
+               select_hard_me(ch.hard);
+            }
+         }
+      }
       // Channels with real emission only (no S+HC) come last: the absolute
       // accuracy of their hard part is the relative one times the NLO total of
       // the others over sqrt(number of channels), see
@@ -383,8 +416,7 @@ int run(int argc, char *argv[]) {
       std::vector<std::size_t> real_only;
       for (std::size_t i = 0; i < channels.size(); ++i) {
          auto const &ch = channels[i];
-         if ((!subprocess.empty() && subprocess != ch.subprocess()) ||
-             (!nlo && !ch.born)) {
+         if (!selected(ch)) {
             continue;
          }
          if (list_subprocesses) {
