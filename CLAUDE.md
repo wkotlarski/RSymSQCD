@@ -105,8 +105,7 @@ its numbers: check it before validating something again, and add new checks to i
   `src/models/<Model>/matrix_element.hpp` included in front (`-include`); the rest are
   `#include`d in `<Model>.cpp`. Add new generated files to `matrix_elements.cmake`.
 - `ancillary/`: not distributed. FeynArts model files with counterterms
-  (`ancillary/models/<Model>.mod`) and the Mathematica generators in `ancillary/generate_MEs/`
-  (intermediate soft-limit files in `ancillary/generate_MEs/soft_mes/<model>/`).
+  (`ancillary/models/<Model>.mod`) and the Mathematica generators in `ancillary/generate_MEs/`.
 - `run_cards/<Model>/<process>/*.ini`, `test/`, `test/ref_outputs/`.
 
 ## Matrix-element conventions
@@ -140,8 +139,8 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
   gauge invariance and UV finiteness and prints the IR poles at a numerical point.
 - `generate_soft_eikonal.wl <Model> <nr>` → `partial_fraction_soft.wl <file>` →
   `integrate_soft.wl <file-fractioned>`: soft limit from colour-correlated Borns, integrated over the
-  soft region (writes `matrixSoft_*_{dp,sp,finite}`). `generate_soft.wl` is the older route via the
-  full 2→3 matrix element (`SoftLimit` keeps only the leading E5^-2 term before the partial fractions).
+  soft region (writes `matrixSoft_*_{dp,sp,finite}`; the intermediate files go to `soft_mes/<model>/` in the working directory).
+  The older route via the full 2→3 matrix element (`generate_soft.wl`, in git up to 9748e4f) gave the same.
 - `generate_hard.wl <Model> <nr> <NoDR|DR|DS|DRgl|DSgl>`: 2→3 real emission; DR/DS (diagram
   removal/subtraction) for an on-shell squark (s45), DRgl/DSgl for an on-shell gluino (s35).
   Then run `ancillary/generate_MEs/optimize_hard.py <files>` on the new files (needs FORM, e.g. FormCalc's):

@@ -194,6 +194,14 @@ ln μ² (to 1e-13) where MadLoop/CutTools scattered by ±8e-7. The DR matrix ele
 u d → ũL g̃ d and u d̄ → ũL g̃ d̄ (MSSM and MRSSM) kept the d̃ resonance until 2026-12-21 (the generator removed only
 up-type squarks); no shipped card used them.
 
+## Soft limits: eikonal vs full 2→3 matrix elements
+
+The soft functions come from `generate_soft_eikonal.wl` (colour-correlated Borns times eikonal factors). For the MRSSM
+processes d d̄, u ū, g g → ũL ũL* and u u → ũL ũR its soft limits, including the terms in D−4, were compared with those of the full
+squared 2→3 matrix elements in D dimensions (`generate_soft.wl`, removed after 9748e4f; 2026-12-25): equal at 3 points
+(1e-46 relative at a soft scale of 1e-40). Integrated, both give the same `matrixSoft_ddbar_suLsuLdaggerg_*` as in the code, byte for byte (MRSSM;
+in the MSSM checked with the full matrix elements).
+
 ## MSSM NLO vs MG5_aMC + MSSMatNLO and Prospino
 
 13 TeV, CTEQ6.6 without b quarks, μ = the heavier final-state mass, fixed-order NLO.

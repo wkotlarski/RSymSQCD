@@ -105,7 +105,7 @@ replaceAngularIntegrals = {
 
 expr = expr /. replaceAngularIntegrals;
 (* every soft denominator, i.e. one that vanishes for k5 -> 0, must have been replaced by its
-   integral; others, such as S + T15 + T25 in the output of generate_soft.wl, are regular *)
+   integral; others, such as S + T15 + T25, are regular *)
 With[{softDen = Union[Cases[expr, Power[x_, n_?Negative] /;
          !FreeQ[x, T15|T25|S35p] && PossibleZeroQ[x /. T15|T25|S35p -> 0] :> x^n, {0, Infinity}]]},
    If[softDen =!= {},

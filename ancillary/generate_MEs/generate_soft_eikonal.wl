@@ -3,16 +3,15 @@
 
       |M_{n+1}|^2 -> -g^2 Sum_{k,l} (p_k.p_l)/((p_k.p5)(p_l.p5)) <M|T_k.T_l|M>,
 
-   in the same output format as generate_soft.wl with SoftLimit (the leading term
-   in the soft limit, in S, T, S35, T15, T25 and Dminus4), so that
-   partial_fraction_soft.wl and integrate_soft.wl can be applied to it unchanged.
+   in S, T, S35, T15, T25 and Dminus4, the input of partial_fraction_soft.wl and
+   integrate_soft.wl.
    This avoids the 2->3 helicity matrix elements, which for gg -> glglbar g in D
    dimensions need more than 20 GB.
 
    Usage: wolframscript -file generate_soft_eikonal.wl MRSSM <processNr>
    with the process numbers of generate_hard.wl (15 uubar_glglbarg, 16 gg_glglbarg, 19 ug_suLglbarg;
    5 and 7 for squarks).
-   Writes soft_mes/<model>/<procName>_eik_for_soft.m.
+   Writes soft_mes/<model>/<procName>_eik_for_soft.m in the working directory.
 
    The Born is computed as in generate_virt.wl (D-dimensional fermion traces,
    4-dimensional polarization sums of the incoming gluons with gauge terms), the
@@ -36,7 +35,7 @@ processNr = ToExpression[$ScriptCommandLine[[3]]];
 SetOptions[InsertFields, Model -> model, ExcludeParticles -> {V[n_ /; n != 5]}];
 
 Switch[processNr,
-   (* squark pairs, for validation against generate_soft.wl *)
+   (* squark pairs *)
    5,
       process = {F[3, {1}], -F[3, {1}]} -> {S[13, {1}], -S[13, {1}]};
       procName = "uubar_suLsuLdaggerg",
@@ -104,7 +103,7 @@ If[model === "MRSSM" && MemberQ[{26, 27}, processNr],
    procName = StringReplace[procName, "OO" -> "sigmaOsigmaO"]
 ];
 
-(* averaging factors as in generate_soft.wl *)
+(* averaging factors *)
 colAverage = Switch[processNr, 3|4|5|6|15|26|28|32|33|34|35, 1/9, 7|16|27, 1/8^2, 19, 1/(3*8)];
 polAverage = Switch[processNr, 3|4|5|6|15|26|28|32|33|34|35, 1, 7|16|27, 1/2^2, 19, 1/2];
 (* identical particles in the final state (the sgluon pair) *)
@@ -210,7 +209,7 @@ toBornInvariants[e_] := e /. eta[1] -> k[2] /. eta[2] -> k[1] /.
    MassFu[_]|MassFd[_] -> 0 /.
    U -> m3^2 + m4^2 - S - T;
 
-(* p_k.p5 in the variables of generate_soft.wl *)
+(* p_k.p5 in terms of T15, T25 and S35 *)
 (* with the factors 1/2 outside the sums: integrate_soft.wl matches the
    denominators literally, e.g. (S35p + T15 + T25)^-1 *)
 dotSoft = {-T15/2, -T25/2, (S35 - m3^2)/2, -(T15 + T25 + S35 - m3^2)/2};
@@ -246,5 +245,8 @@ result = result /. alphas -> 1/Pi;
 If[!FreeQ[result, alphas | Pi], Print["Error: alphas or Pi left"]; Quit[1]];
 result = Collect[result, {T15, T25, S35}, Simplify];
 
-Put[result, FileNameJoin[{DirectoryName @ $InputFileName, "soft_mes", ToLowerCase[model], procName <> "_eik_for_soft.m"}]];
-Print["written ", procName <> "_eik_for_soft.m"];
+outDir = FileNameJoin[{"soft_mes", ToLowerCase[model]}];
+If[!DirectoryQ[outDir], CreateDirectory[outDir]];
+outFile = FileNameJoin[{outDir, procName <> "_eik_for_soft.m"}];
+Put[result, outFile];
+Print["written ", outFile];
