@@ -52,11 +52,17 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 | MRSSM | ud → ũL d̃R, θ and π − θ | uu → ũL ũR | 5e-11 |
 | MRSSM | gg → ũL ũL* (finite and poles) | MadLoop / GoSam | 1e-13 / 6e-13 |
 | MRSSM | u ū → g̃ g̃̄, finite and single pole (HV-like virtual) | GoSam, derivative step → 0 | 7e-13 / 3e-12 (with the step h = 1e-3 of the two-point derivative in the hand-written chiral counterterm: 3e-6, scaling as h²) |
+| MRSSM | u g → ũL g̃̄ (finite and poles) | GoSam | 5e-11 at (m_q̃, m_g̃, m_O) = (1500, 1000, 5000), (1000, 1500, 5000), (1200, 1250, 600) GeV; 2e-10 at (800, 1700, 1e5) |
 | MRSSM | gg → g̃ g̃̄ | MadLoop, integrated virtual (m_g̃ 500) | 8048.8(3.1) vs 8046.3 fb |
 | MRSSM | Squark pairs, gluino pair, u g → ũL g̃̄, σ_O pair, u d̄ → ũL d̃L* | Pole cancellation | 2e-11 |
 | MRSSM | σ_O pair, finite part for m_g̃ = m_q̃ = 1e5 GeV | Sgluon model | 1.4e-4 (gg), 3.6e-4 (u ū), falling as 1/M² |
 | Sgluon model | gg, q q̄ → O O | MG5_aMC virtual-only run (integrated) | 6.689 vs 6.690 fb |
 | Sgluon model | gg, q q̄ → O O | Pole cancellation, 50 points | 1e-13 |
+
+u g → ũL g̃̄ (2026-12-25; 6 points per mass set, μ = 1000 to 3000 GeV, absolute deviations in units of α_s/2π Born) uses hand-written GoSam
+counterterms: the field constants of the external legs (the gluino's λ and χ components separately), δg_s, and the mass
+counterterms of the internal squark and gluino. Its Born has no O(ε) part, so the finite parts compare directly. Leaving out the squark mass,
+gluino mass or chiral gluino counterterm moves the finite part by 0.006 to 17; the squark mass counterterm doesn't show up in the poles.
 
 The gluino-pair finite parts can only be compared with a 4-dimensional (HV-like) Born: in CDR each colour-correlated
 Born has its own O(ε) part. The CDR and HV results for V + S + C agree to 1e-11. MadLoop's own counterterms with the
