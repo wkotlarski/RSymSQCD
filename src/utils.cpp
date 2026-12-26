@@ -35,9 +35,9 @@ void warn_if_unreliable(std::string_view channel, std::string_view part,
    }
 }
 
-/// value in scientific notation with as many digits as the error resolves (two
-/// significant digits of the error); 6 digits if the error is 0
-std::string format_value(double value, double error) {
+/// number of digits of the value that the error resolves (up to two
+/// significant digits of the error); 6 if the error is 0
+int resolved_digits(double value, double error) {
    int digits = 6;
    if (error > 0. && value != 0. && std::isfinite(value) &&
        std::isfinite(error)) {
@@ -45,7 +45,7 @@ std::string format_value(double value, double error) {
       const int ee = static_cast<int>(std::floor(std::log10(error)));
       digits = std::clamp(ev - ee + 2, 2, 16);
    }
-   return fmt::format("{: .{}e}", value, digits - 1);
+   return digits;
 }
 
 /// one line "label: value ± error unit" of a block of results
@@ -56,23 +56,22 @@ struct Row {
 };
 
 /// prints the title and the rows below a separator as wide as the widest row,
-/// with aligned columns; a second separator goes before the last row if it is
-/// the sum of the others
+/// with aligned columns; all values get the digits of the most precise one, so
+/// that they are equally wide. A second separator goes before the last row if
+/// it is the sum of the others
 void print_block(std::string_view title, std::vector<Row> const &rows,
                  bool last_is_sum = false) {
-   std::vector<std::string> values;
-   std::size_t label_width = 0, value_width = 0;
+   int digits = 0;
+   std::size_t label_width = 0;
    for (Row const &r : rows) {
-      values.push_back(format_value(r.value, r.error));
+      digits = std::max(digits, resolved_digits(r.value, r.error));
       label_width = std::max(label_width, r.label.size());
-      value_width = std::max(value_width, values.back().size());
    }
    std::vector<std::string> lines;
    std::size_t width = 0;
-   for (std::size_t i = 0; i < rows.size(); ++i) {
-      Row const &r = rows[i];
-      lines.push_back(fmt::format("{:>{}}: {:<{}} ± {:.1e}{}", r.label,
-                                  label_width, values[i], value_width, r.error,
+   for (Row const &r : rows) {
+      lines.push_back(fmt::format("{:>{}}: {: .{}e} ± {:.1e}{}", r.label,
+                                  label_width, r.value, digits - 1, r.error,
                                   r.unit));
       // ± is one column wide but two bytes long
       width = std::max(width, lines.back().size() - 1);
