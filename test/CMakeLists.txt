@@ -78,7 +78,7 @@ add_test("MRSSM tree xsections" MRSSM_tree_xsections)
 
 # cross sections against stored outputs (regression tests)
 # ------------------------------------------------------------------------------------------------------
-# Each entry is "<card>|<reference>[|<option>...]": the run card relative to run_cards/ and the JSON
+# Each entry is "<card>|<reference>[|<option>...]": the run card relative to test/run_cards/ and the JSON
 # reference relative to test/ref_outputs/, both without extension, and RSymSQCD options used for both
 # the reference and the test. compare_json_outputs.rb compares every part (tree, virtual, S+HC,
 # HnonC) of every partonic channel: each must agree within 3.5 sigma or 1e-5 relative. The tests
@@ -102,7 +102,7 @@ function(add_xsection_tests order)
          NAME "${order} cross-section for ${card}"
          COMMAND
             ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/compare_json_outputs.rb
-               $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/run_cards/${card}.ini
+               $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/test/run_cards/${card}.ini
                ${CMAKE_SOURCE_DIR}/test/ref_outputs/${order}/${ref}.json 1e-5 ${options}
       )
       # the timeout catches the occasional hang of a forked integrator process (CLAUDE.md; ~1 in 20
@@ -212,12 +212,17 @@ add_xsection_tests(NLO
 add_test(
    NAME "NLO squark-gluino DR is refused"
    COMMAND sh -c "\"$0\" \"$@\" 2>&1; echo \"exit code $?\"" $<TARGET_FILE:RSymSQCD>
-      --card=${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
+      --card=${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
 )
 set_tests_properties("NLO squark-gluino DR is refused" PROPERTIES
    LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available.*exit code 1\n"
    # refused before the first integration
    FAIL_REGULAR_EXPRESSION "Results for" TIMEOUT 20)
+
+# the template run card: accepted for every model and process it offers
+add_test(NAME "template run card"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/template_card.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_SOURCE_DIR}/run_card.ini)
 
 # invalid input: an error message and exit code 1, not a crash or a cross section of 0
 # ------------------------------------------------------------------------------------------------------
@@ -229,8 +234,8 @@ function(add_refusal_test name message)
       PASS_REGULAR_EXPRESSION "${message}.*exit code 1\n")
 endfunction()
 
-set(lo_card ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
-set(sgluon_card ${CMAKE_SOURCE_DIR}/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
+set(lo_card ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
+set(sgluon_card ${CMAKE_SOURCE_DIR}/test/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
 add_refusal_test("no run card" "Error: .*card.*required")
 add_refusal_test("delta_c above 1" "delta_c must be below 1" ${lo_card} --set technical.delta_c=3)
 add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
@@ -249,7 +254,7 @@ add_refusal_test("squark process for Sgluons at NLO" "pp_suLsuR isn't implemente
 # ------------------------------------------------------------------------------------------------------
 # compare_value.rb runs RSymSQCD once per run and compares the total cross sections, or their
 # ratios (K factors), with published values (see the script for the syntax). Runs are
-# "<name>=<card relative to run_cards>[|<option>|...]", checks "<run>[/<run>]:<value>:<tolerance>",
+# "<name>=<card relative to test/run_cards>[|<option>|...]", checks "<run>[/<run>]:<value>:<tolerance>",
 # where the tolerance "digits" is half a unit of the last published digit, and "digits:<x>" at
 # least x relative. Label: published (ctest -L published). Published values that our code doesn't
 # reproduce are kept as disabled tests (argument DISABLED; ctest lists them as "Disabled"), with the
@@ -259,7 +264,7 @@ function(add_published_test name)
    set(args)
    foreach(arg IN LISTS ARGN)
       if(arg MATCHES "^([^:=]+)=(.*)$")
-         list(APPEND args "${CMAKE_MATCH_1}=${CMAKE_SOURCE_DIR}/run_cards/${CMAKE_MATCH_2}")
+         list(APPEND args "${CMAKE_MATCH_1}=${CMAKE_SOURCE_DIR}/test/run_cards/${CMAKE_MATCH_2}")
       else()
          list(APPEND args "${arg}")
       endif()
@@ -430,7 +435,8 @@ foreach(row IN ITEMS "1000|51.00" "1500|1.732" "2000|0.08845")
    list(GET row 0 m)
    list(GET row 1 value)
    add_published_test("MadGraph5_aMC@NLO (fks_Sij fixed), sgluon pair, m_O = ${m}, 13 TeV"
-      "NLO=Sgluons/pp_OO/pp_OO_${m}_NLO.ini" "NLO:${value}:digits:2e-3")
+      "NLO=Sgluons/pp_OO/pp_OO_1000_NLO.ini|--set|masses.sgluon=${m}|--set|collider.mu_r=${m}|--set|collider.mu_f=${m}"
+      "NLO:${value}:digits:2e-3")
 endforeach()
 
 # Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
@@ -471,7 +477,7 @@ if(ENABLE_COLLIER)
       NAME "NLO cross-section for MRSSM/pp_suLsuR/pp_suLsuR_BMP1 (LoopTools)"
       COMMAND
          ${RUBY_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/compare_json_outputs.rb
-            $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1.ini
+            $<TARGET_FILE:RSymSQCD> ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1.ini
             ${CMAKE_SOURCE_DIR}/test/ref_outputs/NLO/pp_suLsuR_BMP1.json 1e-5 --set=technical.loop_library=LoopTools
    )
    set_tests_properties("NLO cross-section for MRSSM/pp_suLsuR/pp_suLsuR_BMP1 (LoopTools)" PROPERTIES
@@ -480,7 +486,7 @@ endif()
 
 # the default loop library: Collier if it is built in, else LoopTools
 add_test(NAME "default loop library"
-   COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
+   COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
       --json-outputfile-name=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")

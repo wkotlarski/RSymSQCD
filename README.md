@@ -58,49 +58,14 @@ The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs 
 
 ### Running RSymSQCD
 
-The input is a run card. Examples for every process are in `run_cards`:
+The input is a run card. `run_card.ini` is a template with all models, processes and settings, explained in its comments: copy it, uncomment the model and the process you want, and set the masses and scales. As it is, it calculates squark-antisquark production in the MRSSM at NLO:
 ```console
-build/RSymSQCD run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1.ini
+build/RSymSQCD run_card.ini
 ```
-This prints the cross section of each partonic channel and the total in fb, and writes them to `pp_suLsuR_BMP1.json` in the current directory (an existing file is overwritten; `--json-outputfile-name=NAME` changes the name to `NAME.json`).
-The PDF set of the card (here `MMHT2014nlo68cl`) has to be installed, e.g. with `lhapdf install MMHT2014nlo68cl`. The calculation uses 5 light flavours.
+This prints the cross section of each partonic channel and the total in fb, and writes them to `run_card.json` in the current directory (an existing file is overwritten; `--json-outputfile-name=NAME` changes the name to `NAME.json`).
+The PDF set of the card (here `MSHT20nlo_as118`) has to be installed, e.g. with `lhapdf install MSHT20nlo_as118`. The calculation uses 5 light flavours.
 
-A run card looks like this:
-```ini
-# masses and scales in GeV
-
-[collider]
-sqrt_s = 13e+3
-# LHAPDF name
-pdf = MMHT2014nlo68cl
-mu_r = 1.5e+3
-mu_f = 1.5e+3
-
-[process]
-# MRSSM, MSSM or Sgluons
-model = MRSSM
-process = pp_suLsuR
-# LO or NLO
-order = NLO
-
-# MSSM: without pseudoscalar_sgluon; Sgluons: only sgluon and top
-[masses]
-squarks = 1.5e+3
-gluino = 2e+3
-top = 172
-pseudoscalar_sgluon = 5e+3
-
-# this section is optional
-[technical]
-# soft and collinear cuts, delta_c << delta_s
-delta_s = 1e-5
-delta_c = 1e-6
-# on-shell squark or gluino in the real emission: diagram removal (DR, the
-# default) or diagram subtraction (DS) with the regulator width_over_mass
-scheme = DS
-width_over_mass = 1e-2
-```
-Comments need lines of their own.
+The processes are:
 
 | `process` | Final state | Models |
 | --- | --- | --- |

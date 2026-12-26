@@ -52,7 +52,9 @@ jobs:
       - name: Run the tarball
         run: |
           cd "/tmp/release/${NAME}"
-          build/RSymSQCD run_cards/MRSSM/pp_sqLsqR/pp_sqLsqR_BMP1_LO.ini --json-outputfile-name=lo
+          build/RSymSQCD run_card.ini --json-outputfile-name=lo --set process.process=pp_sqLsqR --set process.order=LO \
+             --set collider.sqrt_s=13e3 --set collider.pdf=MMHT2014lo68cl --set collider.mu_r=1500 --set collider.mu_f=1500 \
+             --set masses.squarks=1500 --set masses.gluino=1000 --set masses.top=172
           python3 -c '
           import json, sys
           xs = sum(c["tree"]["res"] for c in json.load(open("lo.json"))["cross sections"].values())

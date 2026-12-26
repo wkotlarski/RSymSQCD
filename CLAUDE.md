@@ -21,7 +21,8 @@ its numbers: check it before validating something again, and add new checks to i
   Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors, then
   the totals LO, NLO and K. The JSON output (format_version 2) also has the program version and git revision, date,
   settings, the card as read (`card`) and `totals`; the test scripts read only `cross sections`.
-- Run card (`run_cards/<Model>/<process>/*.ini`; `struct RunCard`, `read_run_card` in `src/card.cpp`, which rejects
+- Run card (`run_card.ini`: the only one shipped, a template with commented alternatives, add new processes and keys to it;
+  the benchmark points of the tests are in `test/run_cards/<Model>/<process>/`; `struct RunCard`, `read_run_card` in `src/card.cpp`, which rejects
   unknown sections/keys, malformed values and masses the model doesn't use, and reports all problems at once):
   `[collider]` sqrt_s, pdf (LHAPDF name), mu_r, mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO,
   NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
@@ -106,7 +107,7 @@ its numbers: check it before validating something again, and add new checks to i
   `#include`d in `<Model>.cpp`. Add new generated files to `matrix_elements.cmake`.
 - `ancillary/`: not distributed. FeynArts model files with counterterms
   (`ancillary/models/<Model>.mod`) and the Mathematica generators in `ancillary/generate_MEs/`.
-- `run_cards/<Model>/<process>/*.ini`, `test/`, `test/ref_outputs/`.
+- `run_card.ini` (template), `test/`, `test/run_cards/`, `test/ref_outputs/`.
 
 ## Matrix-element conventions
 
@@ -163,7 +164,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - Adding a process: a `Switch` entry in each script (process, file name, colour/spin average, final-state
   symmetry factor, helicity factor for external fermions), masses in `massOf`/`mass3`/`mass4`, then
   generate born+virt, the soft chain and the hards; declare the functions in `<Model>.hpp`, add the files
-  to `matrix_elements.cmake`, add the channels to the model's channel list, add a run card. Then check, in this order:
+  to `matrix_elements.cmake`, add the channels to the model's channel list, `run_card.ini` and a test card. Then check, in this order:
   Born and real emission against MadGraph standalone at phase-space points, pole cancellation at many
   points, δS/δC independence of the cross section, DS: Γ -> 0 limit equals NoDR and the result is stable
   in Γ/m at O(Γ/m).
@@ -294,7 +295,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - `test/{MSSM,MRSSM,Sgluons}_matrix_elements.cpp` cover every defined matrix-element function (MG references,
   MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
   them when a matrix element changes, and add new functions to them.
-- The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), like RSymSQCD's default; most of the shipped cards set DR.
+- The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), like RSymSQCD's default; most of the test cards set DR.
 - MadSTR (all branches as of 2026-12, for MG 2.9 and 3.x) with DS (istr 3, 4) leaves part of an on-shell resonance in the cross section if it is
   much heavier than the final state: `get_pdf_flux_ratio` (`transform_os.f`) compares the reshuffled parton energies, given in
   MadGraph's frame, with the beam energy. Remove that line (the test x > 1 after it is right) before comparing. The ss NNLL-fast grids
