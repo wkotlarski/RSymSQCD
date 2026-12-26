@@ -853,7 +853,7 @@ int run(int argc, char *argv[]) {
 
    // the parts summed over the channels, then LO, NLO and K
    ChannelResult total;
-   total.channel_name = "total";
+   total.channel_name = "the sum over subprocesses";
    for (ChannelResult const &ch : allChannels) {
       xsec_to_json(j, ch);
       total.b += ch.b;
@@ -869,7 +869,10 @@ int run(int argc, char *argv[]) {
    if (order == Order::NLO && !total.v) {
       total.v = total.s = total.h = std::array<double, 3>{0., 0., 0.};
    }
-   print_to_terminal(total);
+   // with one subprocess the sum would repeat its block
+   if (allChannels.size() > 1) {
+      print_sum_to_terminal(total);
+   }
    const Totals tot = totals(allChannels, order == Order::NLO);
    print_to_terminal(tot);
    totals_to_json(j, tot);

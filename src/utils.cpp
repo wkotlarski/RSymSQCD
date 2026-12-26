@@ -88,12 +88,13 @@ void print_block(std::string_view title, std::vector<Row> const &rows,
 
 } // namespace
 
-void print_to_terminal(
-   std::string_view str,
-   std::array<double, 3> const& tree, std::array<double, 3> const& virt, std::array<double, 3> const& soft, std:: array<double,3> const& hard)
-{
+void print_to_terminal(std::string const &title, std::string_view str,
+                       std::array<double, 3> const &tree,
+                       std::array<double, 3> const &virt,
+                       std::array<double, 3> const &soft,
+                       std::array<double, 3> const &hard) {
    print_block(
-      fmt::format("Results for subprocess {}", str),
+      title,
       {{"Born (B)", tree.at(0), tree.at(1)},
        {"Virtual (V)", virt.at(0), virt.at(1)},
        {"Real (S+HC)", soft.at(0), soft.at(1)},
@@ -108,9 +109,9 @@ void print_to_terminal(
    warn_if_unreliable(str, "HnC", hard);
 }
 
-void print_to_terminal(std::string_view str, std::array<double, 3> const& tree) {
-   print_block(fmt::format("Results for subprocess {}", str),
-               {{"Born (B)", tree.at(0), tree.at(1)}});
+void print_to_terminal(std::string const &title, std::string_view str,
+                       std::array<double, 3> const &tree) {
+   print_block(title, {{"Born (B)", tree.at(0), tree.at(1)}});
    warn_if_unreliable(str, "Born", tree);
 }
 
@@ -134,14 +135,27 @@ void xsec_to_json(
        {{"res", hard.at(0)}, {"err", hard.at(1)}, {"chi2_prob", hard.at(2)}}}};
 }
 
+namespace {
 
-void print_to_terminal(ChannelResult const& c) {
+void print_with_title(std::string const &title, ChannelResult const &c) {
+   constexpr std::array<double, 3> zero{0., 0., 0.};
    if (c.v || c.s || c.h) {
-      print_to_terminal(c.channel_name, c.b, c.v.value_or(std::array<double, 3>{0., 0., 0.}), c.s.value_or(std::array<double, 3>{0., 0., 0.}), c.h.value_or(std::array<double, 3>{0., 0., 0.}));
+      print_to_terminal(title, c.channel_name, c.b, c.v.value_or(zero),
+                        c.s.value_or(zero), c.h.value_or(zero));
+   } else {
+      print_to_terminal(title, c.channel_name, c.b);
    }
-   else {
-      print_to_terminal(c.channel_name, c.b);
-   }
+}
+
+} // namespace
+
+void print_to_terminal(ChannelResult const &c) {
+   print_with_title(fmt::format("Results for subprocess {}", c.channel_name),
+                    c);
+}
+
+void print_sum_to_terminal(ChannelResult const &sum) {
+   print_with_title("Sum over subprocesses", sum);
 }
 
 void xsec_to_json(

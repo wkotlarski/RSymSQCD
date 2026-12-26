@@ -18,6 +18,8 @@ struct ChannelResult {
 };
 
 void print_to_terminal(ChannelResult const&);
+/// the parts summed over the subprocesses
+void print_sum_to_terminal(ChannelResult const &sum);
 void xsec_to_json(nlohmann::json&, ChannelResult const&);
 
 /// sums over the channels: LO (Born), NLO (Born + virtual + S+HC + hard) and
