@@ -205,7 +205,9 @@ int run(int argc, char *argv[]) {
          rc.loop_library ? loop_functions::library_from_name(*rc.loop_library)
                          : loop_functions::default_library();
       loop_functions::set_library(library);
-      console->info("Loop library: {}", loop_functions::library_name(library));
+      console->info("Loop library: {} ({})",
+                    loop_functions::library_name(library),
+                    loop_functions::library_credits(library));
    } catch (const std::exception &e) {
       console->error("{}", e.what());
       return 1;

@@ -6,6 +6,7 @@
 module rsymsqcd_collier
    use COLLIER
    use, intrinsic :: iso_c_binding
+   use, intrinsic :: iso_fortran_env, only: output_unit
    implicit none
 
    integer, parameter :: rmax = 3
@@ -17,6 +18,8 @@ contains
       call Init_cll(4, rmax, "")
       call SetDeltaUV_cll(0d0)
       call SetDeltaIR_cll(0d0, 0d0)
+      ! the banner, while the caller has silenced the standard output
+      flush(output_unit)
    end subroutine
 
    subroutine rsym_collier_set_mu2(mu2) bind(C, name='rsym_collier_set_mu2')

@@ -6,15 +6,46 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
 
+#include <fcntl.h>
+#include <unistd.h>
+
 namespace loop_functions {
 
 namespace {
+
+/// Sends the standard output to /dev/null while it exists: the libraries print
+/// a banner when they are initialised and have no option to switch it off
+class SilencedStdout {
+ public:
+   SilencedStdout() : saved_{dup(STDOUT_FILENO)} {
+      std::fflush(stdout);
+      if (const int null = open("/dev/null", O_WRONLY); null >= 0) {
+         if (saved_ >= 0) {
+            dup2(null, STDOUT_FILENO);
+         }
+         close(null);
+      }
+   }
+   ~SilencedStdout() {
+      if (saved_ >= 0) {
+         std::fflush(stdout);
+         dup2(saved_, STDOUT_FILENO);
+         close(saved_);
+      }
+   }
+   SilencedStdout(SilencedStdout const &) = delete;
+   SilencedStdout &operator=(SilencedStdout const &) = delete;
+
+ private:
+   int saved_; ///< duplicate of the standard output, < 0 if that failed
+};
 
 Library library = Library::LoopTools;
 bool library_chosen = false;
@@ -298,6 +329,13 @@ const char *library_name(Library l) {
    return l == Library::Collier ? "Collier" : "LoopTools";
 }
 
+const char *library_credits(Library l) {
+   return l == Library::Collier
+             ? "A. Denner, S. Dittmaier, L. Hofer, arXiv:1604.06792"
+             : "T. Hahn, M. Perez-Victoria, hep-ph/9807565; based on FF by "
+               "G. J. van Oldenborgh";
+}
+
 void initialize() {
    if (initialized) {
       return;
@@ -310,6 +348,7 @@ void initialize() {
       }
    }
    initialized = true;
+   const SilencedStdout silenced;
 #ifdef RSYMSQCD_WITH_COLLIER
    if (library == Library::Collier) {
       collier::init();

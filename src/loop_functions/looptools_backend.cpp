@@ -5,6 +5,10 @@
 #include <array>
 #include <complex>
 
+// libgfortran's flush subroutine; null if LoopTools was built with another
+// compiler
+extern "C" void _gfortran_flush_i4(const int *unit) __attribute__((weak));
+
 namespace loop_functions::looptools {
 
 namespace {
@@ -29,6 +33,12 @@ constexpr std::array d_index{
 
 void init() {
    ltini();
+   // writes the banner now, while the caller has silenced the standard output:
+   // Fortran buffers it if the output goes to a file
+   if (_gfortran_flush_i4 != nullptr) {
+      constexpr int standard_output = 6;
+      _gfortran_flush_i4(&standard_output);
+   }
    // the coefficient of 1/eps (lambda = -1) contains the UV pole too
    ::setuvdiv(1);
 }

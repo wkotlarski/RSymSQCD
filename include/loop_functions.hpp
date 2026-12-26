@@ -24,6 +24,7 @@ Library get_library();
 Library library_from_name(
    const std::string &); ///< "LoopTools" or "Collier"; throws otherwise
 const char *library_name(Library);
+const char *library_credits(Library); ///< authors and reference
 bool collier_available();
 /// default of the program: Collier if it is built in, else LoopTools
 Library default_library();
