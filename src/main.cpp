@@ -226,6 +226,12 @@ int run(int argc, char *argv[]) {
    const int n_squark_flavours =
       rc.squark_flavours; ///< MSSM squark pairs: final-state squark flavours
                           ///< (d, u, s, c, b)
+   if (n_squark_flavours != RunCard{}.squark_flavours &&
+       rc.process != "pp_sqsq+cc" && rc.process != "pp_sqsqdagger") {
+      console->warn("process.squark_flavours has no effect for {} (only for "
+                    "pp_sqsq+cc and pp_sqsqdagger)",
+                    rc.process);
+   }
    MRSSMParameters mrssm_params{};
    SgluonParameters sgluon_params{};
    Model model{};

@@ -447,13 +447,6 @@ foreach(row IN ITEMS "1000|51.00" "1500|1.732" "2000|0.08845")
       "NLO:${value}:digits:2e-3")
 endforeach()
 
-# Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
-if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
-   get_property(all_tests DIRECTORY PROPERTY TESTS)
-   set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
-      "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
-endif()
-
 add_executable(MRSSM_matrix_elements MRSSM_matrix_elements.cpp)
 target_include_directories(MRSSM_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(MRSSM_matrix_elements GTest::gtest GTest::gtest_main MRSSM)
@@ -498,3 +491,10 @@ add_test(NAME "default loop library"
       --json-outputfile-name=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
+
+# at the end, for all tests above. Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
+if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
+   get_property(all_tests DIRECTORY PROPERTY TESTS)
+   set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
+      "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
+endif()

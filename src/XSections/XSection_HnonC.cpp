@@ -14,10 +14,6 @@
 #include <stdexcept>
 #include <vector>
 
-// @todo this is absolutely necessary but I don't know why
-// without it the uu -> uLuRg gives for BMP1 57.1.. +/- 0.005
-// with it                                   57.8.. +/- 0.005
-
 namespace {
 
 // number of points Vegas passes to the integrand in one call; they are
@@ -201,8 +197,9 @@ std::array<double, 3> XSection_HnonC::integrate(
  * around the parton (the angle between them is fixed by E_j and E_1)
  *
  *  In the partonic CMS (all energies there)
- *     dPS3 = 1/(32 (2 pi)^5) dE_j dE_1 dcos(theta_j) dphi_j dpsi_1,
- *  i.e. 1/(128 pi^2) times dE_j dE_1 (dcos/pi) dphi_j dpsi_1 in units of xx.
+ *     dPS3 = 1/(8 (2 pi)^5) dE_j dE_1 dcos(theta_j) dphi_j dpsi_1,
+ *  i.e., with the flux factor 1/(2 shat), 1/(128 pi^2 shat) times dE_j dE_1
+ *  (dcos/pi) and the azimuths in units of 2 pi (xx[3], xx[4]).
  *  The integration over the soft and collinear regions is done in XSection_SC.
  *
  *  3-body kinematics based on

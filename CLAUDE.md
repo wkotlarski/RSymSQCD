@@ -40,7 +40,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
 - C++20; oldest compilers: g++ 10 (std::span, std::bind_front) and clang 10 (with libstdc++ 10 only with TBB 2020, as
   their parallel algorithms need `tbb::task`). Both g++ and clang build everything in a few minutes.
   clang 21 with fmt 10.1 (Ubuntu 26.04, GitHub's `ubuntu-latest` since 2026) rejects spdlog's headers as C++20: CMake tests that and then defines
-  `FMT_CONSTEVAL=` (no compile-time check of the format strings). CI runs only after a push to development or master, not on pull requests:
+  `FMT_CONSTEVAL=` (no compile-time check of the format strings). CI runs after a push to development or master and on pull requests:
   test compiler or standard changes in a container of the current `ubuntu-latest` first.
 - 5 light flavours are fixed (flavour sums, splitting functions, γ_g); a PDF set with another `NumFlavors` gives a warning.
 - Implemented processes (`process = ...`):
