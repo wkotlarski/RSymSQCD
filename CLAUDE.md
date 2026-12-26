@@ -37,7 +37,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.
-- C++20; oldest compilers that accept the code: g++ 9 and clang 10 (syntax check 2026-12-25; with libstdc++ 9/10 only with TBB 2020, as
+- C++20; oldest compilers: g++ 10 (std::span, std::bind_front) and clang 10 (with libstdc++ 10 only with TBB 2020, as
   their parallel algorithms need `tbb::task`). Both g++ and clang build everything in a few minutes.
   clang 21 with fmt 10.1 (Ubuntu 26.04, GitHub's `ubuntu-latest` since 2026) rejects spdlog's headers as C++20: CMake tests that and then defines
   `FMT_CONSTEVAL=` (no compile-time check of the format strings). CI runs only after a push to development or master, not on pull requests:

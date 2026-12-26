@@ -46,7 +46,6 @@
 using namespace std;
 using namespace std::chrono_literals;
 namespace po = boost::program_options;
-using namespace std::placeholders;
 
 namespace {
 
@@ -599,8 +598,9 @@ int run(int argc, char *argv[]) {
                case Process::pp_OO:
                   sgluon_pair(
                      mrssm, mrssm_params.MasssigmaO,
-                     SgluonPairMEs<MRSSM>{&MRSSM::matrixTree_uubar_sigmaOsigmaO,
-                                          &MRSSM::matrixTree_gg_sigmaOsigmaO},
+                     SgluonPairMEs<MRSSM>{
+                        .born_qqbar = &MRSSM::matrixTree_uubar_sigmaOsigmaO,
+                        .born_gg = &MRSSM::matrixTree_gg_sigmaOsigmaO},
                      false, 0., 0., 0.);
                   break;
                case Process::pp_sqgl_w_cc:
@@ -646,8 +646,9 @@ int run(int argc, char *argv[]) {
             const Sgluons sgluons(sgluon_params);
             if (channel == Process::pp_OO) {
                sgluon_pair(sgluons, sgluon_params.mO,
-                           SgluonPairMEs<Sgluons>{&Sgluons::matrixTree_uubar_OO,
-                                                  &Sgluons::matrixTree_gg_OO},
+                           SgluonPairMEs<Sgluons>{
+                              .born_qqbar = &Sgluons::matrixTree_uubar_OO,
+                              .born_gg = &Sgluons::matrixTree_gg_OO},
                            false, 0., 0., 0.);
             } else {
                console->error("Process {} isn't implemented for Sgluons",
@@ -687,59 +688,77 @@ int run(int argc, char *argv[]) {
                   break;
                // the pseudoscalar sgluon sigma_O (mass m_O)
                case Process::pp_OO:
-                  sgluon_pair(mrssm, mrssm_params.MasssigmaO,
-                              SgluonPairMEs<MRSSM>{
-                                 &MRSSM::matrixTree_uubar_sigmaOsigmaO,
-                                 &MRSSM::matrixTree_gg_sigmaOsigmaO,
-                                 &MRSSM::matrixVirt_uubar_sigmaOsigmaO,
-                                 &MRSSM::matrixVirt_gg_sigmaOsigmaO,
-                                 &MRSSM::matrixSoft_uubar_sigmaOsigmaOg_finite,
-                                 &MRSSM::matrixSoft_gg_sigmaOsigmaOg_finite,
-                                 &MRSSM::matrixHard_uubar_sigmaOsigmaOg,
-                                 &MRSSM::matrixHard_gg_sigmaOsigmaOg,
-                                 &MRSSM::matrixHard_gu_sigmaOsigmaOu,
-                                 &MRSSM::matrixHard_gubar_sigmaOsigmaOubar},
-                              true, dS, dC, dS0);
+                  sgluon_pair(
+                     mrssm, mrssm_params.MasssigmaO,
+                     SgluonPairMEs<MRSSM>{
+                        .born_qqbar = &MRSSM::matrixTree_uubar_sigmaOsigmaO,
+                        .born_gg = &MRSSM::matrixTree_gg_sigmaOsigmaO,
+                        .virt_qqbar = &MRSSM::matrixVirt_uubar_sigmaOsigmaO,
+                        .virt_gg = &MRSSM::matrixVirt_gg_sigmaOsigmaO,
+                        .soft_qqbar =
+                           &MRSSM::matrixSoft_uubar_sigmaOsigmaOg_finite,
+                        .soft_gg = &MRSSM::matrixSoft_gg_sigmaOsigmaOg_finite,
+                        .hard_qqbar = &MRSSM::matrixHard_uubar_sigmaOsigmaOg,
+                        .hard_gg = &MRSSM::matrixHard_gg_sigmaOsigmaOg,
+                        .hard_gq = &MRSSM::matrixHard_gu_sigmaOsigmaOu,
+                        .hard_gqbar =
+                           &MRSSM::matrixHard_gubar_sigmaOsigmaOubar},
+                     true, dS, dC, dS0);
                   break;
                case Process::pp_sqgl_w_cc:
                   squark_gluino(
                      mrssm, mrssm_params,
                      SquarkGluinoMEs<MRSSM>{
-                        &MRSSM::matrixTree_ug_suLglbar,
-                        &MRSSM::matrixVirt_ug_suLglbar,
-                        &MRSSM::matrixSoft_ug_suLglbarg_finite,
-                        &MRSSM::matrixHard_ug_suLglbarg,
-                        {&MRSSM::matrixHard_gg_suLglbarubar, nullptr,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DS,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DS_res45, nullptr,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_uubar_suLglbarubar,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DR,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DS,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DS_res45,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DRgl,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_ddbar_suLglbarubar,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DR,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DS,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DS_res45,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DRgl,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_uu_suLglbaru,
-                         &MRSSM::matrixHard_uu_suLglbaru_DR,
-                         &MRSSM::matrixHard_uu_suLglbaru_DS,
-                         &MRSSM::matrixHard_uu_suLglbaru_DS_res45},
-                        {&MRSSM::matrixHard_ud_suLglbard,
-                         &MRSSM::matrixHard_ud_suLglbard_DR,
-                         &MRSSM::matrixHard_ud_suLglbard_DS,
-                         &MRSSM::matrixHard_ud_suLglbard_DS_res45},
-                        {&MRSSM::matrixHard_udbar_suLglbardbar,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DR,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DS,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45}},
+                        .born = &MRSSM::matrixTree_ug_suLglbar,
+                        .virt = &MRSSM::matrixVirt_ug_suLglbar,
+                        .soft = &MRSSM::matrixSoft_ug_suLglbarg_finite,
+                        .hard_qg = &MRSSM::matrixHard_ug_suLglbarg,
+                        .gg =
+                           {.no_dr = &MRSSM::matrixHard_gg_suLglbarubar,
+                            .ds = &MRSSM::matrixHard_gg_suLglbarubar_DS,
+                            .ds_res45 =
+                               &MRSSM::matrixHard_gg_suLglbarubar_DS_res45,
+                            .ds_gl = &MRSSM::matrixHard_gg_suLglbarubar_DSgl,
+                            .ds_gl_res35 =
+                               &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35},
+                        .qqbar =
+                           {.no_dr = &MRSSM::matrixHard_uubar_suLglbarubar,
+                            .dr = &MRSSM::matrixHard_uubar_suLglbarubar_DR,
+                            .ds = &MRSSM::matrixHard_uubar_suLglbarubar_DS,
+                            .ds_res45 =
+                               &MRSSM::matrixHard_uubar_suLglbarubar_DS_res45,
+                            .dr_gl = &MRSSM::matrixHard_uubar_suLglbarubar_DRgl,
+                            .ds_gl = &MRSSM::matrixHard_uubar_suLglbarubar_DSgl,
+                            .ds_gl_res35 =
+                               &MRSSM::
+                                  matrixHard_uubar_suLglbarubar_DSgl_res35},
+                        .qpqpbar =
+                           {.no_dr = &MRSSM::matrixHard_ddbar_suLglbarubar,
+                            .dr = &MRSSM::matrixHard_ddbar_suLglbarubar_DR,
+                            .ds = &MRSSM::matrixHard_ddbar_suLglbarubar_DS,
+                            .ds_res45 =
+                               &MRSSM::matrixHard_ddbar_suLglbarubar_DS_res45,
+                            .dr_gl = &MRSSM::matrixHard_ddbar_suLglbarubar_DRgl,
+                            .ds_gl = &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl,
+                            .ds_gl_res35 =
+                               &MRSSM::
+                                  matrixHard_ddbar_suLglbarubar_DSgl_res35},
+                        .qq = {.no_dr = &MRSSM::matrixHard_uu_suLglbaru,
+                               .dr = &MRSSM::matrixHard_uu_suLglbaru_DR,
+                               .ds = &MRSSM::matrixHard_uu_suLglbaru_DS,
+                               .ds_res45 =
+                                  &MRSSM::matrixHard_uu_suLglbaru_DS_res45},
+                        .qqp = {.no_dr = &MRSSM::matrixHard_ud_suLglbard,
+                                .dr = &MRSSM::matrixHard_ud_suLglbard_DR,
+                                .ds = &MRSSM::matrixHard_ud_suLglbard_DS,
+                                .ds_res45 =
+                                   &MRSSM::matrixHard_ud_suLglbard_DS_res45},
+                        .qqpbar =
+                           {.no_dr = &MRSSM::matrixHard_udbar_suLglbardbar,
+                            .dr = &MRSSM::matrixHard_udbar_suLglbardbar_DR,
+                            .ds = &MRSSM::matrixHard_udbar_suLglbardbar_DS,
+                            .ds_res45 =
+                               &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45}},
                      dS, dC, dS0);
                   break;
                default:
@@ -766,41 +785,53 @@ int run(int argc, char *argv[]) {
                   squark_gluino(
                      mssm, mssm_params,
                      SquarkGluinoMEs<MSSM>{
-                        &MSSM::matrixTree_ug_suLgl,
-                        &MSSM::matrixVirt_ug_suLgl,
-                        &MSSM::matrixSoft_ug_suLglg_finite,
-                        &MSSM::matrixHard_ug_suLglg,
-                        {&MSSM::matrixHard_gg_suLglubar, nullptr,
-                         &MSSM::matrixHard_gg_suLglubar_DS,
-                         &MSSM::matrixHard_gg_suLglubar_DS_res45, nullptr,
-                         &MSSM::matrixHard_gg_suLglubar_DSgl,
-                         &MSSM::matrixHard_gg_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_uubar_suLglubar,
-                         &MSSM::matrixHard_uubar_suLglubar_DR,
-                         &MSSM::matrixHard_uubar_suLglubar_DS,
-                         &MSSM::matrixHard_uubar_suLglubar_DS_res45,
-                         &MSSM::matrixHard_uubar_suLglubar_DRgl,
-                         &MSSM::matrixHard_uubar_suLglubar_DSgl,
-                         &MSSM::matrixHard_uubar_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_ddbar_suLglubar,
-                         &MSSM::matrixHard_ddbar_suLglubar_DR,
-                         &MSSM::matrixHard_ddbar_suLglubar_DS,
-                         &MSSM::matrixHard_ddbar_suLglubar_DS_res45,
-                         &MSSM::matrixHard_ddbar_suLglubar_DRgl,
-                         &MSSM::matrixHard_ddbar_suLglubar_DSgl,
-                         &MSSM::matrixHard_ddbar_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_uu_suLglu,
-                         &MSSM::matrixHard_uu_suLglu_DR,
-                         &MSSM::matrixHard_uu_suLglu_DS,
-                         &MSSM::matrixHard_uu_suLglu_DS_res45},
-                        {&MSSM::matrixHard_ud_suLgld,
-                         &MSSM::matrixHard_ud_suLgld_DR,
-                         &MSSM::matrixHard_ud_suLgld_DS,
-                         &MSSM::matrixHard_ud_suLgld_DS_res45},
-                        {&MSSM::matrixHard_udbar_suLgldbar,
-                         &MSSM::matrixHard_udbar_suLgldbar_DR,
-                         &MSSM::matrixHard_udbar_suLgldbar_DS,
-                         &MSSM::matrixHard_udbar_suLgldbar_DS_res45}},
+                        .born = &MSSM::matrixTree_ug_suLgl,
+                        .virt = &MSSM::matrixVirt_ug_suLgl,
+                        .soft = &MSSM::matrixSoft_ug_suLglg_finite,
+                        .hard_qg = &MSSM::matrixHard_ug_suLglg,
+                        .gg = {.no_dr = &MSSM::matrixHard_gg_suLglubar,
+                               .ds = &MSSM::matrixHard_gg_suLglubar_DS,
+                               .ds_res45 =
+                                  &MSSM::matrixHard_gg_suLglubar_DS_res45,
+                               .ds_gl = &MSSM::matrixHard_gg_suLglubar_DSgl,
+                               .ds_gl_res35 =
+                                  &MSSM::matrixHard_gg_suLglubar_DSgl_res35},
+                        .qqbar =
+                           {.no_dr = &MSSM::matrixHard_uubar_suLglubar,
+                            .dr = &MSSM::matrixHard_uubar_suLglubar_DR,
+                            .ds = &MSSM::matrixHard_uubar_suLglubar_DS,
+                            .ds_res45 =
+                               &MSSM::matrixHard_uubar_suLglubar_DS_res45,
+                            .dr_gl = &MSSM::matrixHard_uubar_suLglubar_DRgl,
+                            .ds_gl = &MSSM::matrixHard_uubar_suLglubar_DSgl,
+                            .ds_gl_res35 =
+                               &MSSM::matrixHard_uubar_suLglubar_DSgl_res35},
+                        .qpqpbar =
+                           {.no_dr = &MSSM::matrixHard_ddbar_suLglubar,
+                            .dr = &MSSM::matrixHard_ddbar_suLglubar_DR,
+                            .ds = &MSSM::matrixHard_ddbar_suLglubar_DS,
+                            .ds_res45 =
+                               &MSSM::matrixHard_ddbar_suLglubar_DS_res45,
+                            .dr_gl = &MSSM::matrixHard_ddbar_suLglubar_DRgl,
+                            .ds_gl = &MSSM::matrixHard_ddbar_suLglubar_DSgl,
+                            .ds_gl_res35 =
+                               &MSSM::matrixHard_ddbar_suLglubar_DSgl_res35},
+                        .qq = {.no_dr = &MSSM::matrixHard_uu_suLglu,
+                               .dr = &MSSM::matrixHard_uu_suLglu_DR,
+                               .ds = &MSSM::matrixHard_uu_suLglu_DS,
+                               .ds_res45 =
+                                  &MSSM::matrixHard_uu_suLglu_DS_res45},
+                        .qqp = {.no_dr = &MSSM::matrixHard_ud_suLgld,
+                                .dr = &MSSM::matrixHard_ud_suLgld_DR,
+                                .ds = &MSSM::matrixHard_ud_suLgld_DS,
+                                .ds_res45 =
+                                   &MSSM::matrixHard_ud_suLgld_DS_res45},
+                        .qqpbar =
+                           {.no_dr = &MSSM::matrixHard_udbar_suLgldbar,
+                            .dr = &MSSM::matrixHard_udbar_suLgldbar_DR,
+                            .ds = &MSSM::matrixHard_udbar_suLgldbar_DS,
+                            .ds_res45 =
+                               &MSSM::matrixHard_udbar_suLgldbar_DS_res45}},
                      dS, dC, dS0);
                   break;
                default:
@@ -818,13 +849,16 @@ int run(int argc, char *argv[]) {
                sgluon_pair(
                   sgluons, sgluon_params.mO,
                   SgluonPairMEs<Sgluons>{
-                     &Sgluons::matrixTree_uubar_OO, &Sgluons::matrixTree_gg_OO,
-                     &Sgluons::matrixVirt_uubar_OO, &Sgluons::matrixVirt_gg_OO,
-                     &Sgluons::matrixSoft_uubar_OOg_finite,
-                     &Sgluons::matrixSoft_gg_OOg_finite,
-                     &Sgluons::matrixHard_uubar_OOg,
-                     &Sgluons::matrixHard_gg_OOg, &Sgluons::matrixHard_gu_OOu,
-                     &Sgluons::matrixHard_gubar_OOubar},
+                     .born_qqbar = &Sgluons::matrixTree_uubar_OO,
+                     .born_gg = &Sgluons::matrixTree_gg_OO,
+                     .virt_qqbar = &Sgluons::matrixVirt_uubar_OO,
+                     .virt_gg = &Sgluons::matrixVirt_gg_OO,
+                     .soft_qqbar = &Sgluons::matrixSoft_uubar_OOg_finite,
+                     .soft_gg = &Sgluons::matrixSoft_gg_OOg_finite,
+                     .hard_qqbar = &Sgluons::matrixHard_uubar_OOg,
+                     .hard_gg = &Sgluons::matrixHard_gg_OOg,
+                     .hard_gq = &Sgluons::matrixHard_gu_OOu,
+                     .hard_gqbar = &Sgluons::matrixHard_gubar_OOubar},
                   true, dS, dC, dS0);
             } else {
                console->error("Process {} isn't implemented for Sgluons",

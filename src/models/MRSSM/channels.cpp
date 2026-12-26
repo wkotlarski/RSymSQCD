@@ -77,74 +77,71 @@ constexpr auto Pgq = SplittingKernel::Pgq;
 
 // q q -> sqL sqR (+g) with the uu -> suL suR matrix elements
 NLOChannel<MRSSM> uu_suLsuR(std::string name, Flav flav, std::string option) {
-   return {std::move(name),
-           std::move(flav),
-           &MRSSM::matrixTree_uu_suLsuR,
-           &MRSSM::matrixVirt_uu_suLsuR,
-           &MRSSM::matrixSoft_uu_suLsuRg_finite,
-           {{{Pqq, &MRSSM::matrixTree_uu_suLsuR},
-             {Pqq, &MRSSM::matrixTree_uu_suLsuR}}},
-           {&MRSSM::matrixHard_uu_suLsuRg},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .born = &MRSSM::matrixTree_uu_suLsuR,
+           .virt = &MRSSM::matrixVirt_uu_suLsuR,
+           .soft = &MRSSM::matrixSoft_uu_suLsuRg_finite,
+           .kernels = {{{Pqq, &MRSSM::matrixTree_uu_suLsuR},
+                        {Pqq, &MRSSM::matrixTree_uu_suLsuR}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_uu_suLsuRg},
+           .option = std::move(option)};
 }
 
 // g q -> sqL sqR qbar: the gluon splits into the quark of q q -> sqL sqR; an
 // on-shell gluino in s35 or s45
 NLOChannel<MRSSM> gu_suLsuRubar(std::string name, Flav flav,
                                 std::string option) {
-   return {std::move(name),
-           std::move(flav),
-           nullptr,
-           nullptr,
-           nullptr,
-           {{{Pqg, &MRSSM::matrixTree_uu_suLsuR}, {Pgq, nullptr}}},
-           {&MRSSM::matrixHard_gu_suLsuRubar,
-            &MRSSM::matrixHard_gu_suLsuRubar_DR,
-            &MRSSM::matrixHard_gu_suLsuRubar_DS,
-            &MRSSM::matrixHard_gu_suLsuRubar_DS_res35,
-            &MRSSM::matrixHard_gu_suLsuRubar_DS_res45},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .kernels = {{{Pqg, &MRSSM::matrixTree_uu_suLsuR}, {Pgq, nullptr}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_gu_suLsuRubar,
+                    .dr = &MRSSM::matrixHard_gu_suLsuRubar_DR,
+                    .ds = &MRSSM::matrixHard_gu_suLsuRubar_DS,
+                    .ds_res35 = &MRSSM::matrixHard_gu_suLsuRubar_DS_res35,
+                    .ds_res45 = &MRSSM::matrixHard_gu_suLsuRubar_DS_res45},
+           .option = std::move(option)};
 }
 
 // q qbar -> squark antisquark (+g) with the u ubar -> suL suL* matrix elements
 NLOChannel<MRSSM> uubar_suLsuLdagger(std::string name, Flav flav,
                                      std::string option = {}) {
-   return {std::move(name),
-           std::move(flav),
-           &MRSSM::matrixTree_uubar_suLsuLdagger,
-           &MRSSM::matrixVirt_uubar_suLsuLdagger,
-           &MRSSM::matrixSoft_uubar_suLsuLdaggerg_finite,
-           {{{Pqq, &MRSSM::matrixTree_uubar_suLsuLdagger},
-             {Pqq, &MRSSM::matrixTree_uubar_suLsuLdagger}}},
-           {&MRSSM::matrixHard_uubar_suLsuLdaggerg},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .born = &MRSSM::matrixTree_uubar_suLsuLdagger,
+           .virt = &MRSSM::matrixVirt_uubar_suLsuLdagger,
+           .soft = &MRSSM::matrixSoft_uubar_suLsuLdaggerg_finite,
+           .kernels = {{{Pqq, &MRSSM::matrixTree_uubar_suLsuLdagger},
+                        {Pqq, &MRSSM::matrixTree_uubar_suLsuLdagger}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_uubar_suLsuLdaggerg},
+           .option = std::move(option)};
 }
 
 // q qbar -> sq' sq'* (+g), s-channel gluon only (d dbar -> suL suL*)
 NLOChannel<MRSSM> ddbar_suLsuLdagger(std::string name, Flav flav,
                                      std::string option = {}) {
-   return {std::move(name),
-           std::move(flav),
-           &MRSSM::matrixTree_ddbar_suLsuLdagger,
-           &MRSSM::matrixVirt_ddbar_suLsuLdagger,
-           &MRSSM::matrixSoft_ddbar_suLsuLdaggerg_finite,
-           {{{Pqq, &MRSSM::matrixTree_ddbar_suLsuLdagger},
-             {Pqq, &MRSSM::matrixTree_ddbar_suLsuLdagger}}},
-           {&MRSSM::matrixHard_ddbar_suLsuLdaggerg},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .born = &MRSSM::matrixTree_ddbar_suLsuLdagger,
+           .virt = &MRSSM::matrixVirt_ddbar_suLsuLdagger,
+           .soft = &MRSSM::matrixSoft_ddbar_suLsuLdaggerg_finite,
+           .kernels = {{{Pqq, &MRSSM::matrixTree_ddbar_suLsuLdagger},
+                        {Pqq, &MRSSM::matrixTree_ddbar_suLsuLdagger}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_ddbar_suLsuLdaggerg},
+           .option = std::move(option)};
 }
 
 NLOChannel<MRSSM> gg_suLsuLdagger(std::string name, Flav flav,
                                   std::string option = {}) {
-   return {std::move(name),
-           std::move(flav),
-           &MRSSM::matrixTree_gg_suLsuLdagger,
-           &MRSSM::matrixVirt_gg_suLsuLdagger,
-           &MRSSM::matrixSoft_gg_suLsuLdaggerg_finite,
-           {{{Pgg, &MRSSM::matrixTree_gg_suLsuLdagger},
-             {Pgg, &MRSSM::matrixTree_gg_suLsuLdagger}}},
-           {&MRSSM::matrixHard_gg_suLsuLdaggerg},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .born = &MRSSM::matrixTree_gg_suLsuLdagger,
+           .virt = &MRSSM::matrixVirt_gg_suLsuLdagger,
+           .soft = &MRSSM::matrixSoft_gg_suLsuLdaggerg_finite,
+           .kernels = {{{Pgg, &MRSSM::matrixTree_gg_suLsuLdagger},
+                        {Pgg, &MRSSM::matrixTree_gg_suLsuLdagger}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_gg_suLsuLdaggerg},
+           .option = std::move(option)};
 }
 
 // g q -> sq' sq'* q (g d -> suL suL* d): the gluon splits into the antiquark of
@@ -152,33 +149,27 @@ NLOChannel<MRSSM> gg_suLsuLdagger(std::string name, Flav flav,
 NLOChannel<MRSSM> gd_suLsuLdaggerd(std::string name, Flav flav,
                                    HardME<MRSSM> hard,
                                    std::string option = {}) {
-   return {std::move(name),
-           std::move(flav),
-           nullptr,
-           nullptr,
-           nullptr,
-           {{{Pqg, &MRSSM::matrixTree_ddbar_suLsuLdagger},
-             {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
-           {hard},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .kernels = {{{Pqg, &MRSSM::matrixTree_ddbar_suLsuLdagger},
+                        {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
+           .hard = {.no_dr = hard},
+           .option = std::move(option)};
 }
 
 // g q -> sq sq* q (g u -> suL suL* u): from q qbar -> sq sq* and g g -> sq sq*,
 // an on-shell gluino in s45 (g u -> suL gl, gl -> suL* u)
 NLOChannel<MRSSM> gu_suLsuLdaggeru(std::string name, Flav flav,
                                    std::string option = {}) {
-   return {std::move(name),
-           std::move(flav),
-           nullptr,
-           nullptr,
-           nullptr,
-           {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger},
-             {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
-           {&MRSSM::matrixHard_gu_suLsuLdaggeru,
-            &MRSSM::matrixHard_gu_suLsuLdaggeru_DR,
-            &MRSSM::matrixHard_gu_suLsuLdaggeru_DS, nullptr,
-            &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45},
-           std::move(option)};
+   return {.name = std::move(name),
+           .flav = std::move(flav),
+           .kernels = {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger},
+                        {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
+           .hard = {.no_dr = &MRSSM::matrixHard_gu_suLsuLdaggeru,
+                    .dr = &MRSSM::matrixHard_gu_suLsuLdaggeru_DR,
+                    .ds = &MRSSM::matrixHard_gu_suLsuLdaggeru_DS,
+                    .ds_res45 = &MRSSM::matrixHard_gu_suLsuLdaggeru_DS_res45},
+           .option = std::move(option)};
 }
 
 Channels suLsuR(bool nlo) {
@@ -215,18 +206,15 @@ Channels suLsuLdagger(bool nlo) {
               gg_suLsuLdagger("gg->suLsuL*", gg, "gg_suLsuLdagger")};
    }
    const NLOChannel<MRSSM> gubar{
-      "gubar->suLsuL*ubar",
-      {{21, -2, 2}},
-      nullptr,
-      nullptr,
-      nullptr,
-      {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger},
-        {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
-      {&MRSSM::matrixHard_gubar_suLsuLdaggerubar,
-       &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DR,
-       &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS,
-       &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS_res35, nullptr},
-      "gubar_suLsuLdaggerubar"};
+      .name = "gubar->suLsuL*ubar",
+      .flav = {{21, -2, 2}},
+      .kernels = {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger},
+                   {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
+      .hard = {.no_dr = &MRSSM::matrixHard_gubar_suLsuLdaggerubar,
+               .dr = &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DR,
+               .ds = &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS,
+               .ds_res35 = &MRSSM::matrixHard_gubar_suLsuLdaggerubar_DS_res35},
+      .option = "gubar_suLsuLdaggerubar"};
    return {
       uubar_suLsuLdagger("uubar->suLsuL*(+g)", uubar, "uubar_suLsuLdagger"),
       ddbar_suLsuLdagger("qqbar->suLsuL*(+g), q!=u", ddbar,
@@ -250,29 +238,25 @@ Channels sqsqdagger(bool nlo) {
    const Flav gg{{21, 21, 2 * 5}};
    if (!nlo) {
       return {uubar_suLsuLdagger("qqbar->sqsq*", qqbar(4), "qqbar_sqsqdagger"),
-              {"qq'bar->sqsq'*",
-               qqpbar(),
-               &MRSSM::matrixTree_udbar_suLsdLdagger,
-               nullptr,
-               nullptr,
-               {},
-               {},
-               "qqpbar_sqsqpdagger"},
+              {.name = "qq'bar->sqsq'*",
+               .flav = qqpbar(),
+               .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
+               .option = "qqpbar_sqsqpdagger"},
               ddbar_suLsuLdagger("ddbar->sq'sq'*", qqbar_other,
                                  "qqbar_sqpsqpdagger"),
               gg_suLsuLdagger("gg->sqsq*", gg, "gg_sqsqdagger")};
    }
    return {
       uubar_suLsuLdagger("qqbar->sqsq*(+g)", qqbar(4), "qqbar_sqsqdagger"),
-      {"qq'bar->sqsq'*(+g)",
-       qqpbar(),
-       &MRSSM::matrixTree_udbar_suLsdLdagger,
-       &MRSSM::matrixVirt_udbar_suLsdLdagger,
-       &MRSSM::matrixSoft_udbar_suLsdLdaggerg_finite,
-       {{{Pqq, &MRSSM::matrixTree_udbar_suLsdLdagger},
-         {Pqq, &MRSSM::matrixTree_udbar_suLsdLdagger}}},
-       {&MRSSM::matrixHard_udbar_suLsdLdaggerg},
-       "qqpbar_sqsqpdagger"},
+      {.name = "qq'bar->sqsq'*(+g)",
+       .flav = qqpbar(),
+       .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
+       .virt = &MRSSM::matrixVirt_udbar_suLsdLdagger,
+       .soft = &MRSSM::matrixSoft_udbar_suLsdLdaggerg_finite,
+       .kernels = {{{Pqq, &MRSSM::matrixTree_udbar_suLsdLdagger},
+                    {Pqq, &MRSSM::matrixTree_udbar_suLsdLdagger}}},
+       .hard = {.no_dr = &MRSSM::matrixHard_udbar_suLsdLdaggerg},
+       .option = "qqpbar_sqsqpdagger"},
       ddbar_suLsuLdagger("qqbar->sq'sq'*(+g)", qqbar_other,
                          "qqbar_sqpsqpdagger"),
       gg_suLsuLdagger("gg->sqsq*(+g)", gg, "gg_sqsqdagger"),
@@ -283,73 +267,61 @@ Channels sqsqdagger(bool nlo) {
       // g q -> sq sq'* q' (Born q qbar', the gluon splitting into q' qbar'):
       // g u -> suL sdL* d, an on-shell gluino in s45 (u g -> suL gl, gl -> sdL*
       // d); initial-state permutation x L+R squarks x 4 flavours of q'
-      {"gq->sqsq'*(+X)+h.c.",
-       gq(2 * 2 * 4, true),
-       nullptr,
-       nullptr,
-       nullptr,
-       {{{Pqg, &MRSSM::matrixTree_udbar_suLsdLdagger}, {Pgq, nullptr}}},
-       {&MRSSM::matrixHard_gu_suLsdLdaggerd,
-        &MRSSM::matrixHard_gu_suLsdLdaggerd_DR,
-        &MRSSM::matrixHard_gu_suLsdLdaggerd_DS, nullptr,
-        &MRSSM::matrixHard_gu_suLsdLdaggerd_DS_res45},
-       "gq_sqsqpdaggerqp"}};
+      {.name = "gq->sqsq'*(+X)+h.c.",
+       .flav = gq(2 * 2 * 4, true),
+       .kernels = {{{Pqg, &MRSSM::matrixTree_udbar_suLsdLdagger},
+                    {Pgq, nullptr}}},
+       .hard = {.no_dr = &MRSSM::matrixHard_gu_suLsdLdaggerd,
+                .dr = &MRSSM::matrixHard_gu_suLsdLdaggerd_DR,
+                .ds = &MRSSM::matrixHard_gu_suLsdLdaggerd_DS,
+                .ds_res45 = &MRSSM::matrixHard_gu_suLsdLdaggerd_DS_res45},
+       .option = "gq_sqsqpdaggerqp"}};
 }
 
 // Dirac gluino pair: the uubar and gu matrix elements serve all flavours
 Channels glglbar(bool nlo) {
    if (!nlo) {
-      return {{"qqbar->gluglubar",
-               qqbar(2),
-               &MRSSM::matrixTree_uubar_glglbar,
-               nullptr,
-               nullptr,
-               {},
-               {},
-               "qqbar_glglbar"},
-              {"gg->gluglubar",
-               {{21, 21, 1}},
-               &MRSSM::matrixTree_gg_glglbar,
-               nullptr,
-               nullptr,
-               {},
-               {},
-               "gg_glglbar"}};
+      return {{.name = "qqbar->gluglubar",
+               .flav = qqbar(2),
+               .born = &MRSSM::matrixTree_uubar_glglbar,
+               .option = "qqbar_glglbar"},
+              {.name = "gg->gluglubar",
+               .flav = {{21, 21, 1}},
+               .born = &MRSSM::matrixTree_gg_glglbar,
+               .option = "gg_glglbar"}};
    }
-   return {{"qqbar->glglbar(+g)",
-            qqbar(2),
-            &MRSSM::matrixTree_uubar_glglbar,
-            &MRSSM::matrixVirt_uubar_glglbar,
-            &MRSSM::matrixSoft_uubar_glglbarg_finite,
-            {{{Pqq, &MRSSM::matrixTree_uubar_glglbar},
-              {Pqq, &MRSSM::matrixTree_uubar_glglbar}}},
-            {&MRSSM::matrixHard_uubar_glglbarg},
-            "qqbar_glglbar"},
-           {"gg->glglbar(+g)",
-            {{21, 21, 1}},
-            &MRSSM::matrixTree_gg_glglbar,
-            &MRSSM::matrixVirt_gg_glglbar,
-            &MRSSM::matrixSoft_gg_glglbarg_finite,
-            {{{Pgg, &MRSSM::matrixTree_gg_glglbar},
-              {Pgg, &MRSSM::matrixTree_gg_glglbar}}},
-            {&MRSSM::matrixHard_gg_glglbarg},
-            "gg_glglbar"},
+   return {{.name = "qqbar->glglbar(+g)",
+            .flav = qqbar(2),
+            .born = &MRSSM::matrixTree_uubar_glglbar,
+            .virt = &MRSSM::matrixVirt_uubar_glglbar,
+            .soft = &MRSSM::matrixSoft_uubar_glglbarg_finite,
+            .kernels = {{{Pqq, &MRSSM::matrixTree_uubar_glglbar},
+                         {Pqq, &MRSSM::matrixTree_uubar_glglbar}}},
+            .hard = {.no_dr = &MRSSM::matrixHard_uubar_glglbarg},
+            .option = "qqbar_glglbar"},
+           {.name = "gg->glglbar(+g)",
+            .flav = {{21, 21, 1}},
+            .born = &MRSSM::matrixTree_gg_glglbar,
+            .virt = &MRSSM::matrixVirt_gg_glglbar,
+            .soft = &MRSSM::matrixSoft_gg_glglbarg_finite,
+            .kernels = {{{Pgg, &MRSSM::matrixTree_gg_glglbar},
+                         {Pgg, &MRSSM::matrixTree_gg_glglbar}}},
+            .hard = {.no_dr = &MRSSM::matrixHard_gg_glglbarg},
+            .option = "gg_glglbar"},
            // g q and g qbar (the same ME by CP): the gluon splits into the
            // quark of q qbar -> gl glbar, or the quark emits the gluon of g g
            // -> gl glbar; on-shell squarks (g q -> sq glbar -> gl glbar q) if
            // heavier than the gluino
-           {"gq->glglbarq",
-            gq(2, true),
-            nullptr,
-            nullptr,
-            nullptr,
-            {{{Pqg, &MRSSM::matrixTree_uubar_glglbar},
-              {Pgq, &MRSSM::matrixTree_gg_glglbar}}},
-            {&MRSSM::matrixHard_gu_glglbaru, &MRSSM::matrixHard_gu_glglbaru_DR,
-             &MRSSM::matrixHard_gu_glglbaru_DS,
-             &MRSSM::matrixHard_gu_glglbaru_DS_res35,
-             &MRSSM::matrixHard_gu_glglbaru_DS_res45},
-            "gq_glglbarq"}};
+           {.name = "gq->glglbarq",
+            .flav = gq(2, true),
+            .kernels = {{{Pqg, &MRSSM::matrixTree_uubar_glglbar},
+                         {Pgq, &MRSSM::matrixTree_gg_glglbar}}},
+            .hard = {.no_dr = &MRSSM::matrixHard_gu_glglbaru,
+                     .dr = &MRSSM::matrixHard_gu_glglbaru_DR,
+                     .ds = &MRSSM::matrixHard_gu_glglbaru_DS,
+                     .ds_res35 = &MRSSM::matrixHard_gu_glglbaru_DS_res35,
+                     .ds_res45 = &MRSSM::matrixHard_gu_glglbaru_DS_res45},
+            .option = "gq_glglbarq"}};
 }
 
 } // namespace
@@ -363,8 +335,9 @@ std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo() {
       qbar.push_back({-i, 21, 2});
    }
    auto ch = [](std::string name, Flav flav) {
-      return NLOChannel<MRSSM>{std::move(name), std::move(flav),
-                               &MRSSM::matrixTree_ug_suLglbar};
+      return NLOChannel<MRSSM>{.name = std::move(name),
+                               .flav = std::move(flav),
+                               .born = &MRSSM::matrixTree_ug_suLglbar};
    };
    return {ch("qg->sqLglbar", q), ch("qg->sqRgl", q),
            ch("qbarg->sqLdaggergl", qbar), ch("qbarg->sqRdaggerglbar", qbar)};

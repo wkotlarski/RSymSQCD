@@ -37,7 +37,7 @@ FFLAGS="-O3 -fPIC" ./configure
 
 ### Building RSymSQCD
 
-To compile RSymSQCD you need a C++20 compiler: g++ >= 9 or clang >= 10.
+To compile RSymSQCD you need a C++20 compiler: g++ >= 10 or clang >= 10.
 With g++ or libstdc++ 9 and 10 use Threading Building Blocks 2020, newer versions don't work with their parallel algorithms.
 
 Location of `LoopTools`, `Cuba` and `LHAPDF` can be passed to cmake via `LT_PREFIX`, `CUBA_PREFIX` and `LHAPDF6_ROOT_DIR` variables

@@ -163,13 +163,12 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
                                 NLOChannel<Model> const &ch,
                                 ChannelSettings const &s, bool nlo,
                                 double accuracy_scale = 0.) {
-   using namespace std::placeholders;
    using Born = std::function<double(double, double, double, int)>;
    auto bind_born = [&model](BornME<Model> f) -> std::optional<Born> {
       if (!f) {
          return std::nullopt;
       }
-      return Born(std::bind(f, &model, _1, _2, _3, _4));
+      return Born(std::bind_front(f, &model));
    };
    ChannelResult chan;
    chan.channel_name = ch.name;
@@ -181,8 +180,8 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
       return chan;
    }
    if (ch.virt && s.enable_virt) {
-      XSection_Virt virt(s.parameters, m3, m4, std::bind(ch.virt, &model, _1, _2, _3, _4, _5, _6, _7), ch.flav,
-                         s.virt_precision, s.virt_verbosity);
+      XSection_Virt virt(s.parameters, m3, m4, std::bind_front(ch.virt, &model),
+                         ch.flav, s.virt_precision, s.virt_verbosity);
       chan.v = virt.integrate();
    }
    // with a Born: soft and collinear; without: the collinear subtraction only
@@ -192,7 +191,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    if (ch.has_soft_collinear() && s.enable_sc) {
       std::optional<std::function<double(double, double, double, double, double)>> soft;
       if (ch.soft) {
-         soft = std::bind(ch.soft, &model, _1, _2, _3, _4, _5);
+         soft = std::bind_front(ch.soft, &model);
       }
       auto kernel = [&](int leg) {
          auto const& [k, b] = ch.kernels[leg];
@@ -204,8 +203,9 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    }
    if (s.enable_hard) {
       auto [f, ds] = select_hard_me(ch.hard);
-      XSection_HnonC hc(s.parameters, m3, m4, std::bind(f, &model, _1, _2), has_born ? s.dS : s.dS0, s.dC,
-                        ch.flav, s.hard_precision, s.hard_verbosity, ds);
+      XSection_HnonC hc(s.parameters, m3, m4, std::bind_front(f, &model),
+                        has_born ? s.dS : s.dS0, s.dC, ch.flav,
+                        s.hard_precision, s.hard_verbosity, ds);
       chan.h = hc.integrate(chan.s, accuracy_scale);
    }
    return chan;

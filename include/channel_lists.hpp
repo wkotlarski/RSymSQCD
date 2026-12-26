@@ -25,7 +25,13 @@ template <class Model> struct SquarkGluinoHard {
    HardME<Model> dr_gl{}, ds_gl{}, ds_gl_res35{};
 
    HardMEs<Model> mes() const {
-      return {no_dr, dr, ds, nullptr, ds_res45, dr_gl, ds_gl, ds_gl_res35};
+      return {.no_dr = no_dr,
+              .dr = dr,
+              .ds = ds,
+              .ds_res45 = ds_res45,
+              .dr_gl = dr_gl,
+              .ds_gl = ds_gl,
+              .ds_gl_res35 = ds_gl_res35};
    }
 };
 
@@ -125,20 +131,22 @@ squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
          return k ? CollinearKernel<Model>{*k, m.born}
                   : CollinearKernel<Model>{Pqg, BornME<Model>{}};
       };
-      return NLOChannel<Model>{
-         std::move(name), std::move(flav),      nullptr,    nullptr,
-         nullptr,         {{leg(k1), leg(k2)}}, hard.mes(), std::move(option)};
+      return NLOChannel<Model>{.name = std::move(name),
+                               .flav = std::move(flav),
+                               .kernels = {{leg(k1), leg(k2)}},
+                               .hard = hard.mes(),
+                               .option = std::move(option)};
    };
    return {
       // q g -> sq gl (+g)
-      {"qg->sqgl(+g)",
-       qg,
-       m.born,
-       m.virt,
-       m.soft,
-       {{{Pqq, m.born}, {Pgg, m.born}}},
-       {m.hard_qg},
-       "qg_sqgl"},
+      {.name = "qg->sqgl(+g)",
+       .flav = qg,
+       .born = m.born,
+       .virt = m.virt,
+       .soft = m.soft,
+       .kernels = {{{Pqq, m.born}, {Pgg, m.born}}},
+       .hard = {.no_dr = m.hard_qg},
+       .option = "qg_sqgl"},
       // g g -> sq gl qbar: either gluon splits into the quark of the Born
       real("gg->sqglqbar", {{21, 21, 5 * 2 * nLR}}, Pqg, Pqg, m.gg,
            "gg_sqglqbar"),
@@ -192,53 +200,44 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo) {
    }
    const Flav gg{{21, 21, 1}};
    if (!nlo) {
-      return {{"qqbar->OO",
-               qqbar,
-               m.born_qqbar,
-               nullptr,
-               nullptr,
-               {},
-               {},
-               "qqbar_OO"},
-              {"gg->OO", gg, m.born_gg, nullptr, nullptr, {}, {}, "gg_OO"}};
+      return {
+         {.name = "qqbar->OO",
+          .flav = qqbar,
+          .born = m.born_qqbar,
+          .option = "qqbar_OO"},
+         {.name = "gg->OO", .flav = gg, .born = m.born_gg, .option = "gg_OO"}};
    }
    // g q and g qbar: collinear q -> g from the gluon (Born q qbar) and g from
    // the quark (Born g g)
    const std::array<CollinearKernel<Model>, 2> gq_kernels{
       {{Pqg, m.born_qqbar}, {Pgq, m.born_gg}}};
    return {
-      {"qqbar->OO(+g)",
-       qqbar,
-       m.born_qqbar,
-       m.virt_qqbar,
-       m.soft_qqbar,
-       {{{Pqq, m.born_qqbar}, {Pqq, m.born_qqbar}}},
-       {m.hard_qqbar},
-       "qqbar_OO"},
-      {"gg->OO(+g)",
-       gg,
-       m.born_gg,
-       m.virt_gg,
-       m.soft_gg,
-       {{{Pgg, m.born_gg}, {Pgg, m.born_gg}}},
-       {m.hard_gg},
-       "gg_OO"},
-      {"gq->OOq",
-       gq,
-       nullptr,
-       nullptr,
-       nullptr,
-       gq_kernels,
-       {m.hard_gq},
-       "gq_OOq"},
-      {"gqbar->OOqbar",
-       gqbar,
-       nullptr,
-       nullptr,
-       nullptr,
-       gq_kernels,
-       {m.hard_gqbar},
-       "gqbar_OOqbar"},
+      {.name = "qqbar->OO(+g)",
+       .flav = qqbar,
+       .born = m.born_qqbar,
+       .virt = m.virt_qqbar,
+       .soft = m.soft_qqbar,
+       .kernels = {{{Pqq, m.born_qqbar}, {Pqq, m.born_qqbar}}},
+       .hard = {.no_dr = m.hard_qqbar},
+       .option = "qqbar_OO"},
+      {.name = "gg->OO(+g)",
+       .flav = gg,
+       .born = m.born_gg,
+       .virt = m.virt_gg,
+       .soft = m.soft_gg,
+       .kernels = {{{Pgg, m.born_gg}, {Pgg, m.born_gg}}},
+       .hard = {.no_dr = m.hard_gg},
+       .option = "gg_OO"},
+      {.name = "gq->OOq",
+       .flav = gq,
+       .kernels = gq_kernels,
+       .hard = {.no_dr = m.hard_gq},
+       .option = "gq_OOq"},
+      {.name = "gqbar->OOqbar",
+       .flav = gqbar,
+       .kernels = gq_kernels,
+       .hard = {.no_dr = m.hard_gqbar},
+       .option = "gqbar_OOqbar"},
    };
 }
 

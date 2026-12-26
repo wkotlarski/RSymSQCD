@@ -24,18 +24,12 @@ namespace {
 // evaluated in parallel
 constexpr int nvec_ {10'000};
 
-// x[*nvec][*ndim] and f[*nvec][*ncomp]
+// xx[*nvec][*ndim] and ff[*nvec][*ncomp]
 int forwarder(const int*, const double xx[][7],
    const int*, double ff[], void *userdata,
    int const* nvec, int const*, double const*, int const*) {
-   std::vector<XSection_HnonC::Point> input;
-   input.reserve(*nvec);
-   for(int i=0; i<*nvec; ++i) {
-      input.emplace_back(
-         reinterpret_cast<XSection_HnonC::Point const &>(xx[i]));
-   }
-   std::transform(std::execution::par_unseq, std::begin(input), std::end(input),
-                  ff, [&userdata](XSection_HnonC::Point const &x) -> double {
+   std::transform(std::execution::par_unseq, xx, xx + *nvec, ff,
+                  [userdata](XSection_HnonC::Point x) {
                      return static_cast<XSection_HnonC *>(userdata)->integrand(
                         x);
                   });
@@ -96,7 +90,7 @@ std::array<double, 3> XSection_HnonC::integrate(
    }
 
    //  integral dimension, number of integrands
-   static constexpr int ndim = std::tuple_size_v<Point>;
+   static constexpr int ndim = Point::extent;
    static constexpr int ncomp = 1;
    //  accuraccy
    const double accuracy_rel {std::pow(10., -integration_precision_)};
@@ -215,7 +209,7 @@ std::array<double, 3> XSection_HnonC::integrate(
  *  http://www.t39.ph.tum.de/T39_files/T39_people_files/duell_files/Dipl-MultiPion.pdf
  */
 std::optional<XSection_HnonC::PhaseSpacePoint>
-XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
+XSection_HnonC::phase_space(Point xx) const {
    const double m1_sqr = Sqr(m1_), m2_sqr = Sqr(m2_);
    const double S = Sqr(sqrtS_);
 
@@ -333,7 +327,7 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
  * frame.
  */
 std::optional<XSection_HnonC::PhaseSpacePoint>
-XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
+XSection_HnonC::resonant_phase_space(Point xx,
                                      DiagramSubtraction::Resonance const &r,
                                      bool mirror) const {
    // the resonance decays into particle i and the parton, particle k recoils
@@ -513,7 +507,7 @@ double XSection_HnonC::weight(PhaseSpacePoint const& ps) const {
    return res*to_fb/(128.*pi_sqr);
 }
 
-double XSection_HnonC::integrand(XSection_HnonC::Point const &xx) const {
+double XSection_HnonC::integrand(Point xx) const {
    if (!ds_) {
       const auto ps = phase_space(xx);
       return ps ? weight(*ps)*ps->jacobian : 0.;

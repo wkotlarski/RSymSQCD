@@ -6,6 +6,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <span>
 #include <vector>
 
 /*
@@ -42,7 +43,7 @@ public:
    /// point of the unit cube: tau, the 2 -> 3 phase space and, with diagram
    /// subtraction, the momentum fraction that samples the luminosity tails of
    /// the subtraction terms (unused without DS)
-   using Point = std::array<double, 7>;
+   using Point = std::span<const double, 7>;
 
    XSection_HnonC(
       XSectionParameters const& parameters,
@@ -61,7 +62,7 @@ public:
    std::array<double, 3> integrate(
       std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
       double accuracy_scale = 0.);
-   double integrand(Point const &) const;
+   double integrand(Point) const;
 
  private:
    struct PhaseSpacePoint {
@@ -74,11 +75,11 @@ public:
       bool mirrorable {false}; ///< see resonant_phase_space
    };
    /// 2 -> 3 phase space with variables adapted to the soft and collinear cuts
-   std::optional<PhaseSpacePoint> phase_space(Point const &) const;
+   std::optional<PhaseSpacePoint> phase_space(Point) const;
    /// 2 -> 3 phase space along the Breit-Wigner of a resonance; mirror gives
    /// the point with s - M^2 -> M^2 - s
    std::optional<PhaseSpacePoint>
-   resonant_phase_space(Point const &, DiagramSubtraction::Resonance const &,
+   resonant_phase_space(Point, DiagramSubtraction::Resonance const &,
                         bool mirror = false) const;
    /// densities of the two maps w.r.t. dE_j dE_1 dcos/pi dphi dpsi
    double density_channel0(PhaseSpacePoint const&) const;
