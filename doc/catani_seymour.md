@@ -182,7 +182,7 @@ Total cross sections with dipoles, 13 TeV, μ = 1500 GeV (errors 0.004-0.005):
 | 3e-4 | 86.839 | 64.557 | 57.266 |
 | 1e-4 | 86.839 | 64.554 | 57.261 |
 
-The default 1e-3 is within 1.2e-4 of the value at 1e-4; 1e-2 is up to 1.1e-3 too high in these cases. MG5_aMC + MadSTR doesn't show it: MSSM q̃ q̃* is 86.887(17) fb at Γ/m = 1e-2 and 86.879(24) fb at 1e-3 (one seed), to be
+The default 1e-3 is within 1.2e-4 of the value at 1e-4; 1e-2 is up to 1.1e-3 too high in these cases. MG5_aMC + MadSTR doesn't show it: MSSM q̃ q̃* is 86.887(17) fb at Γ/m = 1e-2 and 86.870(16) fb at 1e-3 (two seeds each), to be
 compared with the numbers above plus 0.043 fb for its reshuffling frame.
 
 ### Time and accuracy compared with slicing (2026-12-26)
