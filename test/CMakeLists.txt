@@ -27,7 +27,7 @@ add_test("choice of the real-emission scheme" hard_selection)
 # ------------------------------------------------------------------------------------------------------
 
 # Catani-Seymour dipoles: limits and integrals over the phase space of the emission
-foreach(part dipoles integrated)
+foreach(part dipoles integrated heavy_quarks)
    add_executable(catani_seymour_${part} ${PROJECT_SOURCE_DIR}/libs/catani_seymour/test/${part}.cpp)
    target_link_libraries(catani_seymour_${part} GTest::gtest GTest::gtest_main catani_seymour)
    add_test("Catani-Seymour library: ${part}" catani_seymour_${part})

@@ -45,6 +45,20 @@ void check(ColouredParton const &p) {
    }
 }
 
+/// Relative velocity v of two massive partons, and 1 - v without the
+/// cancellation for small masses
+struct Velocity {
+   Velocity(double s, double mj2, double mk2)
+       : v{std::sqrt(1. - 4. * mj2 * mk2 / (s * s))},
+         one_minus_v{4. * mj2 * mk2 / (s * s) / (1. + v)} {}
+   double v, one_minus_v;
+
+   double rho2() const { return one_minus_v / (1. + v); }
+   double rho_n2(double r) const { // r = m_n^2/s
+      return (one_minus_v + 2. * r) / (1. + v + 2. * r);
+   }
+};
+
 /// V^(S), [CDST] eq. (cVS); symmetric in the masses
 Laurent V_singular(double s, double mj2, double mk2) {
    if (mj2 == 0. && mk2 == 0.) {
@@ -57,10 +71,10 @@ Laurent V_singular(double s, double mj2, double mk2) {
               -0.25 * l * l - pi2 / 12. -
                  0.5 * std::log(s / Q2) * (l + std::log(m2 / Q2))};
    }
-   const double v = std::sqrt(1. - 4. * mj2 * mk2 / (s * s));
-   const double log_rho = 0.5 * std::log((1. - v) / (1. + v));
+   const Velocity velocity{s, mj2, mk2};
+   const double v = velocity.v, log_rho = 0.5 * std::log(velocity.rho2());
    auto log_rho_n2 = [&](double m2) {
-      return std::log((1. - v + 2. * m2 / s) / (1. + v + 2. * m2 / s));
+      return std::log(velocity.rho_n2(m2 / s));
    };
    return {0., log_rho / v,
            (-0.25 * sqr(log_rho_n2(mj2)) - 0.25 * sqr(log_rho_n2(mk2)) -
@@ -87,11 +101,9 @@ double V_non_singular(ColouredParton const &j, double mk2, double s) {
       return (g - 2.) * std::log(s / Q2) + pi2 / 6. - li2(s / Q2) -
              (fermion ? mj2 / s * std::log(mj2 / Q2) : 0.);
    }
-   const double v = std::sqrt(1. - 4. * mj2 * mk2 / (s * s));
-   const double rho2 = (1. - v) / (1. + v);
-   auto rho_n2 = [&](double m2) {
-      return (1. - v + 2. * m2 / s) / (1. + v + 2. * m2 / s);
-   };
+   const Velocity velocity{s, mj2, mk2};
+   const double v = velocity.v, rho2 = velocity.rho2();
+   auto rho_n2 = [&](double m2) { return velocity.rho_n2(m2 / s); };
    double r = g * std::log(s / Q2) + pi2 / 2. -
               2. * std::log((sqr(Q - mk) - mj2) / Q2) +
               (std::log(rho2) * std::log1p(rho2) + 2. * li2(rho2) -
