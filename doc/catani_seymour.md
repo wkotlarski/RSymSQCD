@@ -1,0 +1,105 @@
+# Catani-Seymour subtraction (in preparation for version 2.0)
+
+Status (2026-12-26): design, and a first version of the unintegrated dipoles that has **not been compiled or run**. Nothing uses it yet.
+
+References: [CS] Catani, Seymour, hep-ph/9605323; [CDST] Catani, Dittmaier, Seymour, Trocsanyi, hep-ph/0201036 (massive partons; app. C: gluinos and squarks).
+
+## Why
+
+With phase-space slicing S+HC and HnC are much larger than their sum, and δ_S, δ_C have to be chosen and varied for each process. A subtraction needs no cutoffs:
+
+$$\hat\sigma_{\rm NLO} = \int_3 \Big[ R - \sum_{\rm dipoles} D \Big] + \int_2 \big[ V + B\otimes I \big] + \int_0^1 dx \int_2 B\otimes(K+P) .$$
+
+## Which method
+
+| | Catani-Seymour | FKS | Nagy-Soper |
+| --- | --- | --- | --- |
+| Subtraction terms per point, a + b → Q + Q′ + g | 12 dipoles, each with its own Born kinematics | soft, 2 collinear, 2 soft-collinear | fewer momentum mappings, with more complicated splitting functions |
+| Integrated terms | analytic, process independent | analytic, tied to the variables E₅, θ₅; the soft one exists here (`matrixSoft_*`) | partly numerical for massive partons |
+| Needs | colour- and spin-correlated Borns | colour-correlated Borns; spin correlations only for a local cancellation in φ | as Catani-Seymour |
+| Pays off | few legs; a reusable library | few singular regions, matching to showers | many legs |
+
+Nagy-Soper reduces the number of mappings for many legs, and has only advantages we don't need with two final-state particles.
+
+FKS would be the smaller step for RSymSQCD alone. All final-state particles are heavy, so there are only the soft and two collinear regions, without the
+partition of phase space that complicates FKS in general; its variables are those of `XSection_HnonC`, and the analytic S+HC parts carry over. It isn't
+the more complicated method here.
+
+Catani-Seymour is proposed nevertheless, because the dipoles are Lorentz invariant and independent of the process, so that they can be a library for other
+programs as well (FlexibleSUSY). The formulas are published and can be checked one by one. The integration should not depend on the choice: it gets the
+subtraction terms as a function of the phase-space point, so FKS remains possible, for example as a check.
+
+## The library
+
+`include/catani_seymour`, `src/catani_seymour`: C++17 and the standard library only, no process, no model, no fixed number of legs, functions of single
+momenta. The caller supplies the correlated Borns, and applies the recoil of the initial-initial dipoles to all final-state momenta.
+
+For FlexibleSUSY's decays the following would have to be added: final-state g → g g, g → Q Q̄, and dipoles with a massive coloured particle in the *initial* state (the
+decaying one). [CDST] doesn't cover these; Basso, Dittmaier, Huss, Oggero, arXiv:1507.04676, do for one decaying particle.
+
+## Dipoles needed here
+
+p_a + p_b → p_3 + p_4 + p_5, where p_5 is the only massless final-state parton.
+
+| Channel | Dipoles (emitter, spectator) |
+| --- | --- |
+| Born + gluon | (3,4), (4,3); (3,a), (3,b), (4,a), (4,b); (a,3), (a,4), (b,3), (b,4); (a,b), (b,a) |
+| quark in the final state | for each leg that can split collinearly onto a Born: (a,3), (a,4), (a,b) |
+| no collinear singularity | none |
+
+The final-state splittings g → Q Q̄ and Q → Q′ + massless quark have no singularity, as all masses are large. On-shell resonances are treated as now (DR, DS): the DS term
+is finite and separate from the dipoles.
+
+## Matrix elements to generate
+
+1. **Colour-correlated Borns** ⟨T_k·T_l⟩. `generate_soft_eikonal.wl` calculates them already (`bornCorr`), with checks of Casimirs and colour conservation; they
+   have to be written out. With four legs, colour conservation leaves only 2 independent ones besides the Born.
+2. **Spin-correlated Borns** for incoming gluons (g g and q g Borns): the colour-correlated Borns with a gluon of linear polarisation e. The physical polarisation sum in
+   the generator is replaced by 2 e^μ e^ν for that gluon. At tree level and for unpolarised final states, only the angle between e and the scattering plane matters:
+   ⟨…⟩(e) = ⟨…⟩ (1 + A(s,t) cos 2φ).
+
+## Integrated part
+
+- **I(ε)**: [CDST] eq. `insop2`, with V^(S), V^(NS) for gluinos (as quarks, C_F → C_A) and squarks (app. C). Sgluons: as squarks with C_F → C_A.
+- **K, P**: finite, a convolution in x. As everywhere in this program, the PDFs enter only through luminosities: with the Born at τ′ = xτ,
+
+  $$\int d\tau\, L(\tau) \int_0^1 dx\, \hat\sigma_B(x\tau S)\, K(x) = \int d\tau' \hat\sigma_B(\tau' S) \int_{\tau'}^1 \frac{dx}{x}\, L(\tau'/x)\, K(x) ,$$
+
+  so they need only the table of L(τ), not the PDFs at two momentum fractions as `luminosity_collinear` now. That part takes about half of the CPU time of a typical run. K depends also on s_ja and the masses, hence on
+  the scattering angle.
+- μ_F enters through P and the luminosities, and μ_R as before: the planned scale variation carries over.
+
+## Conventions to settle before writing the integrated part
+
+- **Prefactor.** LoopTools takes out r_Γ = Γ²(1−ε)Γ(1+ε)/Γ(1−2ε), [CS] 1/Γ(1−ε), the slicing part Γ(1−ε)/Γ(1−2ε). r_Γ Γ(1−ε) = 1 + O(ε³), so the term π²/6 V(0,−2) of the
+  virtual part, which comes from the prefactor of the slicing formulas, should be absent here:
+
+      V(0,0) − 2 V(1,−1) + 4 V(2,−2)
+
+  Derived on paper; check it with the known sum of virtual and S+HC.
+- **O(ε) terms of the Born.** V multiplies its poles by the D-dimensional Borns. I(ε) has to multiply the correlated Borns with the same O(ε) terms; the generator keeps them (Dminus4).
+- **Gluon polarisations.** The Borns are generated with 2 polarisations of the incoming gluons, [CS] average over 2 − 2ε. The difference has to cancel between V, I and the
+  collinear counterterm, in particular in q → g q, where P̂′ enters K. Settle this on paper first: a mistake gives a finite error that no pole check shows.
+- **Averages.** The colour factors T_R (g → q q̄) and C_F (q → g q) already relate Borns and real emissions averaged over their own colours. No further factor.
+
+## The Rust crate of 2017
+
+It has all four types of unintegrated dipoles, I(ε) for them, and was tested with H/γ* → b b̄, i.e. only for final-final dipoles. Compared with the papers (2026-12-26, by reading):
+
+- V^(NS) for squarks (`ff_dipoles.rs`) has 2 Li₂(1−ρ_j²) + 2 Li₂(1−ρ_k²) where [CDST] app. C has each once;
+- missing: incoming gluons and splittings that change the parton, spin correlations, K and P;
+- masses of 1500 and scales are fixed in the code, and the poles of I are implemented only for final-final.
+
+So the formulas here are taken from the papers. The crate is useful as a second implementation of the final-final functions.
+
+## Steps
+
+1. Compile the dipoles, run `test/catani_seymour_dipoles.cpp` (mapped momenta, soft and collinear limits).
+2. Generate the correlated Borns for the smallest process, sgluon pairs in the simplified model (g g and q q̄). Check R/ΣD → 1 at random soft and collinear points, and
+   that the azimuthal dependence cancels.
+3. Integrated dipoles: poles of V + I against the existing virtual; I and K by numerical integration of the unintegrated dipoles.
+4. Integration of the sgluon pair, compared with slicing and MadGraph. Compare the time at equal accuracy, before anything is generated for the other processes.
+5. Squark pairs (with DS), gluino pairs, squark + gluino.
+6. Optional: dipoles restricted by a parameter α, whose independence is a strong check of I, K and P.
+
+Go on to step 5 only if step 4 shows an advantage in accuracy, speed or simplicity.
