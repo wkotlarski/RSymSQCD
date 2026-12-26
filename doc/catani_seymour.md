@@ -1,6 +1,6 @@
 # Catani-Seymour subtraction (in preparation for version 2.0)
 
-Status (2026-12-26): the unintegrated dipoles pass their unit tests, and p p → O O in the sgluon simplified model reproduces the slicing results in all channels
+Status (2026-12-26): the library has the unintegrated and the integrated dipoles, with unit tests, and p p → O O in the sgluon simplified model reproduces the slicing results in all channels
 (below). The program doesn't use any of it yet, and neither the library nor the tests are in CMake.
 
 ## Check: p p → O O at NLO
@@ -36,8 +36,8 @@ The differences are much smaller than the slicing errors: Vegas runs with quasi-
 - The Born of g g → O O is (spin) × (colour): [e₁·e₂ − 2 s (e₁·p_T)(e₂·p_T)/(t₁u₁)] · [u₁ FᵃFᵇ + t₁ FᵇFᵃ], t₁ = t − m², u₁ = u − m². All colour correlators have the same spin correlation
   and the same O(ε) part. This won't hold for other processes.
 
-It tests all splittings of incoming partons, scalar emitters, I, K and P for them, colour and spin correlations and the scale dependence. Not tested: unequal masses,
-fermion emitters (beyond the soft limit), Borns whose correlators have different spin correlations or O(ε) parts.
+It tests all splittings of incoming partons, scalar emitters, I, K and P for them, colour and spin correlations and the scale dependence. Not tested in a cross
+section: unequal masses, fermion emitters, Borns whose correlators have different spin correlations or O(ε) parts.
 
 ## Why
 
@@ -66,7 +66,12 @@ subtraction terms as a function of the phase-space point, so FKS remains possibl
 
 ## The library
 
-`include/catani_seymour`, `src/catani_seymour`: C++17 and the standard library only, no process, no model, no fixed number of legs, functions of single
+`dipoles.hpp`: the unintegrated dipoles. `integrated.hpp`: `I_term` (one ordered emitter-spectator pair of the operator I) and `CollinearRemainder` (K + P of one
+incoming parton, in the MS-bar scheme, as distributions in x), for massless incoming partons and massive fermions and scalars with any masses in the final state.
+The tests compare the sum of the final-final terms (j,k) + (k,j) with a numerical integral of the unintegrated dipoles in D dimensions (fermions and scalars, unequal
+masses, 1e-6); final-initial fermions are checked against scalars; the rest is tested by the sgluon pairs above.
+
+`libs/catani_seymour`: C++17 and the standard library only, no process, no model, no fixed number of legs, functions of single
 momenta. The caller supplies the correlated Borns, and applies the recoil of the initial-initial dipoles to all final-state momenta.
 
 For FlexibleSUSY's decays the following would have to be added: final-state g → g g, g → Q Q̄, and dipoles with a massive coloured particle in the *initial* state (the
@@ -115,6 +120,9 @@ is finite and separate from the dipoles.
 - **O(ε) terms of the Born.** V multiplies its poles by the D-dimensional Borns. I(ε) has to multiply the correlated Borns with the same O(ε) terms; the generator keeps them (Dminus4).
 - **Gluon polarisations.** The Borns are averaged over 2 polarisations of the incoming gluons but summed over D − 2, [CS] average over 2 − 2ε. This is a common factor of V and
   I ⊗ B, so it drops out of the finite sum if I multiplies the same D-dimensional Born; K and P then multiply the 4-dimensional one. Confirmed by g g and g q above.
+- **Regularisation scheme.** Conventional dimensional regularisation (CDR) throughout, as in the rest of RSymSQCD: SUSY is restored by the counterterm of the
+  quark-squark-gluino coupling. For virtual corrections in dimensional reduction (DR-bar calculations, for example FlexibleSUSY's SUSY models) I needs the known
+  scheme-dependent constants (γ̃ of [CS], sec. 4 there), and α_s and masses the usual conversion. Not implemented.
 - **Averages.** The colour factors T_R (g → q q̄) and C_F (q → g q) already relate Borns and real emissions averaged over their own colours. No further factor.
 
 ## The Rust crate of 2017
@@ -129,9 +137,9 @@ So the formulas here are taken from the papers. The crate is useful as a second 
 
 ## Steps
 
-1. Done: `test/catani_seymour_dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
+1. Done: `libs/catani_seymour/test/dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
 2. Done: sgluon pairs in the simplified model, all channels, with correlated Borns written by hand; compared with slicing.
-3. The integrated dipoles as part of the library (now in the example), also for gluinos and unequal masses, checked by numerical integration of the unintegrated ones.
+3. Done: the integrated dipoles in the library, also for gluinos and unequal masses.
 4. Integration of the sgluon pair in the program, and the time at equal accuracy compared with slicing. Write out the correlated Borns in the generator, checked against those by hand.
 5. Squark pairs (with DS), gluino pairs, squark + gluino.
 6. Optional: dipoles restricted by a parameter α, whose independence is a strong check of I, K and P.

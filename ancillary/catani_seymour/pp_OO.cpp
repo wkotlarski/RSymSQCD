@@ -6,12 +6,10 @@
 // Usage: pp_OO channel m_O mu_R mu_F [points per shift [cut on 2 p_a.p_i/shat]]
 //
 // The correlated Borns are simple: q qbar -> O O has one colour structure, and
-// the amplitude of g g -> O O factorises into a spin and a colour part. The
-// integrated dipoles are written for massless incoming partons and the emitter
-// O (as a squark with C_F -> C_A, [CDST] app. C).
+// the amplitude of g g -> O O factorises into a spin and a colour part.
 
-#include "Li2.hpp"
 #include "catani_seymour/dipoles.hpp"
+#include "catani_seymour/integrated.hpp"
 #include "loop_functions.hpp"
 #include "models/Sgluons.hpp"
 
@@ -32,12 +30,11 @@
 
 namespace cs = catani_seymour;
 using cs::Vec4;
-using polylogarithm::Li2;
 
 namespace {
 
 constexpr double pi = 3.141592653589793238462643383279502884;
-constexpr double CA = 3., CF = 4. / 3., TR = 0.5, Nf = 5.;
+constexpr double CA = 3., CF = 4. / 3.;
 constexpr double to_fb = 3.893793656e11;
 constexpr double sqrtS = 13600., m_top = 172.5;
 
@@ -145,14 +142,11 @@ struct BornProcess {
    bool gluons;
    Sgluons const &model;
    double alphas, m2;
-   double T2, gamma, K; ///< of the incoming partons
 
-   BornProcess(bool gg, Sgluons const &model_, double alphas_, double m2_)
-       : gluons{gg}, model{model_}, alphas{alphas_}, m2{m2_}, T2{gg ? CA : CF},
-         gamma{gg ? 11. / 6. * CA - 2. / 3. * TR * Nf : 1.5 * CF},
-         K{gg ? (67. / 18. - pi * pi / 6.) * CA - 10. / 9. * TR * Nf
-              : (3.5 - pi * pi / 6.) * CF} {}
-
+   cs::ColouredParton incoming() const {
+      return {gluons ? cs::PartonType::Gluon : cs::PartonType::Quark,
+              gluons ? CA : CF};
+   }
    double operator()(double s, double T, int order = 0) const {
       return gluons ? model.matrixTree_gg_OO(alphas, s, T, order)
                     : model.matrixTree_uubar_OO(alphas, s, T, order);
@@ -178,186 +172,82 @@ struct BornProcess {
    }
 };
 
-// Laurent series in eps: coefficients of eps^-2, eps^-1, eps^0
-struct Laurent {
-   double m2{0.}, m1{0.}, f{0.};
-   Laurent operator+(Laurent const &o) const {
-      return {m2 + o.m2, m1 + o.m1, f + o.f};
-   }
-   Laurent operator*(double c) const { return {c * m2, c * m1, c * f}; }
-};
-/// times exp(eps L)
-Laurent times_scale(Laurent const &a, double L) {
-   return {a.m2, a.m1 + L * a.m2, a.f + L * a.m1 + 0.5 * L * L * a.m2};
-}
+// --- integrated dipoles
 
-// --- I operator, [CDST] eqs. (insop), (insop1), (insop2)
-
-constexpr double gamma_O = 2. * CA;
-const double K_O = (4. - pi * pi / 6.) * CA;
-
-/// V^(S)(s, m, 0) = V^(S)(s, 0, m)
-Laurent VS_one_mass(double s, double m2) {
-   const double Q2 = s + m2, l = std::log(m2 / s), ls = std::log(s / Q2);
-   return {0.5, 0.5 * l,
-           -0.25 * l * l - pi * pi / 12. - 0.5 * l * ls -
-              0.5 * std::log(m2 / Q2) * ls};
-}
-
-/// V^(S) + V^(NS) of the scalar for equal masses of emitter and spectator
-Laurent V_scalar_massive(double s, double m2) {
-   const double Q2 = s + 2. * m2, Q = std::sqrt(Q2), m = std::sqrt(m2);
-   const double v = std::sqrt(1. - sqr(2. * m2 / s));
-   const double rho = std::sqrt((1. - v) / (1. + v));
-   const double r = 2. * (m2 / Q2) / (1. - 2. * m2 / Q2);
-   const double rho_n2 = (1. - v + r) / (1. + v + r);
-   const double lr = std::log(rho), lQs = std::log(Q2 / s);
-   Laurent res{0., lr / v,
-               (-0.5 * sqr(std::log(rho_n2)) - pi * pi / 6. + lr * lQs) / v};
-   const double r2 = rho * rho;
-   res.f += gamma_O / CA * std::log(s / Q2) -
-            2. * std::log((sqr(Q - m) - m2) / Q2) + 4. * m * (m - Q) / s +
-            pi * pi / 2. +
-            (std::log(r2) * std::log(1. + r2) + 2. * Li2(r2) -
-             2. * Li2(1. - rho_n2) - pi * pi / 6.) /
-               v;
-   return res;
-}
-
-double VNS_scalar_massless_spectator(double s, double m2) {
-   const double Q2 = s + m2, l = std::log(s / Q2);
-   return gamma_O / CA * l + pi * pi / 6. - Li2(s / Q2) - 2. * l;
-}
-
-/// massless emitter with gamma/T^2 = g; for a gluon without heavy flavours and
-/// with kappa = 2/3
-double VNS_massless_emitter(double g, double s, double m2) {
-   const double Q = std::sqrt(s + m2), m = std::sqrt(m2);
-   return g * (std::log(s / (Q * Q)) - 2. * std::log((Q - m) / Q) -
-               2. * m / (Q + m)) +
-          pi * pi / 6. - Li2(s / (Q * Q));
-}
-
-/// [T_j^2 (mu^2/s)^eps (V - pi^2/3) + Gamma + gamma ln(mu^2/s) + gamma + K]
-/// / T_j^2
-Laurent bracket(Laurent V, double L, double T2, Laurent const &Gamma,
-                double gamma, double K) {
-   V.f -= pi * pi / 3.;
-   Laurent r = times_scale(V, L) + Gamma * (1. / T2);
-   r.f += (gamma * L + gamma + K) / T2;
-   return r;
-}
-
-/// <I>/Born in units of alpha_s/(2 pi) (4 pi)^eps/Gamma(1 - eps)
-Laurent I_operator(BornProcess const &B, double s, double T, double mu2) {
-   const double m2 = B.m2, T2 = B.T2;
+/// <I> times the D-dimensional Born, without (4 pi)^eps/Gamma(1 - eps). The
+/// O(eps) part of the Born comes from the gluon polarisations and is a common
+/// factor of all correlators
+cs::Laurent I_operator(BornProcess const &B, double s, double T, double mu2) {
+   const double m2 = B.m2, s34 = s - 2. * m2;
    const Correlators c = B.correlators(s, T);
-   const Laurent Gamma_O{0., CA, CA * (std::log(m2 / mu2) - 2.)};
-   const Laurent Gamma_a{0., B.gamma, 0.};
-   const double s34 = s - 2. * m2;
-   Laurent sum = bracket(V_scalar_massive(s34, m2), std::log(mu2 / s34), CA,
-                         Gamma_O, gamma_O, K_O) *
-                 (2. * c.c34);
+   const cs::ColouredParton a = B.incoming();
+   const cs::ColouredParton O{cs::PartonType::MassiveScalar, CA, m2};
+   cs::Laurent I;
+   auto add = [&](double weight, cs::ColouredParton const &j,
+                  cs::ColouredParton const &k, double sjk) {
+      const cs::Laurent t = cs::I_term(j, k, sjk, mu2);
+      const double w = -B.alphas / (2. * pi) * weight;
+      I.double_pole += w * t.double_pole;
+      I.single_pole += w * t.single_pole;
+      I.finite += w * t.finite;
+   };
+   add(2. * c.c34, O, O, s34);
+   add(2. * c.ab, a, a, s);
    for (auto [cj, sja] : {std::array{c.a3, m2 - T}, {c.a4, s + T - m2}}) {
       // each for the two pairs (a, j) and (b, j')
-      const double L = std::log(mu2 / sja);
-      const Laurent V = VS_one_mass(sja, m2);
-      Laurent Vj = V, Va = V;
-      Vj.f += VNS_scalar_massless_spectator(sja, m2);
-      Va.f += VNS_massless_emitter(B.gamma / T2, sja, m2);
-      sum = sum + (bracket(Vj, L, CA, Gamma_O, gamma_O, K_O) +
-                   bracket(Va, L, T2, Gamma_a, B.gamma, B.K)) *
-                     (2. * cj);
+      add(2. * cj, O, a, sja);
+      add(2. * cj, a, O, sja);
    }
-   Laurent ab = times_scale({1., B.gamma / T2, 0.}, std::log(mu2 / s));
-   ab.f += -pi * pi / 3. + (B.gamma + B.K) / T2;
-   return (sum + ab * (2. * c.ab)) * -1.;
+   const double b0 = B(s, T), b1 = -2. * B(s, T, 1), b2 = 4. * B(s, T, 2);
+   return {I.double_pole * b0, I.single_pole * b0 + I.double_pole * b1,
+           I.finite * b0 + I.single_pole * b1 + I.double_pole * b2};
 }
 
-// --- K + P for the splitting a -> a' of one incoming parton, in units of
-// alpha_s/(2 pi). They multiply the Born with a' and s = x shat. With
-// P^{aa} = T_a^2 (2/(1 - x))_+ + P_reg + gamma_a delta(1 - x).
+/// K + P of one incoming parton times the Born, in units of alpha_s/(2 pi):
+/// the pieces of a distribution in x, see cs::CollinearRemainder
+struct KP {
+   BornProcess const &B;
+   cs::CollinearRemainder R;
+   double muF2;
 
-struct Kernel {
-   double Preg, Pprime; ///< regular part, -(O(eps) part)
+   /// s = x shat; the invariants are those with the momentum before the
+   /// splitting
+   double continuum(double x, double s, double T) const {
+      const Correlators c = B.correlators(s, T);
+      double r =
+         R.born_continuum(x) + c.ab * R.initial_continuum(x, s / x, muF2);
+      for (auto [cj, sja] : invariants(c, s, T)) {
+         r += cj * R.final_continuum(x, sja / x, O(), muF2);
+      }
+      return B(s, T) * r;
+   }
+   double plus(double x, double s, double T) const {
+      const Correlators c = B.correlators(s, T);
+      double r = R.born_plus(x) + c.ab * R.initial_plus(x, s, muF2);
+      for (auto [cj, sja] : invariants(c, s, T)) {
+         r += cj * R.final_plus(x, sja, O(), muF2);
+      }
+      return B(s, T) * r;
+   }
+   double delta(double s, double T) const {
+      const Correlators c = B.correlators(s, T);
+      double r = R.born_delta() + c.ab * R.initial_delta(s, muF2);
+      for (auto [cj, sja] : invariants(c, s, T)) {
+         r += cj * R.final_delta(sja, O(), muF2);
+      }
+      return B(s, T) * r;
+   }
+
+ private:
+   cs::ColouredParton O() const {
+      return {cs::PartonType::MassiveScalar, CA, B.m2};
+   }
+   /// correlators of the two O with the incoming parton, and 2 p_b.p_j
+   std::array<std::array<double, 2>, 2> invariants(Correlators const &c,
+                                                   double s, double T) const {
+      return {{{c.a3, B.m2 - T}, {c.a4, s + T - B.m2}}};
+   }
 };
-
-Kernel kernel(cs::InitialSplitting splitting, double x) {
-   const double y = 1. - x;
-   switch (splitting) {
-   case cs::InitialSplitting::QuarkToQuark:
-      return {-CF * (1. + x), CF * y};
-   case cs::InitialSplitting::GluonToGluon:
-      return {2. * CA * (y / x - 1. + x * y), 0.};
-   case cs::InitialSplitting::QuarkToGluon:
-      return {CF * (1. + y * y) / x, CF * x};
-   case cs::InitialSplitting::GluonToQuark:
-      return {TR * (x * x + y * y), 2. * TR * x * y};
-   }
-   return {};
-}
-
-bool is_diagonal(cs::InitialSplitting s) {
-   return s == cs::InitialSplitting::QuarkToQuark ||
-          s == cs::InitialSplitting::GluonToGluon;
-}
-
-/// part at x < 1: coefficient of the Born at s = x shat
-double KP_continuum(BornProcess const &B, cs::InitialSplitting splitting,
-                    double x, double s, double T, double muF2) {
-   const double y = 1. - x, ly = std::log(y), m2 = B.m2, T2 = B.T2;
-   const bool diagonal = is_diagonal(splitting);
-   const Correlators c = B.correlators(s, T);
-   const auto [Preg, Pprime] = kernel(splitting, x);
-   const double soft = diagonal ? 2. / y : 0.;
-   const double P = T2 * soft + Preg;
-   // colour factor of the mass term from the spin correlation, over T_a'^2
-   const double mass_term = splitting == cs::InitialSplitting::GluonToGluon ? 1.
-                            : splitting == cs::InitialSplitting::QuarkToGluon
-                               ? CF / CA
-                               : 0.;
-   double k = P * std::log(y / x) + Pprime; // Kbar
-   double p = c.ab * std::log(muF2 / s);
-   // sja_t = 2 (x p_a).p_j
-   for (auto [cj, sja_t] : {std::array{c.a3, m2 - T}, {c.a4, s + T - m2}}) {
-      const double mu2 = m2 * x / sja_t; // m_j^2/s_ja with the original p_a
-      k -= cj * (soft * (ly - 1. - std::log(y + mu2)) +
-                 mass_term * 2. * mu2 / x * std::log(mu2 / (y + mu2)));
-      k -= cj / T2 * Preg * std::log(y / (y + mu2));
-      p += cj * std::log(muF2 / sja_t);
-   }
-   k -= c.ab * (Preg / T2 + soft) * ly;
-   return k + P / T2 * p;
-}
-
-/// subtraction of the plus distributions at x: coefficient of the Born at shat
-double KP_plus(BornProcess const &B, double x, double s, double T,
-               double muF2) {
-   const double y = 1. - x, ly = std::log(y), m2 = B.m2;
-   const Correlators c = B.correlators(s, T);
-   double k = B.T2 * std::log(y / x) - c.ab * ly + c.ab * std::log(muF2 / s);
-   for (auto [cj, sja] : {std::array{c.a3, m2 - T}, {c.a4, s + T - m2}}) {
-      k -= cj * (ly - 1. - std::log(y + m2 / sja));
-      k += cj * std::log(muF2 / sja);
-   }
-   return 2. / y * k;
-}
-
-/// coefficient of delta(1 - x)
-double KP_delta(BornProcess const &B, double s, double T, double muF2) {
-   const double m2 = B.m2, m = std::sqrt(m2), T2 = B.T2;
-   const Correlators c = B.correlators(s, T);
-   double k = -(B.gamma + B.K - 5. / 6. * pi * pi * T2);
-   double p = c.ab * std::log(muF2 / s);
-   for (auto [cj, sja] : {std::array{c.a3, m2 - T}, {c.a4, s + T - m2}}) {
-      const double Q = std::sqrt(sja + m2);
-      k += 2. * cj; // K_j for scalars
-      k -= cj / T2 * B.gamma *
-           (std::log((sja - 2. * m * Q + 2. * m2) / sja) + 2. * m / (Q + m));
-      p += cj * std::log(muF2 / sja);
-   }
-   return k + c.ab * pi * pi / 3. + B.gamma / T2 * p;
-}
 
 // --- channels and their luminosities
 
@@ -679,25 +569,20 @@ int main(int argc, char **argv) {
             return S.virt(s, T, d == 0 && l == 0, d, l);
          };
          loop_functions::clearcache();
-         return Laurent{V(0, -2), V(0, -1) - 2. * V(1, -2),
-                        V(0, 0) - 2. * V(1, -1) + 4. * V(2, -2)};
+         return cs::Laurent{V(0, -2), V(0, -1) - 2. * V(1, -2),
+                            V(0, 0) - 2. * V(1, -1) + 4. * V(2, -2)};
       };
-      // I times the Born in D dimensions. The O(eps) part of the Born comes
-      // from the gluon polarisations and is a common factor of all correlators
       auto integrated = [&](double s, double T) {
-         const Laurent I = I_operator(B, s, T, muR * muR);
-         const double b0 = B(s, T), b1 = -2. * B(s, T, 1), b2 = 4. * B(s, T, 2);
-         return Laurent{I.m2 * b0, I.m1 * b0 + I.m2 * b1,
-                        I.f * b0 + I.m1 * b1 + I.m2 * b2} *
-                a2pi;
+         return I_operator(B, s, T, muR * muR);
       };
       loop_functions::initialize();
       std::printf("(V + I)/I of the poles 1/eps^2, 1/eps\n");
       for (double x : {9., 40.}) {
          const double s = x * m2, T = m2 - 0.3 * s;
-         const Laurent V = virt(s, T), I = integrated(s, T);
-         std::printf("  s = %2g m^2: % .1e  % .1e\n", x, (V.m2 + I.m2) / I.m2,
-                     (V.m1 + I.m1) / I.m1);
+         const cs::Laurent V = virt(s, T), I = integrated(s, T);
+         std::printf("  s = %2g m^2: % .1e  % .1e\n", x,
+                     (V.double_pole + I.double_pole) / I.double_pole,
+                     (V.single_pole + I.single_pole) / I.single_pole);
       }
       lo = tau_integral(S.tau0, [&](double tau) {
          const double s = tau * S_had;
@@ -707,7 +592,7 @@ int main(int argc, char **argv) {
       vi = tau_integral(S.tau0, [&](double tau) {
          const double s = tau * S_had;
          return L(tau) * born_integral(s, m2, [&](double T) {
-                   return virt(s, T).f + integrated(s, T).f;
+                   return virt(s, T).finite + integrated(s, T).finite;
                 });
       });
    }
@@ -716,34 +601,32 @@ int main(int argc, char **argv) {
    for (int leg : {0, 1}) {
       const BornProcess B = S.born(leg);
       const auto splitting = S.splitting(leg);
-      const bool diagonal = is_diagonal(splitting);
-      kp +=
-         a2pi * tau_integral(S.tau0, [&](double tau) {
-            const double s = tau * S_had, x0 = S.tau0 / tau;
-            auto plus = [&](double x) {
-               return !diagonal ? 0. : born_integral(s, m2, [&](double T) {
-                  return B(s, T) * KP_plus(B, x, s, T, muF2);
-               });
-            };
-            double sum = gauss_ends<40>(
-               [&](double x) {
-                  return born_integral(x * s, m2,
-                                       [&](double T) {
-                                          return B(x * s, T) *
-                                                 KP_continuum(B, splitting, x,
-                                                              x * s, T, muF2);
-                                       }) -
-                         plus(x);
-               },
-               x0, 1.);
-            if (diagonal) {
-               sum -= gauss_ends<20>(plus, 0., x0);
-               sum += born_integral(s, m2, [&](double T) {
-                  return B(s, T) * KP_delta(B, s, T, muF2);
-               });
-            }
-            return L(tau) * sum;
-         });
+      const KP remainder{B, cs::CollinearRemainder(splitting), muF2};
+      const bool diagonal = remainder.R.diagonal();
+      kp += a2pi * tau_integral(S.tau0, [&](double tau) {
+               const double s = tau * S_had, x0 = S.tau0 / tau;
+               auto plus = [&](double x) {
+                  return !diagonal ? 0. : born_integral(s, m2, [&](double T) {
+                     return remainder.plus(x, s, T);
+                  });
+               };
+               double sum = gauss_ends<40>(
+                  [&](double x) {
+                     return born_integral(x * s, m2,
+                                          [&](double T) {
+                                             return remainder.continuum(
+                                                x, x * s, T);
+                                          }) -
+                            plus(x);
+                  },
+                  x0, 1.);
+               if (diagonal) {
+                  sum -= gauss_ends<20>(plus, 0., x0);
+                  sum += born_integral(
+                     s, m2, [&](double T) { return remainder.delta(s, T); });
+               }
+               return L(tau) * sum;
+            });
    }
    const Estimate rd = real_integral(S, L, n, cut);
    std::printf("LO        %.8g fb\nV + I     %.8g fb\nK + P     %.8g fb\n"
