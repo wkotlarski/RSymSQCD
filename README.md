@@ -88,6 +88,39 @@ The processes are:
 
 The program uses all cores. The environment variable `CUBACORES` limits the number of processes for the Born, virtual and soft + collinear parts, but not the threads of the hard real emission.
 
+### On-shell squarks and gluinos
+
+In the real emission an intermediate gluino or squark can go on shell, e.g. u g → ũL g̃ with g̃ → ũR u̅ for a gluino heavier than the squarks. That is another process, squark-gluino production with a decay, and has to be taken out. By default this is done by diagram subtraction (`scheme = DS`), where `width_over_mass` = Γ/m regulates the resonance; the results should not depend on it as long as it is small. The alternative is diagram removal (`scheme = DR`), which leaves out the resonant diagrams and has no such parameter, but isn't available for all channels. The two differ by the interference with the resonant diagrams, which is a difference between schemes, not an error. The program says at the start whether a particle can go on shell and which scheme it uses.
+
+### Output
+
+The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `process = pp_suLsuR` in `run_card.ini` and `--precision-hard=3`:
+```
+Results for subprocess uu->suLsuR(+g) [fb]
+---------------------------------------------
+          Born (B):  3.86016185e-02 ± 1.2e-08
+       Virtual (V):  1.42394707e-02 ± 2.9e-09
+       Real (S+HC): -3.31624340e-01 ± 1.1e-07
+        Real (HnC):  3.42054099e-01 ± 1.9e-04
+---------------------------------------------
+sum (B+V+S+HC+HnC):  6.32708485e-02 ± 1.9e-04
+
+...
+
+Total cross section [fb]
+--------------------------------
+    LO:  3.8601619e-02 ± 1.2e-08
+   NLO:  6.3159248e-02 ± 1.9e-04
+NLO/LO:  1.6361813e+00 ± 4.9e-03
+```
+The parts are the Born cross section, the virtual corrections, the real emission in the soft and collinear regions (S+HC) and outside of them (HnC). S+HC and HnC depend on the cuts `delta_s` and `delta_c` and largely cancel; only their sum is meaningful. Every value in a block has the same number of digits; the error (of the numerical integration only) tells how many of them are significant.
+
+The JSON file has the same numbers in full precision and what is needed to repeat the run:
+
+* `totals`: `LO`, `NLO` and `K` = NLO/LO, each with `res` (the value) and `err` (its error)
+* `cross sections`: the same for `tree` (Born), `virtual`, `SC` (S+HC) and `HnonC` (HnC) of every channel
+* `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
+* `units`: the unit of the cross sections, fb
 
 ## Models
 
