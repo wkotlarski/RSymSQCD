@@ -1,6 +1,25 @@
 # Catani-Seymour subtraction (in preparation for version 2.0)
 
-Status (2026-12-26): design, and a first version of the unintegrated dipoles that has **not been compiled or run**. Nothing uses it yet.
+Status (2026-12-26): the unintegrated dipoles pass their unit tests, and one channel, q q̄ → O O (+ g) in the sgluon simplified model, reproduces the slicing
+result (below). The program doesn't use any of it yet, and neither the library nor the tests are in CMake.
+
+## First check: q q̄ → O O (+ g)
+
+`ancillary/catani_seymour/qqbar_OO.cpp` calculates the NLO correction of this channel with the existing Born, virtual and real matrix elements. The channel has one
+colour structure, so the colour correlations are numbers: T_q·T_q̄ = C_A/2 − C_F, T_3·T_4 = −C_A/2, T_q·T_3 = −C_A/4. NLO − LO in fb, 13.6 TeV, MSHT20nlo_as118, m_t = 172.5 GeV;
+slicing with δ_S = 1e-5, δ_C = 1e-7, `--precision-hard=4`:
+
+| m_O, μ_R, μ_F [GeV] | slicing | Catani-Seymour |
+| --- | --- | --- |
+| 300, 300, 300 | 921.5(32) | 921.52(16) |
+| 1000, 1000, 1000 | 2.3802(50) | 2.38049(28) |
+| 1000, 2000, 500 | 2.2347(45) | 2.23491(25) |
+| 2500, 2500, 2500 | 6.8005(76)e-4 | 6.80125(38)e-4 |
+
+The poles of V + I cancel to 1e-15. V + I, K + P and R − ΣD are 0.760, 1.349 and 0.272 fb at the second point, where S+HC and HnC are −50 and +51 fb.
+
+It tests: all massless-quark and massive-scalar emitters, I, K and P for them, and the scale dependence. Not tested: incoming gluons, splittings that change the parton,
+spin correlations, unequal masses, fermion emitters (beyond the soft limit) and more than one colour structure.
 
 References: [CS] Catani, Seymour, hep-ph/9605323; [CDST] Catani, Dittmaier, Seymour, Trocsanyi, hep-ph/0201036 (massive partons; app. C: gluinos and squarks).
 
@@ -76,7 +95,7 @@ is finite and separate from the dipoles.
 
       V(0,0) − 2 V(1,−1) + 4 V(2,−2)
 
-  Derived on paper; check it with the known sum of virtual and S+HC.
+  Confirmed by the check above: with that term the result would be off by about 0.26 fb at m_O = 1 TeV, 50 times the error of the comparison.
 - **O(ε) terms of the Born.** V multiplies its poles by the D-dimensional Borns. I(ε) has to multiply the correlated Borns with the same O(ε) terms; the generator keeps them (Dminus4).
 - **Gluon polarisations.** The Borns are generated with 2 polarisations of the incoming gluons, [CS] average over 2 − 2ε. The difference has to cancel between V, I and the
   collinear counterterm, in particular in q → g q, where P̂′ enters K. Settle this on paper first: a mistake gives a finite error that no pole check shows.
@@ -94,7 +113,7 @@ So the formulas here are taken from the papers. The crate is useful as a second 
 
 ## Steps
 
-1. Compile the dipoles, run `test/catani_seymour_dipoles.cpp` (mapped momenta, soft and collinear limits).
+1. Done: `test/catani_seymour_dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
 2. Generate the correlated Borns for the smallest process, sgluon pairs in the simplified model (g g and q q̄). Check R/ΣD → 1 at random soft and collinear points, and
    that the azimuthal dependence cancels.
 3. Integrated dipoles: poles of V + I against the existing virtual; I and K by numerical integration of the unintegrated dipoles.
