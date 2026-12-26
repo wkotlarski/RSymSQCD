@@ -1,27 +1,43 @@
 # Catani-Seymour subtraction (in preparation for version 2.0)
 
-Status (2026-12-26): the unintegrated dipoles pass their unit tests, and one channel, q q̄ → O O (+ g) in the sgluon simplified model, reproduces the slicing
-result (below). The program doesn't use any of it yet, and neither the library nor the tests are in CMake.
+Status (2026-12-26): the unintegrated dipoles pass their unit tests, and p p → O O in the sgluon simplified model reproduces the slicing results in all channels
+(below). The program doesn't use any of it yet, and neither the library nor the tests are in CMake.
 
-## First check: q q̄ → O O (+ g)
+## Check: p p → O O at NLO
 
-`ancillary/catani_seymour/qqbar_OO.cpp` calculates the NLO correction of this channel with the existing Born, virtual and real matrix elements. The channel has one
-colour structure, so the colour correlations are numbers: T_q·T_q̄ = C_A/2 − C_F, T_3·T_4 = −C_A/2, T_q·T_3 = −C_A/4. NLO − LO in fb, 13.6 TeV, MSHT20nlo_as118, m_t = 172.5 GeV;
-slicing with δ_S = 1e-5, δ_C = 1e-7, `--precision-hard=4`:
+`ancillary/catani_seymour/pp_OO.cpp` calculates NLO − LO of each channel with the existing Born, virtual and real matrix elements. In fb, 13.6 TeV, MSHT20nlo_as118,
+m_t = 172.5 GeV; slicing with δ_S = 1e-5, δ_C = 1e-7, `--precision-hard=4`:
 
-| m_O, μ_R, μ_F [GeV] | slicing | Catani-Seymour |
-| --- | --- | --- |
-| 300, 300, 300 | 921.5(32) | 921.52(16) |
-| 1000, 1000, 1000 | 2.3802(50) | 2.38049(28) |
-| 1000, 2000, 500 | 2.2347(45) | 2.23491(25) |
-| 2500, 2500, 2500 | 6.8005(76)e-4 | 6.80125(38)e-4 |
+| m_O, μ_R, μ_F [GeV] | channel | slicing | Catani-Seymour |
+| --- | --- | --- | --- |
+| 300, 300, 300 | q q̄ | 921.5(32) | 921.50(8) |
+| | g g | 35920(170) | 35905.3(14) |
+| | g q | −748.3(51) | −747.3(15) |
+| | g q̄ | −362.6(11) | −362.35(53) |
+| 1000, 1000, 1000 | q q̄ | 2.3802(50) | 2.38044(14) |
+| | g g | 26.384(88) | 26.3774(3) |
+| | g q | −3.0419(41) | −3.0429(7) |
+| | g q̄ | −0.29897(31) | −0.29899(3) |
+| 1000, 2000, 500 | q q̄ | 2.2347(45) | 2.23487(13) |
+| | g g | 20.661(85) | 20.6537(3) |
+| | g q | 0.5384(38) | 0.5374(7) |
+| | g q̄ | −0.02409(29) | −0.02411(3) |
+| 2500, 2500, 2500 | q q̄ [1e-4] | 6.8005(76) | 6.8012(2) |
+| | g g [1e-3] | 5.061(10) | 5.06163(2) |
+| | g q [1e-3] | −1.06658(68) | −1.06657(1) |
+| | g q̄ [1e-5] | −1.7507(10) | −1.7507(<1) |
 
-The poles of V + I cancel to 1e-15. V + I, K + P and R − ΣD are 0.760, 1.349 and 0.272 fb at the second point, where S+HC and HnC are −50 and +51 fb.
+The differences are much smaller than the slicing errors: Vegas runs with quasi-random numbers, for which its error estimate is too large.
 
-It tests: all massless-quark and massive-scalar emitters, I, K and P for them, and the scale dependence. Not tested: incoming gluons, splittings that change the parton,
-spin correlations, unequal masses, fermion emitters (beyond the soft limit) and more than one colour structure.
+- The poles of V + I cancel to 1e-14 (g g) and 1e-15 (q q̄). ΣD/R → 1 in all soft and collinear limits, for g g and g q also at fixed azimuth, so the spin correlations are right.
+- The result is independent of a cut on 2 p_a·p_i/ŝ between 1e-8 and 1e-11. Below ~1e-13 the existing real matrix element of g g is dominated by rounding (it differs
+  by up to 2 % from that of the thesis there), and single points spoil the integral.
+- R − ΣD of g q at small m_O needs more points: it cancels partly with K + P, and for ŝ ≫ m_O² the pair of O is light and the emission almost collinear.
+- The Born of g g → O O is (spin) × (colour): [e₁·e₂ − 2 s (e₁·p_T)(e₂·p_T)/(t₁u₁)] · [u₁ FᵃFᵇ + t₁ FᵇFᵃ], t₁ = t − m², u₁ = u − m². All colour correlators have the same spin correlation
+  and the same O(ε) part. This won't hold for other processes.
 
-References: [CS] Catani, Seymour, hep-ph/9605323; [CDST] Catani, Dittmaier, Seymour, Trocsanyi, hep-ph/0201036 (massive partons; app. C: gluinos and squarks).
+It tests all splittings of incoming partons, scalar emitters, I, K and P for them, colour and spin correlations and the scale dependence. Not tested: unequal masses,
+fermion emitters (beyond the soft limit), Borns whose correlators have different spin correlations or O(ε) parts.
 
 ## Why
 
@@ -97,8 +113,8 @@ is finite and separate from the dipoles.
 
   Confirmed by the check above: with that term the result would be off by about 0.26 fb at m_O = 1 TeV, 50 times the error of the comparison.
 - **O(ε) terms of the Born.** V multiplies its poles by the D-dimensional Borns. I(ε) has to multiply the correlated Borns with the same O(ε) terms; the generator keeps them (Dminus4).
-- **Gluon polarisations.** The Borns are generated with 2 polarisations of the incoming gluons, [CS] average over 2 − 2ε. The difference has to cancel between V, I and the
-  collinear counterterm, in particular in q → g q, where P̂′ enters K. Settle this on paper first: a mistake gives a finite error that no pole check shows.
+- **Gluon polarisations.** The Borns are averaged over 2 polarisations of the incoming gluons but summed over D − 2, [CS] average over 2 − 2ε. This is a common factor of V and
+  I ⊗ B, so it drops out of the finite sum if I multiplies the same D-dimensional Born; K and P then multiply the 4-dimensional one. Confirmed by g g and g q above.
 - **Averages.** The colour factors T_R (g → q q̄) and C_F (q → g q) already relate Borns and real emissions averaged over their own colours. No further factor.
 
 ## The Rust crate of 2017
@@ -114,10 +130,9 @@ So the formulas here are taken from the papers. The crate is useful as a second 
 ## Steps
 
 1. Done: `test/catani_seymour_dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
-2. Generate the correlated Borns for the smallest process, sgluon pairs in the simplified model (g g and q q̄). Check R/ΣD → 1 at random soft and collinear points, and
-   that the azimuthal dependence cancels.
-3. Integrated dipoles: poles of V + I against the existing virtual; I and K by numerical integration of the unintegrated dipoles.
-4. Integration of the sgluon pair, compared with slicing and MadGraph. Compare the time at equal accuracy, before anything is generated for the other processes.
+2. Done: sgluon pairs in the simplified model, all channels, with correlated Borns written by hand; compared with slicing.
+3. The integrated dipoles as part of the library (now in the example), also for gluinos and unequal masses, checked by numerical integration of the unintegrated ones.
+4. Integration of the sgluon pair in the program, and the time at equal accuracy compared with slicing. Write out the correlated Borns in the generator, checked against those by hand.
 5. Squark pairs (with DS), gluino pairs, squark + gluino.
 6. Optional: dipoles restricted by a parameter α, whose independence is a strong check of I, K and P.
 
