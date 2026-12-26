@@ -69,13 +69,13 @@ The processes are:
 
 | `process` | Final state | Models |
 | --- | --- | --- |
-| `pp_suLsuR` | $\tilde{u}_L \tilde{u}_R$ | MRSSM, MSSM |
-| `pp_susu` | $\tilde{u}_L \tilde{u}_L$, $\tilde{u}_R \tilde{u}_R$, $\tilde{u}_L \tilde{u}_R$ | MSSM |
-| `pp_sqLsqR`, `pp_sqLsqR+cc` | $\tilde{q}_L \tilde{q}_R$, without and with the charge conjugate | MRSSM |
-| `pp_sqsq+cc` | $\tilde{q} \tilde{q}$ and the charge conjugate | MSSM |
-| `pp_suLsuLdagger` | $\tilde{u}_L \tilde{u}_L^\dagger$ | MRSSM, MSSM |
-| `pp_sqsqdagger` | $\tilde{q} \tilde{q}^\dagger$ | MRSSM, MSSM |
-| `pp_sqgl+cc` | $\tilde{q} \tilde{g}$ and the charge conjugate (no DR at NLO unless the masses are equal) | MRSSM, MSSM |
+| `pp_suLsuR` | ${\tilde{u}_L \tilde{u}_R}$ | MRSSM, MSSM |
+| `pp_susu` | ${\tilde{u}_L \tilde{u}_L}$, ${\tilde{u}_R \tilde{u}_R}$, ${\tilde{u}_L \tilde{u}_R}$ | MSSM |
+| `pp_sqLsqR`, `pp_sqLsqR+cc` | ${\tilde{q}_L \tilde{q}_R}$, without and with the charge conjugate | MRSSM |
+| `pp_sqsq+cc` | ${\tilde{q} \tilde{q}}$ and the charge conjugate | MSSM |
+| `pp_suLsuLdagger` | ${\tilde{u}_L \tilde{u}_L^\dagger}$ | MRSSM, MSSM |
+| `pp_sqsqdagger` | ${\tilde{q} \tilde{q}^\dagger}$ | MRSSM, MSSM |
+| `pp_sqgl+cc` | ${\tilde{q} \tilde{g}}$ and the charge conjugate (no DR at NLO unless the masses are equal) | MRSSM, MSSM |
 | `pp_glglbar` | Dirac gluino pair | MRSSM |
 | `pp_glgl` | Majorana gluino pair | MSSM |
 | `pp_OO` | sgluon pair (MRSSM: pseudoscalar sgluons) | MRSSM, Sgluons |
@@ -90,7 +90,7 @@ The program uses all cores. The environment variable `CUBACORES` limits the numb
 
 ### On-shell squarks and gluinos
 
-In the real emission an intermediate gluino or squark can go on shell, e.g. $u g \to \tilde{u}_L \bar{\tilde{g}}$ with $\bar{\tilde{g}} \to \tilde{u}_R \bar{u}$ (MRSSM) for a gluino heavier than the squarks. That is another process, squark-gluino production with a decay, and has to be taken out. By default this is done by diagram subtraction (`scheme = DS`), where `width_over_mass` = $\Gamma/m$ regulates the resonance; the results should not depend on it as long as it is small. The alternative is diagram removal (`scheme = DR`), which leaves out the resonant diagrams and has no such parameter, but isn't available for all channels. The two differ by the interference with the resonant diagrams, which is a difference between schemes, not an error. The program says at the start whether a particle can go on shell and which scheme it uses.
+In the real emission an intermediate gluino or squark can go on shell, e.g. ${u g \to \tilde{u}_L \bar{\tilde{g}}}$ with ${\bar{\tilde{g}} \to \tilde{u}_R \bar{u}}$ (MRSSM) for a gluino heavier than the squarks. That is another process, squark-gluino production with a decay, and has to be taken out. By default this is done by diagram subtraction (`scheme = DS`), where `width_over_mass` = $\Gamma/m$ regulates the resonance; the results should not depend on it as long as it is small. The alternative is diagram removal (`scheme = DR`), which leaves out the resonant diagrams and has no such parameter, but isn't available for all channels. The two differ by the interference with the resonant diagrams, which is a difference between schemes, not an error. The program says at the start whether a particle can go on shell and which scheme it uses.
 
 ### Output
 
