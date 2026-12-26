@@ -281,10 +281,6 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
    if (const auto method = r.string("technical.ir_method", false)) {
       if (*method == "dipoles") {
          c.ir_method = IRMethod::Dipoles;
-         if (c.process != "pp_OO") {
-            r.error("technical.ir_method = dipoles is only available for "
-                    "process = pp_OO");
-         }
       } else if (*method != "slicing") {
          r.error("technical.ir_method = " + *method + ": slicing or dipoles");
       }

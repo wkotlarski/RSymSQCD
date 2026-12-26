@@ -58,6 +58,7 @@ in a scratch directory, since FORM leaves temporary files.
 | --- | --- |
 | Born and virtual | `generate_virt.wl <Model> <nr>`: also checks gauge invariance and UV finiteness and prints the IR poles |
 | soft limit | `generate_soft_eikonal.wl <Model> <nr>` (from colour-correlated Borns), then `partial_fraction_soft.wl`, then `integrate_soft.wl` |
+| correlated Borns for dipoles | `generate_soft_eikonal.wl <Model> <nr> born` ([catani_seymour.md](catani_seymour.md#correlated-borns)) |
 | real emission | `generate_hard.wl <Model> <nr> <NoDR\|DR\|DS\|DRgl\|DSgl>`, then `optimize_hard.py <files>` |
 
 The numbers of the processes are listed at the top of each script; they differ between the scripts. The models are `ancillary/models/<Model>.mod`.

@@ -5,12 +5,9 @@
 // sgluon pairs at LO and NLO (the simplified model, sigma_O in the MRSSM). The
 // models supply the matrix elements.
 
-#include "constants.hpp"
-#include "models/sgluon_pair_correlations.hpp"
 #include "nlo_channel.hpp"
 
 #include <array>
-#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -124,13 +121,17 @@ squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
                    std::optional<SplittingKernel> k1,
                    std::optional<SplittingKernel> k2,
                    SquarkGluinoHard<Model> const &hard, std::string option) {
-      auto leg = [&](std::optional<SplittingKernel> k) {
-         return k ? CollinearKernel<Model>{*k, m.born}
+      // the Born is q g -> sq gl: the splitting parton becomes the quark or the
+      // gluon
+      auto leg = [&](std::optional<SplittingKernel> k, int i) {
+         const int born_leg = k == Pgq ? 1 : 0;
+         return k ? CollinearKernel<Model>{*k, m.born, i != born_leg}
                   : CollinearKernel<Model>{Pqg, BornME<Model>{}};
       };
-      return NLOChannel<Model>{
-         std::move(name), std::move(flav),      nullptr,    nullptr,
-         nullptr,         {{leg(k1), leg(k2)}}, hard.mes(), std::move(option)};
+      return NLOChannel<Model>{std::move(name), std::move(flav),
+                               nullptr,         nullptr,
+                               nullptr,         {{leg(k1, 0), leg(k2, 1)}},
+                               hard.mes(),      std::move(option)};
    };
    return {
       // q g -> sq gl (+g)
@@ -177,57 +178,11 @@ template <class Model> struct SgluonPairMEs {
    HardME<Model> hard_qqbar{}, hard_gg{}, hard_gq{}, hard_gqbar{};
 };
 
-/// a channel of sgluon pair production (mass m) for Catani-Seymour subtraction.
-/// splittings: of the two incoming partons; a splitting into a gluon has the
-/// Born g g behind it, one into a quark q qbar. virt: null for channels without
-/// a Born
-template <class Model>
-DipoleProcess
-sgluon_pair_dipoles(Model const &model, double m,
-                    SgluonPairMEs<Model> const &mes,
-                    std::array<catani_seymour::InitialSplitting, 2> splittings,
-                    HardME<Model> real, VirtME<Model> virt) {
-   using namespace catani_seymour;
-   const double m2 = m * m;
-   auto born = [&](bool gluons) {
-      const ColouredParton in = gluons ? ColouredParton{PartonType::Gluon, CA}
-                                       : ColouredParton{PartonType::Quark, CF};
-      CorrelatedBorn b{
-         {in, in},
-         std::bind_front(gluons ? mes.born_gg : mes.born_qqbar, &model),
-         {}};
-      if (gluons) {
-         b.correlators = [m2](double s, double T) {
-            return sgluon_pair::gg_correlators(s, T, m2);
-         };
-         b.polarisation = [m2](auto const &p, int leg, auto const &e) {
-            return sgluon_pair::gg_polarisation(p, leg, e, m2);
-         };
-      } else {
-         b.correlators = [](double, double) {
-            return sgluon_pair::qqbar_correlators();
-         };
-      }
-      return b;
-   };
-   const ColouredParton O{PartonType::MassiveScalar, CA, m2};
-   DipoleProcess p{{O, O}, {}, {}, std::bind_front(real, &model), {}};
-   for (int leg : {0, 1}) {
-      p.splittings[leg] = DipoleProcess::Splitting{
-         splittings[leg], born(is_spin_correlated(splittings[leg]))};
-   }
-   if (virt) {
-      p.virt = std::bind_front(virt, &model);
-      p.born = p.splittings[0]->born;
-   }
-   return p;
-}
-
 // sgluon pair production at NLO (nlo) or LO (the Born channels, with their LO
 // names)
 template <class Model>
 std::vector<NLOChannel<Model>>
-sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
+sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo) {
    using Flav = std::vector<std::array<int, 3>>;
    constexpr auto Pqq = SplittingKernel::Pqq;
    constexpr auto Pgg = SplittingKernel::Pgg;
@@ -254,14 +209,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
    // g q and g qbar: collinear q -> g from the gluon (Born q qbar) and g from
    // the quark (Born g g)
    const std::array<CollinearKernel<Model>, 2> gq_kernels{
-      {{Pqg, m.born_qqbar}, {Pgq, m.born_gg}}};
-   using Splitting = catani_seymour::InitialSplitting;
-   auto dipoles = [&](Splitting a, Splitting b, HardME<Model> real,
-                      VirtME<Model> virt = nullptr) {
-      return [=](Model const &model) {
-         return sgluon_pair_dipoles(model, mass, m, {a, b}, real, virt);
-      };
-   };
+      {{Pqg, m.born_qqbar, true}, {Pgq, m.born_gg}}};
    return {
       {"qqbar->OO(+g)",
        qqbar,
@@ -270,9 +218,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
        m.soft_qqbar,
        {{{Pqq, m.born_qqbar}, {Pqq, m.born_qqbar}}},
        {m.hard_qqbar},
-       "qqbar_OO",
-       dipoles(Splitting::QuarkToQuark, Splitting::QuarkToQuark, m.hard_qqbar,
-               m.virt_qqbar)},
+       "qqbar_OO"},
       {"gg->OO(+g)",
        gg,
        m.born_gg,
@@ -280,9 +226,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
        m.soft_gg,
        {{{Pgg, m.born_gg}, {Pgg, m.born_gg}}},
        {m.hard_gg},
-       "gg_OO",
-       dipoles(Splitting::GluonToGluon, Splitting::GluonToGluon, m.hard_gg,
-               m.virt_gg)},
+       "gg_OO"},
       {"gq->OOq",
        gq,
        nullptr,
@@ -290,8 +234,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
        nullptr,
        gq_kernels,
        {m.hard_gq},
-       "gq_OOq",
-       dipoles(Splitting::GluonToQuark, Splitting::QuarkToGluon, m.hard_gq)},
+       "gq_OOq"},
       {"gqbar->OOqbar",
        gqbar,
        nullptr,
@@ -299,8 +242,7 @@ sgluon_pair_channels(SgluonPairMEs<Model> const &m, bool nlo, double mass) {
        nullptr,
        gq_kernels,
        {m.hard_gqbar},
-       "gqbar_OOqbar",
-       dipoles(Splitting::GluonToQuark, Splitting::QuarkToGluon, m.hard_gqbar)},
+       "gqbar_OOqbar"},
    };
 }
 

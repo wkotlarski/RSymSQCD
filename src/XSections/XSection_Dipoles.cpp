@@ -6,41 +6,17 @@
 #include "quadrature.hpp"
 
 #include "LHAPDF/LHAPDF.h"
-#include "cuba.h"
-#include "spdlog/spdlog.h"
 
 #include <boost/math/quadrature/gauss.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <execution>
-#include <stdexcept>
 #include <utility>
 
 namespace cs = catani_seymour;
 using cs::Vec4;
 
 namespace {
-
-/// Points with 2 p_a.p_5/shat below this are left out: there, the cancellation
-/// between real emission and dipoles is lost to rounding errors (from ~1e-13).
-/// The cross section doesn't change between 1e-8 and 1e-11
-constexpr double min_invariant = 1e-10;
-
-/// number of points Vegas passes to the integrand in one call
-constexpr int nvec = 10'000;
-
-int forwarder(const int *, const double xx[][5], const int *, double *ff,
-              void *userdata, int const *n, int const *, double const *,
-              int const *) {
-   auto const *points = reinterpret_cast<XSection_Dipoles::Point const *>(xx);
-   std::transform(
-      std::execution::par_unseq, points, points + *n, ff,
-      [userdata](XSection_Dipoles::Point const &x) {
-         return static_cast<XSection_Dipoles *>(userdata)->integrand(x);
-      });
-   return 0;
-}
 
 double dot(Vec4 const &a, Vec4 const &b) {
    return a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3];
@@ -55,7 +31,7 @@ XSection_Dipoles::XSection_Dipoles(XSectionParameters const &parameters,
                                    int integration_verbosity)
     : XSection{parameters,           m1, m2, flav, integration_precision,
                integration_verbosity},
-      process_{std::move(process)} {}
+      process_{std::move(process)}, parameters_{parameters} {}
 
 double XSection_Dipoles::invariant(double s, double T, int leg, int j) const {
    // 2 p[0].p[2] = 2 p[1].p[3] + m1^2 - m2^2 = m1^2 - T
@@ -93,33 +69,33 @@ double XSection_Dipoles::integrate_over_T(
 
 double XSection_Dipoles::insertion_I(double alphas, double s, double T) const {
    CorrelatedBorn const &B = *process_.born;
-   const ColourCorrelators c = B.correlators(s, T);
+   // the correlated Borns to O(eps^2), Dminus4 = -2 eps
+   const std::array<ColourCorrelators, 3> c{B.correlators(alphas, s, T, 0),
+                                            B.correlators(alphas, s, T, 1),
+                                            B.correlators(alphas, s, T, 2)};
    const double mu2 = Sqr(muR_);
-   cs::Laurent I;
-   auto add_pair = [&](double correlator, cs::ColouredParton const &j,
+   double sum = 0.;
+   auto add_pair = [&](auto const &correlator, cs::ColouredParton const &j,
                        cs::ColouredParton const &k, double s_jk) {
       for (cs::Laurent const &t :
            {cs::I_term(j, k, s_jk, mu2), cs::I_term(k, j, s_jk, mu2)}) {
-         I.double_pole -= correlator * t.double_pole;
-         I.single_pole -= correlator * t.single_pole;
-         I.finite -= correlator * t.finite;
+         sum -= t.finite * correlator(c[0]) -
+                2. * t.single_pole * correlator(c[1]) +
+                4. * t.double_pole * correlator(c[2]);
       }
    };
    auto const &in = B.incoming;
    auto const &out = process_.final_state;
-   add_pair(c.ab, in[0], in[1], s);
-   add_pair(c.c34, out[0], out[1], s - Sqr(m1_) - Sqr(m2_));
+   add_pair([](auto const &x) { return x.ab; }, in[0], in[1], s);
+   add_pair([](auto const &x) { return x.c34; }, out[0], out[1],
+            s - Sqr(m1_) - Sqr(m2_));
    for (int leg : {0, 1}) {
       for (int j : {0, 1}) {
-         add_pair(c.initial_final[leg][j], in[leg], out[j],
-                  invariant(s, T, leg, j));
+         add_pair([leg, j](auto const &x) { return x.initial_final[leg][j]; },
+                  in[leg], out[j], invariant(s, T, leg, j));
       }
    }
-   // the Born to O(eps^2), Dminus4 = -2 eps
-   return alphas / two_pi *
-          (I.finite * B.born(alphas, s, T, 0) -
-           2. * I.single_pole * B.born(alphas, s, T, 1) +
-           4. * I.double_pole * B.born(alphas, s, T, 2));
+   return alphas / two_pi * sum;
 }
 
 std::array<double, 3> XSection_Dipoles::integrate_virtual() {
@@ -165,14 +141,14 @@ double XSection_Dipoles::collinear_sigmahat(double alphas, double s,
                           auto const &final, auto const &initial) {
          const double spectator_ab = initial(sB * scale);
          return integrate_over_T(sB, [&](double T) {
-            const ColourCorrelators c = B.correlators(sB, T);
-            double r = one + c.ab * spectator_ab;
+            const ColourCorrelators c = B.correlators(alphas, sB, T, 0);
+            double r = one * c.born + c.ab * spectator_ab;
             for (int j : {0, 1}) {
                r += c.initial_final[leg][j] *
                     final(invariant(sB, T, leg, j) * scale,
                           process_.final_state[j]);
             }
-            return r * B.born(alphas, sB, T, 0);
+            return r;
          });
       };
       auto plus = [&](double x) {
@@ -233,23 +209,27 @@ std::array<double, 3> XSection_Dipoles::integrate_collinear() const {
 // real emission - dipoles
 // ---------------------------------------------------------------------------
 
-std::array<double, 2>
-XSection_Dipoles::real_and_dipoles(double alphas,
-                                   DipoleProcess::RealMomenta const &p) const {
-   const double R = process_.real(alphas, p);
+double XSection_Dipoles::dipoles(double alphas,
+                                 DipoleProcess::RealMomenta const &p) const {
    const std::array<double, 2> m2{Sqr(m1_), Sqr(m2_)};
    const std::array<cs::Parton, 2> q{{{p[2], m2[0]}, {p[3], m2[1]}}};
-   double D = 0.;
-   // correlator(c) selects <T_em.T_sp>; momenta after the mapping
+   double sum = 0.;
+   // correlator(c) selects B <T_em.T_sp>; momenta after the mapping
    auto add = [&](CorrelatedBorn const &B, cs::Dipole const &d, int leg,
                   CorrelatedBorn::Momenta const &k, auto const &correlator) {
       const double s = 2. * dot(k[0], k[1]);
       const double T = m2[0] - 2. * dot(k[0], k[2]);
       double weight = d.unpolarised;
       if (d.polarised != 0.) {
-         weight += d.polarised * B.polarisation(k, leg, d.e);
+         // cos(2 phi) = 2 (e.pT)^2/pT^2 - 1
+         Vec4 const &a = k[leg], &b = k[1 - leg];
+         const double pT2 = (T * (m2[0] + m2[1] - s - T) - m2[0] * m2[1]) / s;
+         const double e_pT =
+            dot(d.e, k[2]) - 2. * dot(d.e, b) * dot(a, k[2]) / s;
+         const double cos_2phi = pT2 > 0. ? 2. * Sqr(e_pT) / pT2 - 1. : 0.;
+         weight += d.polarised * (1. + B.asymmetry(s, T, leg) * cos_2phi);
       }
-      D += weight * correlator(B.correlators(s, T)) * B.born(alphas, s, T, 0);
+      sum += weight * correlator(B.correlators(alphas, s, T, 0));
    };
    if (process_.born) { // soft gluon: dipoles with emitters in the final state
       CorrelatedBorn const &B = *process_.born;
@@ -295,92 +275,19 @@ XSection_Dipoles::real_and_dipoles(double alphas,
       k[leg] = d.emitter;
       add(B, d, leg, k, [](auto const &c) { return c.ab; });
    }
-   return {R, D};
+   return sum;
 }
 
-double XSection_Dipoles::integrand(Point const &u) const {
-   // tau = tau0/(1 - b^2)
-   const double tau0 = s_threshold() / Sqr(sqrtS_);
-   const double b_max = std::sqrt(1. - tau0);
-   const double b = b_max * u[0];
-   const double tau = tau0 / (1. - b * b);
-   double w = b_max * 2. * b * tau * tau / tau0;
-   const double s = tau * Sqr(sqrtS_), sqrt_s = std::sqrt(s);
-   // parton energy sqrt(s) y/2, denser at y -> 0; its angle denser towards both
-   // beams: 1 -+ cos = t^2
-   const double y_max = 1. - tau0 / tau;
-   const double y = y_max * u[1] * u[1];
-   w *= 2. * y_max * u[1];
-   const bool backward = u[2] < 0.5;
-   const double t = backward ? 2. * u[2] : 2. * (1. - u[2]);
-   w *= 4. * t;
-   if (0.5 * y * t * t < min_invariant) {
-      return 0.;
+std::array<double, 3> XSection_Dipoles::integrate_real(double reference) const {
+   XSection_HnonC::Dipoles subtraction;
+   if (process_.has_dipoles()) {
+      subtraction.sum = [this](double alphas,
+                               DipoleProcess::RealMomenta const &p) {
+         return dipoles(alphas, p);
+      };
    }
-   const double cos5 = (backward ? -1. : 1.) * (1. - t * t);
-   const double sin5 = t * std::sqrt(2. - t * t);
-   const double E5 = 0.5 * y * sqrt_s;
-   const Vec4 p5{E5, E5 * sin5, 0., E5 * cos5};
-   // decay of the pair with mass M in its rest frame, boosted by -p5
-   const double M2 = s * (1. - y), M = std::sqrt(M2), E = sqrt_s - E5;
-   const double e1 = 0.5 * (M2 + Sqr(m1_) - Sqr(m2_)) / M;
-   const double k = 0.5 * std::sqrt(std::max(0., kallen_final(M2))) / M;
-   const double c = 2. * u[3] - 1., phi = two_pi * u[4];
-   const double st = std::sqrt(1. - c * c);
-   const Vec4 r{e1, k * st * std::cos(phi), k * st * std::sin(phi), k * c};
-   const double rp = -(r[1] * p5[1] + r[3] * p5[3]);
-   const double g = (e1 + rp / (E + M)) / M;
-   const Vec4 p3{(E * e1 + rp) / M, r[1] - g * p5[1], r[2], r[3] - g * p5[3]};
-   const DipoleProcess::RealMomenta p{
-      {{0.5 * sqrt_s, 0., 0., 0.5 * sqrt_s},
-       {0.5 * sqrt_s, 0., 0., -0.5 * sqrt_s},
-       p3,
-       {E - p3[0], -p5[1] - p3[1], -p3[2], -p5[3] - p3[3]},
-       p5}};
-   // dPhi3 = dM^2/(2 pi) y/(8 pi) dcos5/2 2k/(8 pi M) dcos/2 dphi/(2 pi)
-   w *= s / two_pi * y / (8. * pi) * 0.5 * 2. * k / (8. * pi * M);
-   const auto [R, D] = real_and_dipoles(alphas_, p);
-   return w * luminosity_table_(tau) * (R - D) / (2. * s) * to_fb;
-}
-
-std::array<double, 3> XSection_Dipoles::integrate_real(double reference) {
-   if (kinematically_closed()) {
-      return {};
-   }
-   alphas_ = pdf_->alphasQ(muR_);
-   pdf_x_knots(); // fill the cache of the PDF knots before the threads read it
-   luminosity_table_ =
-      LuminosityTable([this](double tau) { return luminosity(tau); },
-                      s_threshold() / Sqr(sqrtS_), integration_verbosity_ > 0);
-   const double accuracy_rel = std::pow(10., -integration_precision_);
-   const double accuracy_abs =
-      std::max(1e-300, accuracy_rel * std::abs(reference));
-   // evaluated in parallel threads (see forwarder), not in Cuba's processes
-   const int no_workers = 0, core_points = 10'000;
-   cubacores(&no_workers, &core_points);
-   double integral[1], error[1], prob[1];
-   long long int neval;
-   int fail;
-   llVegas(
-      std::tuple_size_v<Point>, 1,
-      reinterpret_cast<integrand_t>(reinterpret_cast<void (*)()>(forwarder)),
-      this, nvec, accuracy_rel, accuracy_abs,
-      std::clamp(integration_verbosity_, 0, 3), /*seed*/ 0,
-      /*mineval*/ 10'000, /*maxeval*/ 1'000'000'000, /*nstart*/ 50'000,
-      /*nincrease*/ 25'000, /*nbatch*/ nvec, /*gridno*/ 0, "", nullptr, &neval,
-      &fail, integral, error, prob);
-   if (fail < 0) {
-      throw std::runtime_error("the integration of the real emission failed "
-                               "(Vegas: dimension out of range)");
-   }
-   if (fail > 0) {
-      spdlog::get("console")->warn("Real emission - dipoles: the accuracy "
-                                   "wasn't reached with {} evaluations",
-                                   neval);
-   }
-   if (integration_verbosity_ > 0) {
-      spdlog::get("console")->info("real emission - dipoles: {} evaluations",
-                                   neval);
-   }
-   return {integral[0], error[0], prob[0]};
+   XSection_HnonC hard(parameters_, m1_, m2_, process_.real, subtraction, flav_,
+                       integration_precision_, integration_verbosity_,
+                       process_.diagram_subtraction);
+   return hard.integrate(std::nullopt, reference);
 }

@@ -87,6 +87,11 @@ struct Resonance {
 template <class Model> struct CollinearKernel {
    SplittingKernel kernel{};
    BornME<Model> born{};
+   /// the splitting parton and the other one are the incoming partons of the
+   /// Born matrix element in the opposite order, e.g. for g u -> ... u with
+   /// g -> ubar and the Born u ubar -> .... Needed only for dipoles: the
+   /// integral over the phase space doesn't depend on it
+   bool swapped = false;
 };
 
 // a partonic channel: with a Born (born, virt, soft set) or real emission only
@@ -102,9 +107,6 @@ struct NLOChannel {
    std::array<CollinearKernel<Model>, 2> kernels{};
    HardMEs<Model> hard {};
    std::string option{}; ///< the name of --subprocess (empty: name)
-   /// correlated Borns etc. for Catani-Seymour subtraction (empty: only
-   /// phase-space slicing is available)
-   std::function<DipoleProcess(Model const &)> dipoles{};
 
    std::string const &subprocess() const {
       return option.empty() ? name : option;
@@ -158,6 +160,11 @@ std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
    return {h.ds, diagram_subtraction(model, res.mass, res.width, res.final_mass, resonances)};
 }
 
+template <class Model>
+DipoleProcess dipole_process(
+   Model const &model, NLOChannel<Model> const &ch, double m3, double m4,
+   std::pair<HardME<Model>, std::optional<DiagramSubtraction>> hard);
+
 // integrates a channel with final-state masses m3 and m4: the Born only at LO,
 // all parts at NLO; select_hard_me chooses the hard matrix element.
 // accuracy_scale > 0: absolute accuracy of the hard part, in units of the
@@ -186,14 +193,11 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
       return chan;
    }
    if (s.ir_method == IRMethod::Dipoles) {
-      if (!ch.dipoles) {
-         throw std::invalid_argument(
-            "ir_method = dipoles isn't available for " + ch.name);
-      }
       // the parts of slicing have these counterparts: virtual + I, K + P, real
       // emission - dipoles
       chan.ir_method = s.ir_method;
-      const DipoleProcess process = ch.dipoles(model);
+      const DipoleProcess process =
+         dipole_process(model, ch, m3, m4, select_hard_me(ch.hard));
       auto integrator = [&](int precision, int verbosity) {
          return XSection_Dipoles(s.parameters, m3, m4, process, ch.flav,
                                  precision, verbosity);
@@ -233,7 +237,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
          soft = std::bind(ch.soft, &model, _1, _2, _3, _4, _5);
       }
       auto kernel = [&](int leg) {
-         auto const& [k, b] = ch.kernels[leg];
+         auto const &[k, b, swapped] = ch.kernels[leg];
          return std::make_pair(b ? k : SplittingKernel::Pqg, bind_born(b));
       };
       XSection_SC sc(s.parameters, m3, m4, soft, has_born ? s.dS : 0., s.dC, ch.flav, {{kernel(0), kernel(1)}},
@@ -248,5 +252,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    }
    return chan;
 }
+
+#include "correlated_borns.hpp" // dipole_process
 
 #endif // NLO_CHANNEL_H_

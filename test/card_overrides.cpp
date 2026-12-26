@@ -136,8 +136,6 @@ TEST(RunCard, ReadsInfraredMethod) {
    EXPECT_EQ(read_run_card(parse(card + dipoles)).ir_method, IRMethod::Dipoles);
    EXPECT_NE(error_of(card + "[technical]\nir_method = FKS\n").find("FKS"),
              std::string::npos);
-   // only sgluon pairs
-   EXPECT_NE(error_of(mrssm_card + dipoles).find("pp_OO"), std::string::npos);
 }
 
 TEST(RunCard, ReadsDiagramSubtraction) {

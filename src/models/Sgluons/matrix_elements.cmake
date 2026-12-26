@@ -21,4 +21,8 @@ set(Sgluons_MATRIX_ELEMENTS
    # g q -> O O q
    sgluons_gu_OOu_hard.cpp
    sgluons_gubar_OOubar_hard.cpp
+
+   # correlated Borns for Catani-Seymour dipoles
+   sgluons_gg_OO_correlated_born_matrix.cpp
+   sgluons_uubar_OO_correlated_born_matrix.cpp
 )

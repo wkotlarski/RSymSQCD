@@ -1,8 +1,8 @@
 #ifndef XSECTION_DIPOLES_HPP
 #define XSECTION_DIPOLES_HPP
 
-#include "LuminosityTable.hpp"
 #include "XSection.hpp"
+#include "XSection_HnonC.hpp"
 
 #include "catani_seymour/dipoles.hpp"
 #include "catani_seymour/integrated.hpp"
@@ -15,9 +15,10 @@
 // NLO corrections with Catani-Seymour dipole subtraction, for two massive
 // particles in the final state: doc/catani_seymour.md
 
-/// <T_k.T_l>/Born: a and b are the incoming partons p[0], p[1], 3 and 4 the
-/// final-state particles p[2], p[3]
+/// The Born and its colour correlations B <T_k.T_l>: a and b are the incoming
+/// partons p[0], p[1], 3 and 4 the final-state particles p[2], p[3]
 struct ColourCorrelators {
+   double born;
    double ab, c34;
    /// [incoming parton][final-state particle]
    std::array<std::array<double, 2>, 2> initial_final;
@@ -27,20 +28,20 @@ struct ColourCorrelators {
 struct CorrelatedBorn {
    using Momenta = std::array<catani_seymour::Vec4, 4>;
    std::array<catani_seymour::ColouredParton, 2> incoming;
-   /// (alpha_s, s, T, order in Dminus4), as the generated matrix elements
-   std::function<double(double, double, double, int)> born;
-   std::function<ColourCorrelators(double, double)> correlators;
-   /// Born for the incoming gluon p[leg] with linear polarisation e, over the
-   /// unpolarised one: (p, leg, e). The same for all correlators; empty
-   /// without incoming gluons
-   std::function<double(Momenta const &, int, catani_seymour::Vec4 const &)>
-      polarisation{};
+   /// (alpha_s, s, T, order in Dminus4)
+   std::function<ColourCorrelators(double, double, double, int)> correlators;
+   /// (s, T, leg): A of the incoming gluon p[leg] with linear polarisation e,
+   /// B(e)/B = 1 + A cos(2 phi), phi the angle between e and the scattering
+   /// plane. One factor for all correlators: in the collinear limit only their
+   /// sum, the Born, matters, and the term with A vanishes in the integral of
+   /// each dipole over the azimuth. Empty without incoming gluons
+   std::function<double(double, double, int)> asymmetry{};
 };
 
 /// A partonic channel: with a Born (born, virt set) or real emission only
 struct DipoleProcess {
-   using RealMomenta = std::array<catani_seymour::Vec4, 5>;
-   std::array<catani_seymour::ColouredParton, 2> final_state;
+   using RealMomenta = XSection_HnonC::Momenta;
+   std::array<catani_seymour::ColouredParton, 2> final_state{};
    std::optional<CorrelatedBorn> born;
    /// as the generated matrix elements: (alpha_s, s, T, FiniteGs, order in
    /// Dminus4, order in eps, mu)
@@ -52,6 +53,11 @@ struct DipoleProcess {
       CorrelatedBorn born;
    };
    std::array<std::optional<Splitting>, 2> splittings;
+   /// on-shell resonance in the real emission
+   std::optional<DiagramSubtraction> diagram_subtraction{};
+
+   /// without soft and collinear singularities the real emission is finite
+   bool has_dipoles() const { return born || splittings[0] || splittings[1]; }
 };
 
 class XSection_Dipoles : public XSection {
@@ -69,14 +75,10 @@ class XSection_Dipoles : public XSection {
    std::array<double, 3> integrate_collinear() const;
    /// real emission minus dipoles; relative accuracy with respect to reference
    /// (fb), as the integral itself can be close to 0
-   std::array<double, 3> integrate_real(double reference);
+   std::array<double, 3> integrate_real(double reference) const;
 
-   /// real emission and sum of the dipoles, unpolarised and averaged
-   std::array<double, 2>
-   real_and_dipoles(double alphas, DipoleProcess::RealMomenta const &) const;
-   /// integrand of integrate_real in the unit cube
-   using Point = std::array<double, 5>;
-   double integrand(Point const &) const;
+   /// sum of the dipoles
+   double dipoles(double alphas, DipoleProcess::RealMomenta const &) const;
 
  private:
    /// integral over T of f(s, T)/(16 pi s^2)
@@ -89,8 +91,7 @@ class XSection_Dipoles : public XSection {
    double collinear_sigmahat(double alphas, double s, double rel_tol) const;
 
    DipoleProcess process_;
-   double alphas_{};                  ///< set in integrate_real
-   LuminosityTable luminosity_table_; ///< set in integrate_real
+   XSectionParameters parameters_;
 };
 
 #endif // XSECTION_DIPOLES_HPP

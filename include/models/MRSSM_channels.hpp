@@ -1,6 +1,7 @@
 #ifndef MRSSM_CHANNELS_H_
 #define MRSSM_CHANNELS_H_
 
+#include "channel_lists.hpp"
 #include "models/MRSSM.hpp"
 #include "nlo_channel.hpp"
 
@@ -24,5 +25,8 @@ std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess, bool nlo);
 
 // squark + gluino at LO (at NLO: squark_gluino_channels in channel_lists.hpp)
 std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo();
+
+// the matrix elements for squark_gluino_channels
+SquarkGluinoMEs<MRSSM> mrssm_squark_gluino_mes();
 
 #endif // MRSSM_CHANNELS_H_

@@ -15,7 +15,7 @@ This is phase-space slicing with two cutoffs (Harris and Owens, hep-ph/0102128).
 than their sum. The sum depends on the cutoffs only through the terms neglected in the limits, which vanish for δ → 0; δ_C ≪ δ_S is assumed.
 Varying the cutoffs is a check of the matrix elements and of the integration.
 
-Sgluon pairs can also be calculated with Catani-Seymour subtraction, without cutoffs (`ir_method = dipoles`, [catani_seymour.md](catani_seymour.md)).
+All processes can also be calculated with Catani-Seymour subtraction, without cutoffs (`ir_method = dipoles`, [catani_seymour.md](catani_seymour.md)).
 
 The renormalisation scale enters in α_s and the virtual part, the factorisation scale in the PDFs and the collinear part.
 

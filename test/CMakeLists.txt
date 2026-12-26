@@ -33,10 +33,10 @@ foreach(part dipoles integrated)
    add_test("Catani-Seymour library: ${part}" catani_seymour_${part})
 endforeach()
 
-add_executable(sgluon_pair_correlations sgluon_pair_correlations.cpp ${PROJECT_SOURCE_DIR}/src/models/sgluon_pair_correlations.cpp)
-target_include_directories(sgluon_pair_correlations PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(sgluon_pair_correlations GTest::gtest GTest::gtest_main catani_seymour)
-add_test("colour and spin correlations of sgluon pairs" sgluon_pair_correlations)
+# the dipoles of all channels against the real emission in the soft and collinear limits
+add_executable(dipole_limits dipole_limits.cpp)
+target_link_libraries(dipole_limits GTest::gtest GTest::gtest_main xsections)
+add_test("dipoles in the soft and collinear limits" dipole_limits)
 
 add_executable(MRSSM_tree_matrix_elements MRSSM_tree_matrix_elements.cpp)
 target_include_directories(MRSSM_tree_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -217,6 +217,11 @@ add_xsection_tests(NLO
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision-hard=3"
    # sgluon simplified model
    "Sgluons/pp_OO/pp_OO_1000_NLO|Sgluons/pp_OO_1000_NLO"
+   # Catani-Seymour subtraction
+   "MSSM/pp_glgl/pp_glgl_1500_1000_DS_dipoles|MSSM/pp_glgl_1500_1000_DS_dipoles"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS_dipoles|MSSM/pp_sqsqdagger_1500_2000_DS_dipoles"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_1000_dipoles|MSSM/pp_sqsq+cc_1500_1000_dipoles"
+   "MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS_dipoles|pp_sqgl+cc_1000_1500_DS_dipoles"
    "Sgluons/pp_OO/pp_OO_1000_NLO_dipoles|Sgluons/pp_OO_1000_NLO_dipoles"
 )
 

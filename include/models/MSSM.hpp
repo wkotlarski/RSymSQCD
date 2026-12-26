@@ -20,6 +20,38 @@ public:
    MSSM(MSSMParameters const& params);
 
    // generated matrix elements (ancillary/generate_MEs/model_declarations.py)
+   // matrixCorrelated: {B, B <T1.T2>, B <T1.T3>}; matrixPolarisation: asymmetry
+   // of an incoming gluon (correlated_borns.hpp)
+   std::array<double, 3> matrixCorrelated_ddbar_suLsuLdagger(double, double,
+                                                             double, int) const;
+   std::array<double, 3> matrixCorrelated_gg_glgl(double, double, double,
+                                                  int) const;
+   double matrixPolarisation_gg_glgl(double, double, int) const;
+   std::array<double, 3> matrixCorrelated_gg_suLsuLdagger(double, double,
+                                                          double, int) const;
+   double matrixPolarisation_gg_suLsuLdagger(double, double, int) const;
+   std::array<double, 3> matrixCorrelated_ud_suLsdL(double, double, double,
+                                                    int) const;
+   std::array<double, 3> matrixCorrelated_ud_suLsdR(double, double, double,
+                                                    int) const;
+   std::array<double, 3> matrixCorrelated_udbar_suLsdLdagger(double, double,
+                                                             double, int) const;
+   std::array<double, 3> matrixCorrelated_udbar_suLsdRdagger(double, double,
+                                                             double, int) const;
+   std::array<double, 3> matrixCorrelated_ug_suLgl(double, double, double,
+                                                   int) const;
+   double matrixPolarisation_ug_suLgl(double, double, int) const;
+   std::array<double, 3> matrixCorrelated_uu_suLsuL(double, double, double,
+                                                    int) const;
+   std::array<double, 3> matrixCorrelated_uu_suLsuR(double, double, double,
+                                                    int) const;
+   std::array<double, 3> matrixCorrelated_uubar_glgl(double, double, double,
+                                                     int) const;
+   std::array<double, 3> matrixCorrelated_uubar_suLsuLdagger(double, double,
+                                                             double, int) const;
+   std::array<double, 3> matrixCorrelated_uubar_suLsuRdagger(double, double,
+                                                             double, int) const;
+
    // matrixTree
    double matrixTree_ddbar_suLsuLdagger(double, double, double, int) const;
    double matrixTree_gg_glgl(double, double, double, int) const;

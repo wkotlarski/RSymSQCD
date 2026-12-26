@@ -249,34 +249,50 @@ add_custom_target(git_revision
    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/include/git_revision.hpp)
 add_subdirectory(libs/catani_seymour)
 
-add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/XSections/XSection_Dipoles.cpp" "src/XSections/LuminosityTable.cpp" "src/models/sgluon_pair_correlations.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp" "src/models/MRSSM/channels.cpp")
-target_include_directories(
-      RSymSQCD
-   PUBLIC
-      include
-      ${CMAKE_CURRENT_BINARY_DIR}/include # location of version.hpp
+# everything but main.cpp, shared by the program and the tests
+add_library(xsections STATIC
+   src/XSections/LuminosityTable.cpp
+   src/XSections/XSection.cpp
+   src/XSections/XSection_Dipoles.cpp
+   src/XSections/XSection_HnonC.cpp
+   src/XSections/XSection_SC.cpp
+   src/XSections/XSection_Tree.cpp
+   src/XSections/XSection_Virt.cpp
+   src/card.cpp
+   src/models/MRSSM/channels.cpp
+   src/models/MRSSM/correlated_borns.cpp
+   src/models/MSSM/channels.cpp
+   src/models/MSSM/correlated_borns.cpp
+   src/models/Sgluons/correlated_borns.cpp
+   src/quadrature.cpp
+   src/splitting_kernels.cpp
+   src/utils.cpp
 )
+target_include_directories(xsections PUBLIC include)
 target_include_directories(
-      RSymSQCD
+      xsections
    SYSTEM PUBLIC
       ${LIBCUBA_INCLUDE_DIR}
       ${LHAPDF6_INCLUDE_DIR}
       ${Boost_INCLUDE_DIRS}
 )
-add_dependencies(RSymSQCD git_revision)
 target_link_libraries(
-      RSymSQCD
+      xsections
    PUBLIC
       MSSM MRSSM Sgluons
       catani_seymour
       ${LIBCUBA_LIBRARY}
       ${LHAPDF6_LIBRARY}
       loop_functions
-      Boost::program_options
       nlohmann_json::nlohmann_json
       TBB::tbb
       spdlog::spdlog
 )
+
+add_executable(RSymSQCD src/main.cpp)
+target_include_directories(RSymSQCD PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include) # version.hpp
+add_dependencies(RSymSQCD git_revision)
+target_link_libraries(RSymSQCD PRIVATE xsections Boost::program_options)
 
 # the tests are in the git repository only, not in the release tarballs
 if(ENABLE_TESTS)

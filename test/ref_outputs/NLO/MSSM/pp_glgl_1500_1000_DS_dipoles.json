@@ -1,0 +1,143 @@
+{
+   "card": {
+      "collider": {
+         "mu_f": "1000",
+         "mu_r": "1000",
+         "pdf": "MMHT2014nlo68cl",
+         "sqrt_s": "13e+3"
+      },
+      "masses": {
+         "gluino": "1000",
+         "squarks": "1500",
+         "top": "172"
+      },
+      "process": {
+         "model": "MSSM",
+         "order": "NLO",
+         "process": "pp_glgl"
+      },
+      "technical": {
+         "ir_method": "dipoles",
+         "scheme": "DS",
+         "width_over_mass": "1e-2"
+      }
+   },
+   "cross sections": {
+      "gg->glgl(+g)": {
+         "HnonC": {
+            "chi2_prob": 0.02781976389633574,
+            "err": 0.010984213029773126,
+            "res": 3.518368775143814
+         },
+         "SC": {
+            "err": 3.469119962700604e-05,
+            "res": 96.27920109765617
+         },
+         "tree": {
+            "err": 0.00010141757765698523,
+            "res": 115.81745801682567
+         },
+         "virtual": {
+            "err": 0.0004850625820817667,
+            "res": -7.7705239563507815
+         }
+      },
+      "gq->glglq": {
+         "HnonC": {
+            "chi2_prob": 0.10930550182848042,
+            "err": 0.011188429405012008,
+            "res": -5.603055807258291
+         },
+         "SC": {
+            "err": 1.1999949206449797e-06,
+            "res": -9.4144598312589
+         },
+         "tree": {
+            "err": 0.0,
+            "res": 0.0
+         },
+         "virtual": {
+            "err": 0.0,
+            "res": 0.0
+         }
+      },
+      "qqbar->glgl(+g)": {
+         "HnonC": {
+            "chi2_prob": 0.0018205525418444335,
+            "err": 0.0005675761484559797,
+            "res": 0.5934611370057092
+         },
+         "SC": {
+            "err": 1.6143642802372653e-06,
+            "res": 3.545513696963538
+         },
+         "tree": {
+            "err": 1.0575850195908741e-06,
+            "res": 9.723373265042575
+         },
+         "virtual": {
+            "err": 2.5569011934363608e-05,
+            "res": 3.5492542504949776
+         }
+      }
+   },
+   "date": "2026-12-26T20:58:59+0100",
+   "format_version": 2,
+   "masses": {
+      "gluino": 1000.0,
+      "squarks": 1500.0,
+      "top": 172.0
+   },
+   "mu_f": 1000.0,
+   "mu_r": 1000.0,
+   "pdf": "MMHT2014nlo68cl",
+   "process": "pp_glgl",
+   "program": {
+      "git revision": "e12d40477483-dirty",
+      "name": "RSymSQCD",
+      "version": "1.0.0"
+   },
+   "settings": {
+      "enabled": {
+         "born": true,
+         "hard": true,
+         "sc": true,
+         "virt": true
+      },
+      "precision": {
+         "born": 6,
+         "hard": 4,
+         "sc": 6,
+         "virt": 4
+      },
+      "processes": 16,
+      "subprocess": ""
+   },
+   "sqrt(S)": 13000.0,
+   "squark flavours": 5,
+   "technical parameters": {
+      "WidthOverMass": 0.01,
+      "dC": 1e-06,
+      "dS": 1e-05,
+      "delta": 0.0,
+      "eta_sign": -1,
+      "ir_method": "dipoles",
+      "loop_library": "Collier",
+      "scheme": "DS"
+   },
+   "totals": {
+      "K": {
+         "err": 0.00012503553768223946,
+         "res": 1.674663043868414
+      },
+      "LO": {
+         "err": 0.00010142309176851341,
+         "res": 125.54083128186824
+      },
+      "NLO": {
+         "err": 0.015697243859054164,
+         "res": 210.23859064426446
+      }
+   },
+   "units": "fb"
+}

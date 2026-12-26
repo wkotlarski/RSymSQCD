@@ -11,7 +11,14 @@
    Usage: wolframscript -file generate_soft_eikonal.wl MRSSM <processNr>
    with the process numbers of generate_hard.wl (15 uubar_glglbarg, 16 gg_glglbarg, 19 ug_suLglbarg;
    5 and 7 for squarks).
-   Writes soft_mes/<model>/<procName>_eik_for_soft.m in the working directory.
+   Writes soft_mes/<model>/<procName>_eik_for_soft.m in the working directory, and
+   src/models/<model>/<model>_<Born>_correlated_born_matrix.cpp with the correlated Borns for
+   Catani-Seymour dipoles (doc/catani_seymour.md):
+      matrixCorrelated_<Born>    {B, <T1.T2>, <T1.T3>}, coefficients of Dminus4^n; the other correlators
+                                 follow from colour conservation
+      matrixPolarisation_<Born>  A of an incoming gluon with linear polarisation e: B(e)/B = 1 + A cos(2 phi),
+                                 phi the angle between e and the scattering plane (Dminus4 = 0)
+   With a third argument "born" it stops after the C++ file.
 
    The Born is computed as in generate_virt.wl (D-dimensional fermion traces,
    4-dimensional polarization sums of the incoming gluons with gauge terms), the
@@ -25,8 +32,8 @@
 (* the model files are in ../models; first in the path, since FeynArts has an MSSM.mod of its own *)
 PrependTo[$ModelPath, FileNameJoin[{ParentDirectory @ DirectoryName @ $InputFileName, "models"}]];
 
-If[Length[$ScriptCommandLine] != 3,
-   Print["Usage: wolframscript -file generate_soft_eikonal.wl <model> <processNr>"];
+If[!MemberQ[{3, 4}, Length[$ScriptCommandLine]] || (Length[$ScriptCommandLine] == 4 && $ScriptCommandLine[[4]] =!= "born"),
+   Print["Usage: wolframscript -file generate_soft_eikonal.wl <model> <processNr> [born]"];
    Quit[1]
 ];
 model = $ScriptCommandLine[[2]];
@@ -123,6 +130,7 @@ SetOptions[PolarizationSum, Dimension->4, GaugeTerms->True];
 born = CalcFeynAmp[CreateFeynAmp[InsertFields[CreateTopologies[0, 2->2], process]]];
 _Hel = 0;
 born2 = SquaredME[born];
+born2Unsummed = born2[[1]] /. born2[[2]] /. HelicityME[born];
 born2 = PolarizationSum[born2[[1]] /. born2[[2]] /. HelicityME[born]];
 
 (* ---- colour ---- *)
@@ -235,6 +243,88 @@ Print["Colour-correlated Borns: Casimirs and colour conservation OK"];
 
 Power[g3, n_] ^:= (alphas*4*Pi)^(n/2);
 Conjugate[alphas] ^= alphas;
+
+(* ---- correlated Borns for the dipoles, as C++ ---- *)
+model2C = ToLowerCase[model];
+bornName = StringDrop[procName, -1]; (* without the emitted gluon *)
+norm = colAverage*polAverage*helSum*finalStateSymmetry;
+masses2 = {MassGlu, MassSq, MassO, MasssigmaO};
+(* the common factor alphas^2 Pi^2 outside, as it costs nothing *)
+correlated = Table[
+   Module[{e = Together[norm*x/(alphas*Pi)^2 /. alphas -> 1/Pi]},
+      If[!FreeQ[e, alphas | Pi | U | _Pair | _Eps | _Mat], Print["Error: correlated Born not reduced: ", Short[e]]; Quit[1]];
+      If[!PolynomialQ[e, Dminus4], Print["Error: not a polynomial in Dminus4"]; Quit[1]];
+      Table[Simplify[Coefficient[e, Dminus4, n]], {n, 0, 2}]],
+   {x, {bornIdentity, bornCorr[1, 2], bornCorr[1, 3]}}];
+
+(* polarisation of the incoming gluons: all vectors by components in the partonic CMS, with the
+   scattering plane x-z. FormCalc's Eps is (-I) times the Levi-Civita tensor; the check of the sum over
+   the polarisations with the Born above confirms the sign *)
+sp[a_, b_] := a[[1]] b[[1]] - a[[2]] b[[2]] - a[[3]] b[[3]] - a[[4]] b[[4]];
+rS = Sqrt[S];
+E3 = (S + m3^2 - m4^2)/(2 rS);
+pz = E3 - (m3^2 - T)/rS;
+pTsq = E3^2 - m3^2 - pz^2;
+momentum[1] = {rS/2, 0, 0, rS/2};
+momentum[2] = {rS/2, 0, 0, -rS/2};
+momentum[3] = {E3, pT, 0, pz};
+momentum[4] = {rS - E3, -pT, 0, -pz};
+direction["x"] = {0, 1, 0, 0};
+direction["y"] = {0, 0, 1, 0};
+gluons = Select[{1, 2}, legs[[#]] === V[5] &];
+(* |M|^2, summed over colours (4 dimensions), for the given polarisations of the incoming gluons *)
+polarised[pol_] := polarised[pol] = Module[{vec, expr},
+   vec = Join[{k[i_] :> momentum[i]}, Flatten @ Table[
+      {e0[i] -> direction[pol[[i]]], ec0[i] -> direction[pol[[i]]]}, {i, gluons}]];
+   expr = born2Unsummed /. ColourME[born] //. Dispatch[SubExpr[]] //. Dispatch[Abbr[]] /. Dminus4 -> 0;
+   expr = ExpandSums[expr] /. {e[i_] :> e0[i], ec[i_] :> ec0[i]};
+   expr = expr /. {Pair[a_, b_] :> sp[a /. vec, b /. vec],
+             Eps[a__] :> -I Det[(# /. vec) & /@ {a}]};
+   expr = expr /. Den[x_, y_] :> 1/(x - y) /. MassSu[_]|MassSd[_] -> MassSq /. MassFu[_]|MassFd[_] -> 0 /.
+      U -> m3^2 + m4^2 - S - T;
+   expr = Together[expr /. alphas -> 1/Pi];
+   expr = Together[Expand[Numerator[expr]] /. pT^n_ :> pTsq^Quotient[n, 2] pT^Mod[n, 2]]/Denominator[expr];
+   expr];
+asymmetry = {0, 0};
+If[gluons =!= {},
+   Module[{others, sumOver},
+      sumOver[i_, d_] := Total[polarised /@ Tuples[Table[If[!MemberQ[gluons, j], {"-"}, If[j == i, {d}, {"x", "y"}]], {j, 2}]]];
+      Do[
+         xx = sumOver[i, "x"]; yy = sumOver[i, "y"];
+         check = N[(xx + yy)/(bornIdentity /. Dminus4 -> 0 /. alphas -> 1/Pi) /. numPoint /. pT -> Sqrt[pTsq /. numPoint], 30];
+         Print["polarisation sum of gluon ", i, " over the Born: ", check];
+         If[!TrueQ[Chop[check - 1] == 0], Print["Error: wrong polarisation sum"]; Quit[1]];
+         asymmetry[[i]] = Simplify[(xx - yy)/(xx + yy)];
+         If[!FreeQ[asymmetry[[i]], pT | e0 | ec0 | _Complex], Print["Error: asymmetry not reduced"]; Quit[1]],
+         {i, gluons}]]];
+
+Unprotect[Power];
+Format[Power[x_, i_Integer], CForm] /; i > 1 :=
+   Format["pow<" <> ToString[i] <> ">(" <> ToString@CForm[x] <> ")", OutputForm];
+Protect[Power];
+(* even powers of the masses in terms of MassGlu2 etc. *)
+squares = Flatten[{#^n_?EvenQ :> Symbol[SymbolName[#] <> "2"]^(n/2)} & /@ masses2];
+cStr[x_] := ToString[CForm[x /. squares]];
+massDecl[x_] := StringJoin[If[FreeQ[x, #], "", "   const double " <> ToString[#] <> "2 = pow<2>(" <> ToString[#] <> ");\n"] & /@ masses2];
+ordersC[n_] := "   if (Dminus4SeriesCoeff == " <> ToString[n] <> ") {\n" <>
+   If[correlated[[All, n + 1]] === {0, 0, 0},
+      "      return {0., 0., 0.};\n",
+      "      return {" <> StringRiffle["f*(" <> cStr[#] <> ")" & /@ correlated[[All, n + 1]], ",\n              "] <> "};\n"] <> "   }\n";
+codeCorrelated = "std::array<double, 3> " <> model <> "::matrixCorrelated_" <> bornName <>
+   "(const double alphas, const double S, const double T, const int Dminus4SeriesCoeff) const {\n" <>
+   massDecl[correlated] <> "   const double f = pow<2>(alphas*pi);\n" <> StringJoin[ordersC /@ {0, 1, 2}] <>
+   "   throw std::invalid_argument(\"matrixCorrelated_" <> bornName <> ": Dminus4SeriesCoeff must be 0, 1 or 2\");\n}\n";
+codePolarisation = If[gluons === {}, "",
+   "\ndouble " <> model <> "::matrixPolarisation_" <> bornName <>
+   "(const double S, const double T, const int leg) const {\n" <> massDecl[asymmetry] <>
+   StringJoin[("   if (leg == " <> ToString[# - 1] <> ") {\n      return " <> cStr[asymmetry[[#]]] <> ";\n   }\n") & /@ gluons] <>
+   "   throw std::invalid_argument(\"matrixPolarisation_" <> bornName <> ": not a gluon\");\n}\n"];
+bornDir = FileNameJoin[{"src", "models", model}];
+If[!DirectoryQ[bornDir], CreateDirectory[bornDir]];
+bornFile = FileNameJoin[{bornDir, model2C <> "_" <> bornName <> "_correlated_born_matrix.cpp"}];
+Export[bornFile, codeCorrelated <> codePolarisation, "Text"];
+Print["written ", bornFile];
+If[Length[$ScriptCommandLine] == 4, Quit[0]];
 
 result = -4 Pi alphas Sum[
    bornCorr[i, j] dotBorn[i, j]/(dotSoft[[i]] dotSoft[[j]]),

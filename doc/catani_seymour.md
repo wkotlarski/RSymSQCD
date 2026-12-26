@@ -1,7 +1,7 @@
-# Catani-Seymour subtraction (in preparation for version 2.0)
+# Catani-Seymour subtraction
 
-Status (2026-12-26): the library has the unintegrated and the integrated dipoles, with unit tests, and p p → O O in the sgluon simplified model reproduces the slicing results in all channels
-(below). The program uses it for sgluon pairs (`ir_method = dipoles` in `[technical]`, MRSSM and simplified model); all other processes use slicing.
+Status (2026-12-26): available for all processes (`ir_method = dipoles` in `[technical]`; the default is slicing), with diagram removal and diagram subtraction. All channels agree with
+slicing (below). The library has unit tests.
 
 ## Check: p p → O O at NLO
 
@@ -36,8 +36,8 @@ The differences are much smaller than the slicing errors: Vegas runs with quasi-
 - The Born of g g → O O is (spin) × (colour): [e₁·e₂ − 2 s (e₁·p_T)(e₂·p_T)/(t₁u₁)] · [u₁ FᵃFᵇ + t₁ FᵇFᵃ], t₁ = t − m², u₁ = u − m². All colour correlators have the same spin correlation
   and the same O(ε) part. This won't hold for other processes.
 
-It tests all splittings of incoming partons, scalar emitters, I, K and P for them, colour and spin correlations and the scale dependence. Not tested in a cross
-section: unequal masses, fermion emitters, Borns whose correlators have different spin correlations or O(ε) parts.
+It tests all splittings of incoming partons, scalar emitters, I, K and P for them, colour and spin correlations and the scale dependence. Unequal masses, fermion emitters and Borns
+with O(ε) parts are tested by the squark and gluino processes below.
 
 ## Why
 
@@ -90,13 +90,16 @@ p_a + p_b → p_3 + p_4 + p_5, where p_5 is the only massless final-state parton
 The final-state splittings g → Q Q̄ and Q → Q′ + massless quark have no singularity, as all masses are large. On-shell resonances are treated as now (DR, DS): the DS term
 is finite and separate from the dipoles.
 
-## Matrix elements to generate
+## Correlated Borns
 
-1. **Colour-correlated Borns** ⟨T_k·T_l⟩. `generate_soft_eikonal.wl` calculates them already (`bornCorr`), with checks of Casimirs and colour conservation; they
-   have to be written out. With four legs, colour conservation leaves only 2 independent ones besides the Born.
-2. **Spin-correlated Borns** for incoming gluons (g g and q g Borns): the colour-correlated Borns with a gluon of linear polarisation e. The physical polarisation sum in
-   the generator is replaced by 2 e^μ e^ν for that gluon. At tree level and for unpolarised final states, only the angle between e and the scattering plane matters:
-   ⟨…⟩(e) = ⟨…⟩ (1 + A(s,t) cos 2φ).
+`generate_soft_eikonal.wl <Model> <nr> born` writes `<model>_<Born>_correlated_born_matrix.cpp` with
+
+- `matrixCorrelated_<Born>`(α_s, s, T, order in Dminus4) = {B, B⟨T₁·T₂⟩, B⟨T₁·T₃⟩}. Colour conservation gives the others (`correlated_born` in `include/correlated_borns.hpp`). They are products
+  with the Born, not ratios, because the O(ε) parts can have other colour correlations than the 4-dimensional Born (u ū → g̃ g̃);
+- `matrixPolarisation_<Born>`(s, T, leg) = A for Borns with incoming gluons: for a linear polarisation e, B(e)/B = 1 + A cos 2φ, φ the angle between e and the scattering plane. The colour-summed A is used
+  for all spectators: in the collinear limit only the sum over the spectators matters, and in each dipole the term with A integrates to 0 over the azimuth, so I, K and P don't change.
+
+The generator checks the Casimirs, colour conservation and that the two polarisations sum to the Born.
 
 ## Integrated part
 
@@ -137,18 +140,50 @@ So the formulas here are taken from the papers. The crate is useful as a second 
 
 ## In the program
 
-`ir_method = dipoles` is allowed for `pp_OO` only (`read_run_card`). A channel supports it if its `NLOChannel::dipoles` returns a `DipoleProcess`: the Born and the
-splittings of the two incoming partons with their correlated Borns (`src/models/sgluon_pair_correlations.cpp`), the virtual and the real matrix element.
+The channel lists are those of slicing. `dipole_process` (`include/correlated_borns.hpp`) puts the dipoles of a channel together from its Born and its collinear `kernels`: each Born matrix element is
+looked up in `src/models/<Model>/correlated_borns.cpp`, which lists its correlated Born, its polarisation function and the kinds of its external particles. A channel without `kernels` has no dipoles.
+
+`CollinearKernel::swapped` tells that the incoming partons are those of the Born matrix element in the opposite order, e.g. g u → … u with g → ū and the Born u ū. Slicing integrates over the
+scattering angle and doesn't depend on it, so a wrong flag shows up only with dipoles: `test/dipole_limits.cpp` compares ΣD with the real emission in the soft and collinear limits of every channel, for the NoDR, DR and DS
+matrix elements. Without the flags, or with the wrong sign of A, it fails.
+
 `XSection_Dipoles` integrates it for two massive particles of any masses. The parts take the places of those of slicing in the output, with other names on the screen:
 
 | JSON | on the screen | content | integration |
 | --- | --- | --- | --- |
 | `virtual` | Virtual + I | V + B⊗I | as V in slicing, in forked processes |
 | `SC` | K + P | B⊗(K + P) with the PDF counterterms | adaptive in τ and x, fixed Gauss rule in rapidity |
-| `HnonC` | Real - dipoles | R − ΣD | Vegas in 5 dimensions, in threads; points with 2 p_a·p_5/ŝ < 1e-10 are left out |
+| `HnonC` | Real - dipoles | R − ΣD, and the DS term | `XSection_HnonC` with the dipoles as a function and another map of phase space; points with 2 p_a·p_5/ŝ < 1e-10 are left out |
 
 The accuracy `--precision-hard` is relative to the largest part of the channel, as R − ΣD can be close to 0; without the other parts (`--enable-virt=0` etc.) it is relative to
 R − ΣD itself, which takes much longer. The entry `technical parameters/ir_method` of the JSON file tells the method.
+
+### Squarks and gluinos compared with slicing (2026-12-26)
+
+- 12 processes (MRSSM q̃_L q̃_R, q̃ q̃*, ũ_L ũ_L*, g̃ g̃̄, q̃ g̃; MSSM ũ_L ũ_R, ũ ũ, q̃ q̃, q̃ q̃*, ũ_L ũ_L*, g̃ g̃, q̃ g̃) at (m_q̃, m_g̃) = (1000, 1500) and (1500, 1000) GeV, 13.6 TeV, μ = 1250 GeV, DS with
+  Γ/m = 1e-3, default precision: every channel agrees within 1.6σ, the totals within 1.2e-4. Dipoles take 1-19 s of wall time and 2.5-15 times less CPU time, and quote 7-19 times smaller errors.
+- The 52 NLO test cards (NoDR, DR, DS, equal masses) against the stored slicing results: agreement except in the resonant channels of some DS cards with Γ/m = 0.1 and 1e-2, up to 5e-4 of the total. This is
+  the effect of the next section: the two with the largest deviation, `pp_suLsuR_BMP2_DS` and `pp_suLsuR_BMP3_DS` (Γ/m = 0.1), agree at 1e-2, 1e-3 and 1e-4.
+
+### Finite width in diagram subtraction
+
+The DS matrix elements have the width in the resonant propagators, which breaks gauge invariance. They miss the collinear limit, the Born times the splitting function, by a relative amount ∝ Γ² at a fixed
+point (~1e-3 at Γ/m = 1e-2, 1e-5 at 1e-3), and by O(1) within Γ of the resonance, so that the integral over phase space is roughly ∝ Γ. The rest is singular: the cross section contains a term ~ Γ ln(cut), in slicing with the
+cut δ_C and here with the cut on 2 p_a·p_5/ŝ. Example, g q → q̃_L q̃_R* q in the MSSM, (1000, 1500), 13 TeV: slicing changes by 0.0048 fb per decade of δ_C at Γ/m = 1e-2, about 0.0005 fb at 1e-3; the total is 87 fb.
+
+Total cross sections with dipoles, 13 TeV, μ = 1500 GeV (errors 0.004-0.005):
+
+| Γ/m | MSSM q̃ q̃* (ũ, d̃) | MRSSM q̃ q̃* | MRSSM q̃_L q̃_R |
+| --- | --- | --- | --- |
+| 3e-2 | 87.135 | 64.701 | 57.391 |
+| 1e-2 | 86.935 | 64.600 | 57.304 |
+| 3e-3 | 86.868 | 64.568 | 57.274 |
+| 1e-3 | 86.843 | 64.555 | 57.268 |
+| 3e-4 | 86.839 | 64.557 | 57.266 |
+| 1e-4 | 86.839 | 64.554 | 57.261 |
+
+The default 1e-3 is within 1.2e-4 of the value at 1e-4; 1e-2 is up to 1.1e-3 too high in these cases. MG5_aMC + MadSTR doesn't show it: MSSM q̃ q̃* is 86.887(17) fb at Γ/m = 1e-2 and 86.879(24) fb at 1e-3 (one seed), to be
+compared with the numbers above plus 0.043 fb for its reshuffling frame.
 
 ### Time and accuracy compared with slicing (2026-12-26)
 
@@ -180,8 +215,6 @@ and 0.002-0.009 fb at 1e-5 and 1e-6 (within the noise), independently of δ_C. I
 1. Done: `libs/catani_seymour/test/dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
 2. Done: sgluon pairs in the simplified model, all channels, with correlated Borns written by hand; compared with slicing.
 3. Done: the integrated dipoles in the library, also for gluinos and unequal masses.
-4. Done: the sgluon pair in the program, and the time compared with slicing (above). Left: write out the correlated Borns in the generator, checked against those by hand.
-5. Squark pairs (with DS), gluino pairs, squark + gluino.
+4. Done: the sgluon pair in the program, and the time compared with slicing (above).
+5. Done: squark pairs, gluino pairs, squark + gluino, with DR and DS; correlated Borns from the generator.
 6. Optional: dipoles restricted by a parameter α, whose independence is a strong check of I, K and P.
-
-The condition for step 5, an advantage in accuracy, speed or simplicity in step 4, is met.

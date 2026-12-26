@@ -8,7 +8,7 @@ programs, with their numbers, are in [`VALIDATION.md`](../VALIDATION.md).
 | --- | --- |
 | [overview.md](overview.md) | from the run card to the result: source layout, models, channels |
 | [integration.md](integration.md) | the four contributions, phase-space slicing, luminosities, integrators, accuracy |
-| [catani_seymour.md](catani_seymour.md) | Catani-Seymour subtraction: library, sgluon pairs, comparison with slicing, plans |
+| [catani_seymour.md](catani_seymour.md) | Catani-Seymour subtraction: library, use in the program, comparison with slicing, finite width in DS |
 | [resonances.md](resonances.md) | on-shell squarks and gluinos in the real emission: diagram removal and subtraction |
 | [matrix_elements.md](matrix_elements.md) | conventions of the matrix elements, loop libraries, renormalisation, the generators |
 | [adding_a_process.md](adding_a_process.md) | what to write and what to check for a new process |

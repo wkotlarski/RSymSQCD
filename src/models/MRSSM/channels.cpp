@@ -148,16 +148,17 @@ NLOChannel<MRSSM> gg_suLsuLdagger(std::string name, Flav flav,
 }
 
 // g q -> sq' sq'* q (g d -> suL suL* d): the gluon splits into the antiquark of
-// q qbar -> sq' sq'*, or the quark emits the gluon of g g -> sq' sq'*
+// q qbar -> sq' sq'*, or the quark emits the gluon of g g -> sq' sq'*. quark:
+// whether hard is the matrix element for g q or for g qbar
 NLOChannel<MRSSM> gd_suLsuLdaggerd(std::string name, Flav flav,
-                                   HardME<MRSSM> hard,
+                                   HardME<MRSSM> hard, bool quark,
                                    std::string option = {}) {
    return {std::move(name),
            std::move(flav),
            nullptr,
            nullptr,
            nullptr,
-           {{{Pqg, &MRSSM::matrixTree_ddbar_suLsuLdagger},
+           {{{Pqg, &MRSSM::matrixTree_ddbar_suLsuLdagger, quark},
              {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
            {hard},
            std::move(option)};
@@ -172,7 +173,7 @@ NLOChannel<MRSSM> gu_suLsuLdaggeru(std::string name, Flav flav,
            nullptr,
            nullptr,
            nullptr,
-           {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger},
+           {{{Pqg, &MRSSM::matrixTree_uubar_suLsuLdagger, true},
              {Pgq, &MRSSM::matrixTree_gg_suLsuLdagger}}},
            {&MRSSM::matrixHard_gu_suLsuLdaggeru,
             &MRSSM::matrixHard_gu_suLsuLdaggeru_DR,
@@ -232,12 +233,12 @@ Channels suLsuLdagger(bool nlo) {
       ddbar_suLsuLdagger("qqbar->suLsuL*(+g), q!=u", ddbar,
                          "ddbar_suLsuLdagger"),
       gg_suLsuLdagger("gg->suLsuL*(+g)", gg, "gg_suLsuLdagger"),
-      gd_suLsuLdaggerd("gq->suLsuL*q",
-                       {{21, 1, 2}, {21, 3, 2}, {21, 4, 2}, {21, 5, 2}},
-                       &MRSSM::matrixHard_gd_suLsuLdaggerd, "gq_suLsuLdaggerq"),
+      gd_suLsuLdaggerd(
+         "gq->suLsuL*q", {{21, 1, 2}, {21, 3, 2}, {21, 4, 2}, {21, 5, 2}},
+         &MRSSM::matrixHard_gd_suLsuLdaggerd, true, "gq_suLsuLdaggerq"),
       gd_suLsuLdaggerd("gqbar->suLsuL*qbar",
                        {{21, -1, 2}, {21, -3, 2}, {21, -4, 2}, {21, -5, 2}},
-                       &MRSSM::matrixHard_gdbar_suLsuLdaggerdbar,
+                       &MRSSM::matrixHard_gdbar_suLsuLdaggerdbar, false,
                        "gqbar_suLsuLdaggerqbar"),
       gu_suLsuLdaggeru("gu->suLsuL*u", {{21, 2, 2}}, "gu_suLsuLdaggeru"),
       gubar};
@@ -278,7 +279,8 @@ Channels sqsqdagger(bool nlo) {
       gg_suLsuLdagger("gg->sqsq*(+g)", gg, "gg_sqsqdagger"),
       // initial-state permutation x L+R squarks x 4 squark flavours
       gd_suLsuLdaggerd("gq->sq'sq'*(+X)", gq(2 * 2 * 4, true),
-                       &MRSSM::matrixHard_gd_suLsuLdaggerd, "gq_sqpsqpdaggerq"),
+                       &MRSSM::matrixHard_gd_suLsuLdaggerd, true,
+                       "gq_sqpsqpdaggerq"),
       gu_suLsuLdaggeru("gq->sqsq*(+X)", gq(2 * 2, true), "gq_sqsqdaggerq"),
       // g q -> sq sq'* q' (Born q qbar', the gluon splitting into q' qbar'):
       // g u -> suL sdL* d, an on-shell gluino in s45 (u g -> suL gl, gl -> sdL*
@@ -288,7 +290,7 @@ Channels sqsqdagger(bool nlo) {
        nullptr,
        nullptr,
        nullptr,
-       {{{Pqg, &MRSSM::matrixTree_udbar_suLsdLdagger}, {Pgq, nullptr}}},
+       {{{Pqg, &MRSSM::matrixTree_udbar_suLsdLdagger, true}, {Pgq, nullptr}}},
        {&MRSSM::matrixHard_gu_suLsdLdaggerd,
         &MRSSM::matrixHard_gu_suLsdLdaggerd_DR,
         &MRSSM::matrixHard_gu_suLsdLdaggerd_DS, nullptr,
@@ -343,7 +345,7 @@ Channels glglbar(bool nlo) {
             nullptr,
             nullptr,
             nullptr,
-            {{{Pqg, &MRSSM::matrixTree_uubar_glglbar},
+            {{{Pqg, &MRSSM::matrixTree_uubar_glglbar, true},
               {Pgq, &MRSSM::matrixTree_gg_glglbar}}},
             {&MRSSM::matrixHard_gu_glglbaru, &MRSSM::matrixHard_gu_glglbaru_DR,
              &MRSSM::matrixHard_gu_glglbaru_DS,
@@ -386,4 +388,40 @@ std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess p, bool nlo) {
       return glglbar(nlo);
    }
    throw std::logic_error("unknown MRSSM pair production process");
+}
+
+SquarkGluinoMEs<MRSSM> mrssm_squark_gluino_mes() {
+   return {&MRSSM::matrixTree_ug_suLglbar,
+           &MRSSM::matrixVirt_ug_suLglbar,
+           &MRSSM::matrixSoft_ug_suLglbarg_finite,
+           &MRSSM::matrixHard_ug_suLglbarg,
+           {&MRSSM::matrixHard_gg_suLglbarubar, nullptr,
+            &MRSSM::matrixHard_gg_suLglbarubar_DS,
+            &MRSSM::matrixHard_gg_suLglbarubar_DS_res45, nullptr,
+            &MRSSM::matrixHard_gg_suLglbarubar_DSgl,
+            &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35},
+           {&MRSSM::matrixHard_uubar_suLglbarubar,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DR,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DS,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DS_res45,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DRgl,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DSgl,
+            &MRSSM::matrixHard_uubar_suLglbarubar_DSgl_res35},
+           {&MRSSM::matrixHard_ddbar_suLglbarubar,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DR,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DS,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DS_res45,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DRgl,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl,
+            &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl_res35},
+           {&MRSSM::matrixHard_uu_suLglbaru, &MRSSM::matrixHard_uu_suLglbaru_DR,
+            &MRSSM::matrixHard_uu_suLglbaru_DS,
+            &MRSSM::matrixHard_uu_suLglbaru_DS_res45},
+           {&MRSSM::matrixHard_ud_suLglbard, &MRSSM::matrixHard_ud_suLglbard_DR,
+            &MRSSM::matrixHard_ud_suLglbard_DS,
+            &MRSSM::matrixHard_ud_suLglbard_DS_res45},
+           {&MRSSM::matrixHard_udbar_suLglbardbar,
+            &MRSSM::matrixHard_udbar_suLglbardbar_DR,
+            &MRSSM::matrixHard_udbar_suLglbardbar_DS,
+            &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45}};
 }

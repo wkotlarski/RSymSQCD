@@ -122,4 +122,16 @@ set(MRSSM_MATRIX_ELEMENTS
    mrssm_gg_sigmaOsigmaOg_hard.cpp
    mrssm_gu_sigmaOsigmaOu_hard.cpp
    mrssm_gubar_sigmaOsigmaOubar_hard.cpp
+
+   # correlated Borns for Catani-Seymour dipoles
+   mrssm_ddbar_suLsuLdagger_correlated_born_matrix.cpp
+   mrssm_gg_glglbar_correlated_born_matrix.cpp
+   mrssm_gg_sigmaOsigmaO_correlated_born_matrix.cpp
+   mrssm_gg_suLsuLdagger_correlated_born_matrix.cpp
+   mrssm_udbar_suLsdLdagger_correlated_born_matrix.cpp
+   mrssm_ug_suLglbar_correlated_born_matrix.cpp
+   mrssm_uu_suLsuR_correlated_born_matrix.cpp
+   mrssm_uubar_glglbar_correlated_born_matrix.cpp
+   mrssm_uubar_sigmaOsigmaO_correlated_born_matrix.cpp
+   mrssm_uubar_suLsuLdagger_correlated_born_matrix.cpp
 )

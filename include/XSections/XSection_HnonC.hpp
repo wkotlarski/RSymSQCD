@@ -36,7 +36,8 @@ struct DiagramSubtraction {
 };
 
 // hard, non-collinear real emission: 2 -> 3 above the soft (dS) and
-// collinear (dC) cuts
+// collinear (dC) cuts, or, with dipoles, real emission minus dipoles in the
+// whole phase space
 class XSection_HnonC : public XSection {
 public:
    using Momenta = std::array<std::array<double, 4>, 5>;
@@ -54,6 +55,19 @@ public:
       int integration_precision, int integration_verbosity,
       std::optional<DiagramSubtraction> ds = std::nullopt
    );
+
+   /// Real emission minus Catani-Seymour dipoles: the sum of the dipoles is
+   /// subtracted from the matrix element (empty: a matrix element without
+   /// singularities), there are no cuts, and the phase space is mapped
+   /// accordingly
+   struct Dipoles {
+      std::function<double(double, Momenta const &)> sum;
+   };
+   XSection_HnonC(XSectionParameters const &parameters, double m1, double m2,
+                  std::function<double(double, Momenta const &)> f,
+                  Dipoles dipoles, std::vector<std::array<int, 3>> const &flav,
+                  int integration_precision, int integration_verbosity,
+                  std::optional<DiagramSubtraction> ds = std::nullopt);
 
    /// The accuracy is relative to the hard part, or absolute if that is less
    /// strict: the relative accuracy times the larger of |S+HC| (soft_collinear,
@@ -81,6 +95,8 @@ public:
    std::optional<PhaseSpacePoint>
    resonant_phase_space(Point const &, DiagramSubtraction::Resonance const &,
                         bool mirror = false) const;
+   /// tau of the variable x in [0, 1] and dtau/dx
+   std::array<double, 2> sample_tau(double x) const;
    /// densities of the two maps w.r.t. dE_j dE_1 dcos/pi dphi dpsi
    double density_channel0(PhaseSpacePoint const&) const;
    // mass of the final-state particle p[i], i = 2 or 3
@@ -89,7 +105,8 @@ public:
    /// lower end of the Breit-Wigner variable theta of a resonance, which
    /// depends only on its massive decay product (set in integrate())
    double theta_lo(DiagramSubtraction::Resonance const &) const;
-   /// above the soft and collinear cuts
+   /// above the soft and collinear cuts; with dipoles, where their
+   /// cancellation with the matrix element isn't lost to rounding errors
    bool in_hard_region(PhaseSpacePoint const&) const;
    /// the integrand at one phase-space point, without the jacobian
    double weight(PhaseSpacePoint const&) const;
@@ -106,6 +123,7 @@ public:
    double alphas_ {}; ///< alpha_s(muR), set in integrate()
    std::function<double(double, Momenta const&)> f;
    std::optional<DiagramSubtraction> ds_;
+   std::optional<Dipoles> dipoles_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
    LuminosityTable luminosity_table_; ///< L(tau), set in integrate()

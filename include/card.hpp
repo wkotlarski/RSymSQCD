@@ -50,7 +50,7 @@ enum class Scheme {
 ///   [technical]  optional: delta_s (1e-5), delta_c (1e-6), scheme (DS),
 ///                width_over_mass (1e-3, not allowed with scheme = DR),
 ///                loop_library (LoopTools or Collier; default: Collier if built
-///                in), ir_method (slicing or dipoles, only for pp_OO; default:
+///                in), ir_method (slicing or dipoles; default:
 ///                slicing)
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {

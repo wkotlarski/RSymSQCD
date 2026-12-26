@@ -23,9 +23,8 @@ A process is data, not code. A channel is one partonic initial state with everyt
 | `name`, `option` | name in the output, name for `--subprocess` |
 | `flav` | flavour weights `{i, j, w}`: the luminosity f_i f_j enters with the weight w (PDG codes) |
 | `born`, `virt`, `soft` | matrix elements; empty for a channel that starts with the real emission |
-| `kernels` | for each incoming parton the splitting kernel and the Born it factorises onto |
+| `kernels` | for each incoming parton the splitting kernel, the Born it factorises onto, and whether the Born has the incoming partons in the opposite order (`swapped`, for dipoles only) |
 | `hard` | real-emission matrix elements: with all diagrams, for DR and for DS (see [resonances.md](resonances.md)) |
-| `dipoles` | correlated Borns etc. for Catani-Seymour subtraction ([catani_seymour.md](catani_seymour.md)); empty if only slicing is available |
 
 The lists are in `src/models/MRSSM/channels.cpp` and `src/models/MSSM/channels.cpp` (squark and gluino pairs) and in
 `include/channel_lists.hpp` (squark + gluino and sgluon pairs, which several models share).

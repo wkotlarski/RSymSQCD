@@ -495,7 +495,7 @@ int run(int argc, char *argv[]) {
    // sgluon pairs (mass m) at LO or NLO
    auto sgluon_pair = [&](auto const &model, double m, auto const &mes,
                           bool nlo, double dS, double dC, double dS0) {
-      run_channels(model, m, m, no_resonance, sgluon_pair_channels(mes, nlo, m),
+      run_channels(model, m, m, no_resonance, sgluon_pair_channels(mes, nlo),
                    nlo, dS, dC, dS0);
    };
    // squark + gluino at NLO
@@ -719,45 +719,8 @@ int run(int argc, char *argv[]) {
                               true, dS, dC, dS0);
                   break;
                case Process::pp_sqgl_w_cc:
-                  squark_gluino(
-                     mrssm, mrssm_params,
-                     SquarkGluinoMEs<MRSSM>{
-                        &MRSSM::matrixTree_ug_suLglbar,
-                        &MRSSM::matrixVirt_ug_suLglbar,
-                        &MRSSM::matrixSoft_ug_suLglbarg_finite,
-                        &MRSSM::matrixHard_ug_suLglbarg,
-                        {&MRSSM::matrixHard_gg_suLglbarubar, nullptr,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DS,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DS_res45, nullptr,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_gg_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_uubar_suLglbarubar,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DR,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DS,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DS_res45,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DRgl,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_uubar_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_ddbar_suLglbarubar,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DR,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DS,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DS_res45,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DRgl,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl,
-                         &MRSSM::matrixHard_ddbar_suLglbarubar_DSgl_res35},
-                        {&MRSSM::matrixHard_uu_suLglbaru,
-                         &MRSSM::matrixHard_uu_suLglbaru_DR,
-                         &MRSSM::matrixHard_uu_suLglbaru_DS,
-                         &MRSSM::matrixHard_uu_suLglbaru_DS_res45},
-                        {&MRSSM::matrixHard_ud_suLglbard,
-                         &MRSSM::matrixHard_ud_suLglbard_DR,
-                         &MRSSM::matrixHard_ud_suLglbard_DS,
-                         &MRSSM::matrixHard_ud_suLglbard_DS_res45},
-                        {&MRSSM::matrixHard_udbar_suLglbardbar,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DR,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DS,
-                         &MRSSM::matrixHard_udbar_suLglbardbar_DS_res45}},
-                     dS, dC, dS0);
+                  squark_gluino(mrssm, mrssm_params, mrssm_squark_gluino_mes(),
+                                dS, dC, dS0);
                   break;
                default:
                   console->error(
@@ -780,45 +743,8 @@ int run(int argc, char *argv[]) {
                   mssm_pair(channel, true, dS, dC, dS0);
                   break;
                case Process::pp_sqgl_w_cc:
-                  squark_gluino(
-                     mssm, mssm_params,
-                     SquarkGluinoMEs<MSSM>{
-                        &MSSM::matrixTree_ug_suLgl,
-                        &MSSM::matrixVirt_ug_suLgl,
-                        &MSSM::matrixSoft_ug_suLglg_finite,
-                        &MSSM::matrixHard_ug_suLglg,
-                        {&MSSM::matrixHard_gg_suLglubar, nullptr,
-                         &MSSM::matrixHard_gg_suLglubar_DS,
-                         &MSSM::matrixHard_gg_suLglubar_DS_res45, nullptr,
-                         &MSSM::matrixHard_gg_suLglubar_DSgl,
-                         &MSSM::matrixHard_gg_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_uubar_suLglubar,
-                         &MSSM::matrixHard_uubar_suLglubar_DR,
-                         &MSSM::matrixHard_uubar_suLglubar_DS,
-                         &MSSM::matrixHard_uubar_suLglubar_DS_res45,
-                         &MSSM::matrixHard_uubar_suLglubar_DRgl,
-                         &MSSM::matrixHard_uubar_suLglubar_DSgl,
-                         &MSSM::matrixHard_uubar_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_ddbar_suLglubar,
-                         &MSSM::matrixHard_ddbar_suLglubar_DR,
-                         &MSSM::matrixHard_ddbar_suLglubar_DS,
-                         &MSSM::matrixHard_ddbar_suLglubar_DS_res45,
-                         &MSSM::matrixHard_ddbar_suLglubar_DRgl,
-                         &MSSM::matrixHard_ddbar_suLglubar_DSgl,
-                         &MSSM::matrixHard_ddbar_suLglubar_DSgl_res35},
-                        {&MSSM::matrixHard_uu_suLglu,
-                         &MSSM::matrixHard_uu_suLglu_DR,
-                         &MSSM::matrixHard_uu_suLglu_DS,
-                         &MSSM::matrixHard_uu_suLglu_DS_res45},
-                        {&MSSM::matrixHard_ud_suLgld,
-                         &MSSM::matrixHard_ud_suLgld_DR,
-                         &MSSM::matrixHard_ud_suLgld_DS,
-                         &MSSM::matrixHard_ud_suLgld_DS_res45},
-                        {&MSSM::matrixHard_udbar_suLgldbar,
-                         &MSSM::matrixHard_udbar_suLgldbar_DR,
-                         &MSSM::matrixHard_udbar_suLgldbar_DS,
-                         &MSSM::matrixHard_udbar_suLgldbar_DS_res45}},
-                     dS, dC, dS0);
+                  squark_gluino(mssm, mssm_params, mssm_squark_gluino_mes(), dS,
+                                dC, dS0);
                   break;
                default:
                   console->error(

@@ -135,4 +135,19 @@ set(MSSM_MATRIX_ELEMENTS
    mssm_uubar_suLsuRdaggerg_soft_dp.cpp
    mssm_uubar_suLsuRdaggerg_soft_finite.cpp
    mssm_uubar_suLsuRdaggerg_soft_sp.cpp
+
+   # correlated Borns for Catani-Seymour dipoles
+   mssm_ddbar_suLsuLdagger_correlated_born_matrix.cpp
+   mssm_gg_glgl_correlated_born_matrix.cpp
+   mssm_gg_suLsuLdagger_correlated_born_matrix.cpp
+   mssm_ud_suLsdL_correlated_born_matrix.cpp
+   mssm_ud_suLsdR_correlated_born_matrix.cpp
+   mssm_udbar_suLsdLdagger_correlated_born_matrix.cpp
+   mssm_udbar_suLsdRdagger_correlated_born_matrix.cpp
+   mssm_ug_suLgl_correlated_born_matrix.cpp
+   mssm_uu_suLsuL_correlated_born_matrix.cpp
+   mssm_uu_suLsuR_correlated_born_matrix.cpp
+   mssm_uubar_glgl_correlated_born_matrix.cpp
+   mssm_uubar_suLsuLdagger_correlated_born_matrix.cpp
+   mssm_uubar_suLsuRdagger_correlated_born_matrix.cpp
 )

@@ -23,6 +23,12 @@ namespace {
 // evaluated in parallel
 constexpr int nvec_ {10'000};
 
+/// With dipoles, points with 2 p_a.p_5/shat below this are left out: the
+/// cancellation between matrix element and dipoles is lost to rounding errors
+/// there (from ~1e-13). For sgluon pairs the cross section doesn't change
+/// between 1e-8 and 1e-11
+constexpr double min_invariant = 1e-10;
+
 // x[*nvec][*ndim] and f[*nvec][*ncomp]
 int forwarder(const int*, const double xx[][7],
    const int*, double ff[], void *userdata,
@@ -87,6 +93,24 @@ XSection_HnonC::XSection_HnonC(
    }
 }
 
+XSection_HnonC::XSection_HnonC(
+   XSectionParameters const &parameters, double m1, double m2,
+   std::function<double(double, Momenta const &)> f, Dipoles dipoles,
+   std::vector<std::array<int, 3>> const &flav, int integration_precision,
+   int integration_verbosity, std::optional<DiagramSubtraction> ds)
+    : XSection_HnonC{parameters,
+                     m1,
+                     m2,
+                     std::move(f),
+                     /*dS*/ 1.,
+                     /*dC*/ 1.,
+                     flav,
+                     integration_precision,
+                     integration_verbosity,
+                     std::move(ds)} {
+   dipoles_ = std::move(dipoles);
+}
+
 std::array<double, 3> XSection_HnonC::integrate(
    std::optional<std::array<double, 3>> const &soft_collinear,
    double accuracy_scale) {
@@ -106,8 +130,9 @@ std::array<double, 3> XSection_HnonC::integrate(
    static constexpr long long int neval_max {1'000'000'000'000};
 
    // technical (Vegas specific) stuff
-   static constexpr int nstart = 200'000;
-   static constexpr int nincrease = 10'000;
+   // without the large cancellation against S+HC fewer points are needed
+   const int nstart = dipoles_ ? 50'000 : 200'000;
+   const int nincrease = dipoles_ ? 25'000 : 10'000;
    static constexpr int nbatch = nvec_;
    static constexpr int gridno = 0;
    static constexpr int seed = 0;
@@ -150,7 +175,7 @@ std::array<double, 3> XSection_HnonC::integrate(
    // far more than needed. The accuracy is then absolute, the relative one
    // times |S+HC|, shared by the channels.
    double accuracy_reference = 0.;
-   if (ds_ && soft_collinear) {
+   if (ds_ && soft_collinear && !dipoles_) {
       accuracy_reference = std::abs((*soft_collinear)[0]);
    }
    // A channel without a Born is usually tiny: an accuracy relative to its own
@@ -218,28 +243,46 @@ std::array<double, 3> XSection_HnonC::integrate(
  *  3-body kinematics based on
  *  http://www.t39.ph.tum.de/T39_files/T39_people_files/duell_files/Dipl-MultiPion.pdf
  */
+std::array<double, 2> XSection_HnonC::sample_tau(double x) const {
+   if (dipoles_) {
+      // tau = tau_min/(1 - b^2), b the velocity of the final state for equal
+      // masses
+      const double tau_min = s_threshold() / Sqr(sqrtS_);
+      const double b_max = std::sqrt(1. - tau_min);
+      const double tau = tau_min / (1. - Sqr(b_max * x));
+      return {tau, 2. * Sqr(b_max) * x * Sqr(tau) / tau_min};
+   }
+   // logarithmic
+   const double tau = std::exp((1. - x) * log_tau_min_);
+   return {tau, -tau * log_tau_min_};
+}
+
 std::optional<XSection_HnonC::PhaseSpacePoint>
 XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double m1_sqr = Sqr(m1_), m2_sqr = Sqr(m2_);
    const double S = Sqr(sqrtS_);
 
-   // tau = x1 x2, logarithmic
-   const double tau = std::exp((1. - xx[5]) * log_tau_min_);
+   const auto [tau, jac_x] = sample_tau(xx[5]);
    const double shat = tau * S;
    const double shat_sqrt = std::sqrt(shat);
-   const double jac_x = -tau * log_tau_min_;
 
    PhaseSpacePoint ps;
 
-   // parton energy, logarithmic
-   const double Ej_min = 0.5*dS_*shat_sqrt;
+   // parton energy: logarithmic, or with dipoles Ej ~ xx[0]^2
    const double Ej_max = 0.5*(shat - s_threshold())/shat_sqrt;
-   if (Ej_max <= Ej_min) {
-      return std::nullopt;
+   double Ej = 0., jac_Ej = 0.;
+   if (dipoles_) {
+      Ej = Ej_max * Sqr(xx[0]);
+      jac_Ej = 2. * Ej_max * xx[0];
+   } else {
+      const double Ej_min = 0.5 * dS_ * shat_sqrt;
+      if (Ej_max <= Ej_min) {
+         return std::nullopt;
+      }
+      const double log_Ej = std::log(Ej_max / Ej_min);
+      Ej = Ej_min * std::exp(log_Ej * xx[0]);
+      jac_Ej = Ej * log_Ej;
    }
-   const double log_Ej = std::log(Ej_max/Ej_min);
-   const double Ej = Ej_min*std::exp(log_Ej*xx[0]);
-   const double jac_Ej = Ej*log_Ej;
 
    // Particles 1 and 2 recoil against the parton as a system of invariant
    // mass^2 c. Particle 1 is generated in its rest frame, at the polar angle
@@ -264,14 +307,18 @@ XSection_HnonC::phase_space(XSection_HnonC::Point const &xx) const {
    const double p1_par = -(gamma*pstar*cos_star + gamma_beta*E1star);
    const double p1_perp = pstar*sin_star;
 
-   // parton polar angle, logarithmic towards both beams
-   const double log_dC = -log_dC_;
+   // parton polar angle, logarithmic towards both beams; with dipoles y is
+   // quadratic in xx[2]
    const bool forward = xx[2] < 0.5;
+   const double t = 2. * (forward ? xx[2] : 1. - xx[2]);
    // y = 1 - cos for forward, 1 + cos for backward partons, in [dC, 1]
-   const double y = dC_*std::exp(2.*log_dC*(forward ? xx[2] : 1. - xx[2]));
+   const double y = dipoles_ ? Sqr(t) : dC_ * std::exp(-log_dC_ * t);
+   if (dipoles_ && Ej * y < min_invariant * shat_sqrt) {
+      return std::nullopt;
+   }
    const double cos5 = forward ? 1. - y : y - 1.;
    const double sin5 = std::sqrt(y*(2. - y));
-   const double jac_cos = 2.*log_dC*y;
+   const double jac_cos = dipoles_ ? 4. * t : -2. * log_dC_ * y;
 
    const double sin_phi5 = std::sin(two_pi*xx[3]), cos_phi5 = std::cos(two_pi*xx[3]);
    const double sin_psi = std::sin(two_pi*xx[4]), cos_psi = std::cos(two_pi*xx[4]);
@@ -350,10 +397,11 @@ XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
    const double gamma = ds_->mass*ds_->width;
 
    PhaseSpacePoint ps;
-   ps.tau = std::exp((1. - xx[5]) * log_tau_min_);
+   const auto [tau, jac_x] = sample_tau(xx[5]);
+   ps.tau = tau;
    ps.v_tail = xx[6];
    ps.shat = ps.tau * S;
-   ps.jac_x = -ps.tau * log_tau_min_;
+   ps.jac_x = jac_x;
    const double shat_sqrt = std::sqrt(ps.shat);
 
    // s of the resonance
@@ -394,17 +442,18 @@ XSection_HnonC::resonant_phase_space(XSection_HnonC::Point const &xx,
 double XSection_HnonC::density_channel0(PhaseSpacePoint const& ps) const {
    auto const& p = ps.p;
    const double shat_sqrt = std::sqrt(ps.shat);
-   const double Ej_min = 0.5*dS_*shat_sqrt;
    const double Ej_max = 0.5*(ps.shat - s_threshold())/shat_sqrt;
    const double Ej = p[4][0];
    const double y = 1. - std::abs(p[4][3])/Ej;
-   if (Ej < Ej_min || Ej > Ej_max || y < dC_) {
+   if (Ej > Ej_max || !in_hard_region(ps)) {
       return 0.;
    }
    const double c = ps.shat - 2.*shat_sqrt*Ej;
    const double jac_E1 = Ej*std::sqrt(kallen_final(c))/c; // E1_max - E1_min
-   const double jac_Ej = Ej*std::log(Ej_max/Ej_min);
-   const double jac_cos = -2. * log_dC_ * y;
+   const double jac_Ej = dipoles_
+                            ? 2. * std::sqrt(Ej_max * Ej)
+                            : Ej * std::log(Ej_max / (0.5 * dS_ * shat_sqrt));
+   const double jac_cos = dipoles_ ? 4. * std::sqrt(y) : -2. * log_dC_ * y;
    return pi/(jac_Ej*jac_E1*jac_cos);
 }
 
@@ -436,6 +485,9 @@ double XSection_HnonC::theta_lo(DiagramSubtraction::Resonance const &r) const {
 bool XSection_HnonC::in_hard_region(PhaseSpacePoint const& ps) const {
    auto const& p = ps.p;
    const double Ej = p[4][0];
+   if (dipoles_) {
+      return Ej - std::abs(p[4][3]) >= min_invariant * std::sqrt(ps.shat);
+   }
    return Ej >= 0.5*dS_*std::sqrt(ps.shat) && std::abs(p[4][3]) <= (1. - dC_)*Ej;
 }
 
@@ -501,9 +553,13 @@ double XSection_HnonC::subtraction_term(PhaseSpacePoint const& ps, DiagramSubtra
 }
 
 double XSection_HnonC::weight(PhaseSpacePoint const& ps) const {
-   const double ME2 = f(alphas_, ps.p);
+   double ME2 = f(alphas_, ps.p);
    assert(!std::isnan(ME2));
-   if (ME2 < 0) {
+   if (dipoles_) {
+      if (dipoles_->sum) {
+         ME2 -= dipoles_->sum(alphas_, ps.p);
+      }
+   } else if (ME2 < 0) {
       spdlog::get("console")->debug("2->3 |M|^2 is negative: {:.1e}", ME2);
       return 0.;
    }

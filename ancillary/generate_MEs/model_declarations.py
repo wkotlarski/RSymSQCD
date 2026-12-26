@@ -4,9 +4,10 @@
 Usage: model_declarations.py <model> <dir> [--cmake]
 
 Reads the generated files <dir>/<model lower case>_*.cpp, which define member
-functions `double <Model>::matrix...(...) const {`, and prints their
+functions `double <Model>::matrix...(...) const {` (matrixCorrelated_* return
+std::array<double, 3>), and prints their
 declarations for the class in include/models/<Model>.hpp, grouped by kind
-(Born, virtual, soft, hard), or with --cmake the file list for
+(Born, correlated Born, virtual, soft, hard), or with --cmake the file list for
 src/models/<Model>/matrix_elements.cmake.
 """
 
@@ -51,13 +52,13 @@ def main():
         for f in files:
             print("   " + f.name)
         return
-    pattern = re.compile(r"double\s+" + model + r"::(\w+)\s*\((.*?)\)\s*const\s*\{", re.S)
+    pattern = re.compile(r"(double|std::array<double, 3>)\s+" + model + r"::(\w+)\s*\((.*?)\)\s*const\s*\{", re.S)
     decls = {}
     for f in files:
-        for name, params in pattern.findall(f.read_text()):
+        for result, name, params in pattern.findall(f.read_text()):
             types = ", ".join(param_type(p) for p in split_params(params))
-            decls[name] = f"double {name}({types}) const;"
-    for kind in ("matrixTree_", "matrixVirt_", "matrixSoft_", "matrixHard_"):
+            decls[name] = f"{result} {name}({types}) const;"
+    for kind in ("matrixTree_", "matrixCorrelated_", "matrixPolarisation_", "matrixVirt_", "matrixSoft_", "matrixHard_"):
         names = sorted(n for n in decls if n.startswith(kind))
         if names:
             print(f"   // {kind[:-1]}")

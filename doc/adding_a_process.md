@@ -6,7 +6,8 @@
    colours and spins, symmetry factor, helicity factor of external fermions, and the masses.
 2. **Matrix elements.** Run the scripts ([matrix_elements.md](matrix_elements.md)), copy the files to `src/models/<Model>/`, list them in `matrix_elements.cmake` and
    declare the functions in `include/models/<Model>.hpp` (`model_declarations.py` writes the declarations).
-3. **Channels.** Write the channel list: one entry per initial state, including the channels that start with the real emission. Check the flavour weights
+3. **Channels.** Write the channel list: one entry per initial state, including the channels that start with the real emission. Add the correlated Borns to
+   `src/models/<Model>/correlated_borns.cpp`; `test/dipole_limits.cpp` checks them and the flags `swapped`. Check the flavour weights
    ([overview.md](overview.md#flavour-weights)). Select the list in `src/main.cpp`.
 4. **Run card.** Add the process to `run_card.ini`, with its models in brackets; `test/template_card.rb` tests every line.
 5. **Tests.** Add a card to `test/run_cards`, a reference result to `test/ref_outputs` and both to the tables in `test/CMakeLists.txt`; add the matrix elements to
