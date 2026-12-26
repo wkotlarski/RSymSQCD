@@ -48,11 +48,10 @@ int resolved_digits(double value, double error) {
    return digits;
 }
 
-/// one line "label: value ± error unit" of a block of results
+/// one line "label: value ± error" of a block of results
 struct Row {
    std::string_view label;
    double value, error;
-   std::string_view unit{" fb"};
 };
 
 /// prints the title and the rows below a separator as wide as the widest row,
@@ -70,9 +69,8 @@ void print_block(std::string_view title, std::vector<Row> const &rows,
    std::vector<std::string> lines;
    std::size_t width = 0;
    for (Row const &r : rows) {
-      lines.push_back(fmt::format("{:>{}}: {: .{}e} ± {:.1e}{}", r.label,
-                                  label_width, r.value, digits - 1, r.error,
-                                  r.unit));
+      lines.push_back(fmt::format("{:>{}}: {: .{}e} ± {:.1e}", r.label,
+                                  label_width, r.value, digits - 1, r.error));
       // ± is one column wide but two bytes long
       width = std::max(width, lines.back().size() - 1);
    }
@@ -150,12 +148,12 @@ void print_with_title(std::string const &title, ChannelResult const &c) {
 } // namespace
 
 void print_to_terminal(ChannelResult const &c) {
-   print_with_title(fmt::format("Results for subprocess {}", c.channel_name),
-                    c);
+   print_with_title(
+      fmt::format("Results for subprocess {} [fb]", c.channel_name), c);
 }
 
 void print_sum_to_terminal(ChannelResult const &sum) {
-   print_with_title("Sum over subprocesses", sum);
+   print_with_title("Sum over subprocesses [fb]", sum);
 }
 
 void xsec_to_json(
@@ -201,9 +199,9 @@ void print_to_terminal(Totals const &t) {
       rows.push_back({"NLO", t.nlo->at(0), t.nlo->at(1)});
    }
    if (t.k) {
-      rows.push_back({"NLO/LO", t.k->at(0), t.k->at(1), ""});
+      rows.push_back({"NLO/LO", t.k->at(0), t.k->at(1)});
    }
-   print_block("Total cross section", rows);
+   print_block("Total cross section [fb]", rows);
 }
 
 void totals_to_json(nlohmann::json &j, Totals const &t) {
