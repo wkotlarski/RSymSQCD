@@ -90,7 +90,7 @@ The program uses all cores. The environment variable `CUBACORES` limits the numb
 
 ### On-shell squarks and gluinos
 
-In the real emission an intermediate gluino or squark can go on shell, e.g. u g → ũL g̃ with g̃ → ũR u̅ for a gluino heavier than the squarks. That is another process, squark-gluino production with a decay, and has to be taken out. By default this is done by diagram subtraction (`scheme = DS`), where `width_over_mass` = Γ/m regulates the resonance; the results should not depend on it as long as it is small. The alternative is diagram removal (`scheme = DR`), which leaves out the resonant diagrams and has no such parameter, but isn't available for all channels. The two differ by the interference with the resonant diagrams, which is a difference between schemes, not an error. The program says at the start whether a particle can go on shell and which scheme it uses.
+In the real emission an intermediate gluino or squark can go on shell, e.g. u g → ũL g̃̄ with g̃̄ → ũR u̅ (MRSSM) for a gluino heavier than the squarks. That is another process, squark-gluino production with a decay, and has to be taken out. By default this is done by diagram subtraction (`scheme = DS`), where `width_over_mass` = Γ/m regulates the resonance; the results should not depend on it as long as it is small. The alternative is diagram removal (`scheme = DR`), which leaves out the resonant diagrams and has no such parameter, but isn't available for all channels. The two differ by the interference with the resonant diagrams, which is a difference between schemes, not an error. The program says at the start whether a particle can go on shell and which scheme it uses.
 
 ### Output
 
@@ -121,6 +121,10 @@ The JSON file has the same numbers in full precision and what is needed to repea
 * `cross sections`: the same for `tree` (Born), `virtual`, `SC` (S+HC) and `HnonC` (HnC) of every channel
 * `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
 * `units`: the unit of the cross sections, fb
+
+## Documentation of the code
+
+[`doc/`](doc/README.md) explains how the program works inside: source layout, integration, treatment of on-shell resonances, conventions of the matrix elements, how to add a process, and the tests.
 
 ## Models
 
