@@ -198,6 +198,7 @@ int run(int argc, char *argv[]) {
       console->error("{}: {}", card, e.what());
       return 1;
    }
+   console->info("Model {}, process {} at {}", rc.model, rc.process, rc.order);
 
    try {
       const auto library =
@@ -389,10 +390,30 @@ int run(int argc, char *argv[]) {
       // throws if the scheme (DR, DS) isn't available for a channel: before
       // the first integration, not after minutes
       if (nlo && enable_hard && !list_subprocesses) {
+         int n_channels = 0, n_ds = 0, n_dr = 0;
          for (auto const &ch : channels) {
             if (selected(ch)) {
-               select_hard_me(ch.hard);
+               const auto [me, subtraction] = select_hard_me(ch.hard);
+               ++n_channels;
+               if (subtraction) {
+                  ++n_ds;
+               } else if (me != ch.hard.no_dr) {
+                  ++n_dr;
+               }
             }
+         }
+         const std::string resonances =
+            "On-shell resonances in the real emission: ";
+         if (n_ds > 0) {
+            console->info("{}diagram subtraction (DS) with Γ/m = {} in {} of "
+                          "{} channels",
+                          resonances, rc.width_over_mass, n_ds, n_channels);
+         } else if (n_dr > 0) {
+            console->info("{}diagram removal (DR) in {} of {} channels",
+                          resonances, n_dr, n_channels);
+         } else {
+            console->info("{}none, no diagram subtraction or removal",
+                          resonances);
          }
       }
       // Channels with real emission only (no S+HC) come last: the absolute
