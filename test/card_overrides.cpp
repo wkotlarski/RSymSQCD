@@ -126,6 +126,20 @@ TEST(RunCard, ReadsValuesAndDefaults) {
    EXPECT_DOUBLE_EQ(c.delta, 0.);
 }
 
+TEST(RunCard, ReadsInfraredMethod) {
+   const std::string card =
+      "[collider]\nsqrt_s = 13e3\npdf = MMHT2014nlo68cl\nmu_r = 1e3\n"
+      "mu_f = 1e3\n[process]\nmodel = Sgluons\nprocess = pp_OO\n"
+      "order = NLO\n[masses]\nsgluon = 1e3\ntop = 172\n";
+   const std::string dipoles = "[technical]\nir_method = dipoles\n";
+   EXPECT_EQ(read_run_card(parse(card)).ir_method, IRMethod::Slicing);
+   EXPECT_EQ(read_run_card(parse(card + dipoles)).ir_method, IRMethod::Dipoles);
+   EXPECT_NE(error_of(card + "[technical]\nir_method = FKS\n").find("FKS"),
+             std::string::npos);
+   // only sgluon pairs
+   EXPECT_NE(error_of(mrssm_card + dipoles).find("pp_OO"), std::string::npos);
+}
+
 TEST(RunCard, ReadsDiagramSubtraction) {
    const auto c = read_run_card(
       parse(mrssm_card +

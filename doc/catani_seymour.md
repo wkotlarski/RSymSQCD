@@ -1,7 +1,7 @@
 # Catani-Seymour subtraction (in preparation for version 2.0)
 
 Status (2026-12-26): the library has the unintegrated and the integrated dipoles, with unit tests, and p p → O O in the sgluon simplified model reproduces the slicing results in all channels
-(below). The program doesn't use any of it yet, and neither the library nor the tests are in CMake.
+(below). The program uses it for sgluon pairs (`ir_method = dipoles` in `[technical]`, MRSSM and simplified model); all other processes use slicing.
 
 ## Check: p p → O O at NLO
 
@@ -135,13 +135,53 @@ It has all four types of unintegrated dipoles, I(ε) for them, and was tested wi
 
 So the formulas here are taken from the papers. The crate is useful as a second implementation of the final-final functions.
 
+## In the program
+
+`ir_method = dipoles` is allowed for `pp_OO` only (`read_run_card`). A channel supports it if its `NLOChannel::dipoles` returns a `DipoleProcess`: the Born and the
+splittings of the two incoming partons with their correlated Borns (`src/models/sgluon_pair_correlations.cpp`), the virtual and the real matrix element.
+`XSection_Dipoles` integrates it for two massive particles of any masses. The parts take the places of those of slicing in the output, with other names on the screen:
+
+| JSON | on the screen | content | integration |
+| --- | --- | --- | --- |
+| `virtual` | Virtual + I | V + B⊗I | as V in slicing, in forked processes |
+| `SC` | K + P | B⊗(K + P) with the PDF counterterms | adaptive in τ and x, fixed Gauss rule in rapidity |
+| `HnonC` | Real - dipoles | R − ΣD | Vegas in 5 dimensions, in threads; points with 2 p_a·p_5/ŝ < 1e-10 are left out |
+
+The accuracy `--precision-hard` is relative to the largest part of the channel, as R − ΣD can be close to 0; without the other parts (`--enable-virt=0` etc.) it is relative to
+R − ΣD itself, which takes much longer. The entry `technical parameters/ir_method` of the JSON file tells the method.
+
+### Time and accuracy compared with slicing (2026-12-26)
+
+p p → O O, simplified model, all channels, setup of the table above (δ_S = 1e-5, δ_C = 1e-7), Collier, 16 cores, on a busy machine (use the ratios only). The last column is the
+deviation from a run with dipoles and `--precision-hard=5`, 64.23165(52) fb.
+
+| m_O = μ_R = μ_F = 1000 GeV | NLO [fb] | quoted error | CPU [s] | wall time [s] | deviation |
+| --- | --- | --- | --- | --- | --- |
+| dipoles, hard 3 | 64.215(22) | 3.4e-4 | 3.8 | 2.9 | −2.6e-4 |
+| dipoles, hard 4 | 64.2315(35) | 5.4e-5 | 4.3 | 3.0 | −2e-6 |
+| dipoles, hard 5 | 64.23165(52) | 8.1e-6 | 25 | 35 | |
+| slicing, hard 2 | 64.2(41) | 6.4e-2 | 50 | 9 | −3.8e-4 |
+| slicing, hard 3 | 64.20(48) | 7.5e-3 | 51 | 10 | −5.4e-4 |
+| slicing, hard 4 | 64.239(88) | 1.4e-3 | 65 | 19 | 1.1e-4 |
+
+With the default accuracy (hard 4) at the four points of the first table dipoles need 12-16 times less CPU time and 4.6-6.4 times less wall time, and quote errors 17-25 times smaller.
+Slicing doesn't reach the quoted error of dipoles in a reasonable time, but its real errors are much smaller than the quoted ones (last column): for a real accuracy of a few 1e-4 the advantage is
+a factor of about 13 in CPU time. Two reasons:
+
+- S+HC costs about 10 s of CPU time per channel, which `--precision-sc=4` instead of 6 hardly changes; K + P costs 0.3-0.7 s. The luminosities with two momentum fractions of S+HC could probably be made
+  faster; this part of the advantage isn't one of the method.
+- The hard part of slicing is large and cancels S+HC: 896 fb against a correction of 26 fb for g g, R − ΣD is 1.2 fb.
+
+Slicing also has a cutoff error. For g g → O O at 13 TeV (MMHT2014, card `pp_OO_1000_NLO.ini`), slicing minus dipoles is −0.242 fb (−5e-3) at δ_S = 1e-3, −0.032 fb (−7e-4) at 1e-4
+and 0.002-0.009 fb at 1e-5 and 1e-6 (within the noise), independently of δ_C. In both models: the MRSSM differs by the same −0.032 fb at 1e-4.
+
 ## Steps
 
 1. Done: `libs/catani_seymour/test/dipoles.cpp` (mapped momenta, soft and collinear limits) and q q̄ → O O.
 2. Done: sgluon pairs in the simplified model, all channels, with correlated Borns written by hand; compared with slicing.
 3. Done: the integrated dipoles in the library, also for gluinos and unequal masses.
-4. Integration of the sgluon pair in the program, and the time at equal accuracy compared with slicing. Write out the correlated Borns in the generator, checked against those by hand.
+4. Done: the sgluon pair in the program, and the time compared with slicing (above). Left: write out the correlated Borns in the generator, checked against those by hand.
 5. Squark pairs (with DS), gluino pairs, squark + gluino.
 6. Optional: dipoles restricted by a parameter α, whose independence is a strong check of I, K and P.
 
-Go on to step 5 only if step 4 shows an advantage in accuracy, speed or simplicity.
+The condition for step 5, an advantage in accuracy, speed or simplicity in step 4, is met.

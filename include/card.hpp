@@ -1,6 +1,8 @@
 #ifndef RSYMSQCD_CARD_HPP
 #define RSYMSQCD_CARD_HPP
 
+#include "ir_method.hpp"
+
 #include <boost/property_tree/ptree_fwd.hpp>
 
 #include <optional>
@@ -48,7 +50,8 @@ enum class Scheme {
 ///   [technical]  optional: delta_s (1e-5), delta_c (1e-6), scheme (DS),
 ///                width_over_mass (1e-3, not allowed with scheme = DR),
 ///                loop_library (LoopTools or Collier; default: Collier if built
-///                in)
+///                in), ir_method (slicing or dipoles, only for pp_OO; default:
+///                slicing)
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]
@@ -74,6 +77,7 @@ struct RunCard {
    double width_over_mass = 1e-3; ///< Gamma/m with DS, 0 with DR
    std::optional<std::string>
       loop_library; ///< "LoopTools" or "Collier"; empty: the default
+   IRMethod ir_method = IRMethod::Slicing;
    // [developer]
    int eta_sign = -1;
    double delta = 0.;
@@ -87,6 +91,8 @@ struct RunCard {
 
 /// "DR" or "DS"
 std::string to_string(Scheme);
+/// "slicing" or "dipoles"
+std::string to_string(IRMethod);
 
 /// Reads and checks a run card: unknown sections or keys, missing, malformed
 /// or out-of-range values, masses the model doesn't need, and cards in the

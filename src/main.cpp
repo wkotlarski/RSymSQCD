@@ -376,10 +376,23 @@ int run(int argc, char *argv[]) {
                            double dS, double dC, double dS0) {
       using M = std::decay_t<decltype(model)>;
       const HardSelection<M> select_hard_me = select;
-      const ChannelSettings settings {parameters, dS, dC, dS0,
-         born_precision, virt_precision, sc_precision, hard_precision,
-         born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity,
-         enable_born, enable_virt, enable_sc, enable_hard};
+      const ChannelSettings settings{parameters,
+                                     dS,
+                                     dC,
+                                     dS0,
+                                     born_precision,
+                                     virt_precision,
+                                     sc_precision,
+                                     hard_precision,
+                                     born_verbosity,
+                                     virt_verbosity,
+                                     sc_verbosity,
+                                     hard_verbosity,
+                                     enable_born,
+                                     enable_virt,
+                                     enable_sc,
+                                     enable_hard,
+                                     rc.ir_method};
       if (!list_subprocesses && m3 + m4 >= rc.sqrt_s) {
          console->warn("The final state ({} GeV) isn't below sqrt_s = {} GeV: "
                        "the cross section is 0",
@@ -482,7 +495,7 @@ int run(int argc, char *argv[]) {
    // sgluon pairs (mass m) at LO or NLO
    auto sgluon_pair = [&](auto const &model, double m, auto const &mes,
                           bool nlo, double dS, double dC, double dS0) {
-      run_channels(model, m, m, no_resonance, sgluon_pair_channels(mes, nlo),
+      run_channels(model, m, m, no_resonance, sgluon_pair_channels(mes, nlo, m),
                    nlo, dS, dC, dS0);
    };
    // squark + gluino at NLO
@@ -666,11 +679,15 @@ int run(int argc, char *argv[]) {
          // the threshold
          constexpr double dS0 = 1e-9;
          const double dC = rc.delta_c;
-         spdlog::get("console")->info(
-            "Using phase space slicing parameters δS={0} and δC={1}", dS, dC);
-         if (dC > dS) {
-            spdlog::get("console")->warn(
-               "Warning: δC should be always << than δS");
+         if (rc.ir_method == IRMethod::Dipoles) {
+            console->info("Using Catani-Seymour subtraction");
+         } else {
+            console->info(
+               "Using phase space slicing parameters δS={0} and δC={1}", dS,
+               dC);
+            if (dC > dS) {
+               console->warn("Warning: δC should be always << than δS");
+            }
          }
       switch(model) {
          case Model::MRSSM:
@@ -839,6 +856,7 @@ int run(int argc, char *argv[]) {
          {"dC", dC},
          {"WidthOverMass", rc.signed_width_over_mass()},
          {"scheme", to_string(rc.scheme)},
+         {"ir_method", to_string(rc.ir_method)},
          {"eta_sign", rc.eta_sign},
          {"delta", rc.delta},
          {"loop_library",
@@ -854,6 +872,7 @@ int run(int argc, char *argv[]) {
    // the parts summed over the channels, then LO, NLO and K
    ChannelResult total;
    total.channel_name = "the sum over subprocesses";
+   total.ir_method = rc.ir_method;
    for (ChannelResult const &ch : allChannels) {
       xsec_to_json(j, ch);
       total.b += ch.b;

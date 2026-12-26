@@ -76,6 +76,10 @@ apply_card_overrides(boost::property_tree::ptree &card,
    return applied;
 }
 
+std::string to_string(IRMethod method) {
+   return method == IRMethod::Slicing ? "slicing" : "dipoles";
+}
+
 std::string to_string(Scheme scheme) {
    return scheme == Scheme::DS ? "DS" : "DR";
 }
@@ -156,7 +160,8 @@ const std::map<std::string, std::set<std::string>> card_keys{
    {"process", {"model", "process", "order", "squark_flavours"}},
    {"masses", {"squarks", "gluino", "top", "pseudoscalar_sgluon", "sgluon"}},
    {"technical",
-    {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library"}},
+    {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library",
+     "ir_method"}},
    {"developer", {"eta_sign", "delta"}}};
 
 /// the masses each model needs (and allows)
@@ -271,6 +276,18 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
          r.error("technical.width_over_mass is only for scheme = DS");
       }
       c.width_over_mass = 0.;
+   }
+
+   if (const auto method = r.string("technical.ir_method", false)) {
+      if (*method == "dipoles") {
+         c.ir_method = IRMethod::Dipoles;
+         if (c.process != "pp_OO") {
+            r.error("technical.ir_method = dipoles is only available for "
+                    "process = pp_OO");
+         }
+      } else if (*method != "slicing") {
+         r.error("technical.ir_method = " + *method + ": slicing or dipoles");
+      }
    }
 
    if (const auto library = r.string("technical.loop_library", false)) {

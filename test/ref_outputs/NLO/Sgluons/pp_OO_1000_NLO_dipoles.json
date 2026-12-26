@@ -1,0 +1,158 @@
+{
+   "card": {
+      "collider": {
+         "mu_f": "1000",
+         "mu_r": "1000",
+         "pdf": "MMHT2014nlo68cl",
+         "sqrt_s": "13e+3"
+      },
+      "masses": {
+         "sgluon": "1000",
+         "top": "173"
+      },
+      "process": {
+         "model": "Sgluons",
+         "order": "NLO",
+         "process": "pp_OO"
+      },
+      "technical": {
+         "ir_method": "dipoles",
+         "scheme": "DR"
+      }
+   },
+   "cross sections": {
+      "gg->OO(+g)": {
+         "HnonC": {
+            "chi2_prob": 1.7836714281972807e-12,
+            "err": 0.00026143069894850774,
+            "res": 0.9842381774364182
+         },
+         "SC": {
+            "err": 1.7865367415088275e-05,
+            "res": 22.93684995088713
+         },
+         "tree": {
+            "err": 1.189032303611032e-05,
+            "res": 27.077941465432033
+         },
+         "virtual": {
+            "err": 1.7164103015513752e-06,
+            "res": -2.5746196119124143
+         }
+      },
+      "gq->OOq": {
+         "HnonC": {
+            "chi2_prob": 1.248556813493451e-12,
+            "err": 0.0002689665245809114,
+            "res": -0.5415280506768831
+         },
+         "SC": {
+            "err": 1.8727316001041515e-07,
+            "res": -2.055454080872365
+         },
+         "tree": {
+            "err": 0.0,
+            "res": 0.0
+         },
+         "virtual": {
+            "err": 0.0,
+            "res": 0.0
+         }
+      },
+      "gqbar->OOqbar": {
+         "HnonC": {
+            "chi2_prob": 0.38700813140492096,
+            "err": 0.00015630486889238514,
+            "res": -0.02724914889916967
+         },
+         "SC": {
+            "err": 7.824118336853653e-08,
+            "res": -0.21163724599614325
+         },
+         "tree": {
+            "err": 0.0,
+            "res": 0.0
+         },
+         "virtual": {
+            "err": 0.0,
+            "res": 0.0
+         }
+      },
+      "qqbar->OO(+g)": {
+         "HnonC": {
+            "chi2_prob": 1.4686464077898633e-12,
+            "err": 3.36081512094119e-05,
+            "res": 0.22282389736928732
+         },
+         "SC": {
+            "err": 7.958436617922474e-07,
+            "res": 1.1496609059658276
+         },
+         "tree": {
+            "err": 3.6421471971988215e-07,
+            "res": 3.406375740852051
+         },
+         "virtual": {
+            "err": 3.351257155738081e-06,
+            "res": 0.6498314457437474
+         }
+      }
+   },
+   "date": "2026-12-26T20:00:59+0100",
+   "format_version": 2,
+   "masses": {
+      "sgluon": 1000.0,
+      "top": 173.0
+   },
+   "mu_f": 1000.0,
+   "mu_r": 1000.0,
+   "pdf": "MMHT2014nlo68cl",
+   "process": "pp_OO",
+   "program": {
+      "git revision": "4c86a08fe590-dirty",
+      "name": "RSymSQCD",
+      "version": "1.0.0"
+   },
+   "settings": {
+      "enabled": {
+         "born": true,
+         "hard": true,
+         "sc": true,
+         "virt": true
+      },
+      "precision": {
+         "born": 6,
+         "hard": 5,
+         "sc": 6,
+         "virt": 4
+      },
+      "processes": 16,
+      "subprocess": ""
+   },
+   "sqrt(S)": 13000.0,
+   "technical parameters": {
+      "WidthOverMass": -1.0,
+      "dC": 1e-06,
+      "dS": 1e-05,
+      "delta": 0.0,
+      "eta_sign": -1,
+      "ir_method": "dipoles",
+      "loop_library": "Collier",
+      "scheme": "DR"
+   },
+   "totals": {
+      "K": {
+         "err": 1.3391323760662424e-05,
+         "res": 1.673556704586867
+      },
+      "LO": {
+         "err": 1.1895899893035264e-05,
+         "res": 30.484317206284086
+      },
+      "NLO": {
+         "err": 0.0004083200422475749,
+         "res": 51.017233445329516
+      }
+   },
+   "units": "fb"
+}

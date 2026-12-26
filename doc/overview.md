@@ -25,6 +25,7 @@ A process is data, not code. A channel is one partonic initial state with everyt
 | `born`, `virt`, `soft` | matrix elements; empty for a channel that starts with the real emission |
 | `kernels` | for each incoming parton the splitting kernel and the Born it factorises onto |
 | `hard` | real-emission matrix elements: with all diagrams, for DR and for DS (see [resonances.md](resonances.md)) |
+| `dipoles` | correlated Borns etc. for Catani-Seymour subtraction ([catani_seymour.md](catani_seymour.md)); empty if only slicing is available |
 
 The lists are in `src/models/MRSSM/channels.cpp` and `src/models/MSSM/channels.cpp` (squark and gluino pairs) and in
 `include/channel_lists.hpp` (squark + gluino and sgluon pairs, which several models share).
@@ -57,6 +58,7 @@ Five light flavours are built in (flavour sums, splitting functions, the gluon a
 | `src/card.cpp` | run card |
 | `include/nlo_channel.hpp`, `include/channel_lists.hpp` | channels |
 | `src/XSections/`, `src/quadrature.cpp`, `src/splitting_kernels.cpp` | integrators ([integration.md](integration.md)) |
+| `libs/catani_seymour/` | library of Catani-Seymour dipoles, independent of the program |
 | `src/loop_functions/` | interface to LoopTools and Collier |
 | `include/models/`, `src/models/<Model>/` | models; the files `<model>_*.cpp` are generated matrix elements |
 | `run_card.ini` | template run card, the only one that is distributed |

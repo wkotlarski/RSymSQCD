@@ -15,6 +15,8 @@ This is phase-space slicing with two cutoffs (Harris and Owens, hep-ph/0102128).
 than their sum. The sum depends on the cutoffs only through the terms neglected in the limits, which vanish for δ → 0; δ_C ≪ δ_S is assumed.
 Varying the cutoffs is a check of the matrix elements and of the integration.
 
+Sgluon pairs can also be calculated with Catani-Seymour subtraction, without cutoffs (`ir_method = dipoles`, [catani_seymour.md](catani_seymour.md)).
+
 The renormalisation scale enters in α_s and the virtual part, the factorisation scale in the PDFs and the collinear part.
 
 ## Luminosities
@@ -43,6 +45,7 @@ Two properties of PDF sets matter:
 | `XSection_Virt` | V | the same |
 | `XSection_SC` | S+HC | the same τ integral, over soft and Born functions times luminosities |
 | `XSection_HnonC` | HnC | Vegas (Cuba) in 6 dimensions, a 7th for diagram subtraction |
+| `XSection_Dipoles` | all but B, with `ir_method = dipoles` | see [catani_seymour.md](catani_seymour.md) |
 
 The first three are deterministic. Their errors are the differences of the Kronrod and the Gauss rules: conservative estimates, not standard
 deviations. The error of the hard part is statistical.

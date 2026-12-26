@@ -1,6 +1,7 @@
 #ifndef XSECTION_HNONC_H_
 #define XSECTION_HNONC_H_
 
+#include "LuminosityTable.hpp"
 #include "XSection.hpp"
 
 #include <array>
@@ -90,11 +91,6 @@ public:
    double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
-   /// the parton luminosity L(tau) from the table built in integrate(): the
-   /// matrix elements don't depend on the boost of the partonic system, so the
-   /// integral over its rapidity is done in the luminosity
-   double luminosity_table(double tau) const;
-   void build_luminosity_table();
    /// the integrand at one phase-space point, without the jacobian
    double weight(PhaseSpacePoint const&) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]
@@ -112,14 +108,7 @@ public:
    std::optional<DiagramSubtraction> ds_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
-   /// L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln L
-   /// is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b near
-   /// 1), and ln L (0 where L <= 0)
-   std::vector<double> lumi_, log_lumi_;
-   /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
-   /// around positive and of similar size), otherwise L
-   std::vector<char> interpolate_log_;
-   double logit_min_{}, logit_step_{};
+   LuminosityTable luminosity_table_; ///< L(tau), set in integrate()
    /// constants of the phase-space maps, set in integrate()
    double log_tau_min_{}, log_dC_{};
    /// theta_lo() for a resonance decaying into p[2] and p[3]

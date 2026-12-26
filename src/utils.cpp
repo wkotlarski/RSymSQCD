@@ -48,10 +48,17 @@ int resolved_digits(double value, double error) {
    return digits;
 }
 
-/// the two parts of phase-space slicing: soft + hard-collinear, with the PDF
-/// counterterms, and the rest of the real emission
-constexpr std::string_view soft_collinear_label = "Soft + collinear";
-constexpr std::string_view hard_label = "Hard, non-collinear";
+/// names of the parts of the NLO corrections
+struct PartLabels {
+   std::string_view virt, collinear, real;
+};
+constexpr PartLabels labels(IRMethod method) {
+   return method == IRMethod::Slicing
+             // soft + hard-collinear, with the PDF counterterms, and the rest
+             // of the real emission
+             ? PartLabels{"Virtual", "Soft + collinear", "Hard, non-collinear"}
+             : PartLabels{"Virtual + I", "K + P", "Real - dipoles"};
+}
 
 /// one line "label: value ± error" of a block of results
 struct Row {
@@ -95,20 +102,21 @@ void print_to_terminal(std::string const &title, std::string_view str,
                        std::array<double, 3> const &tree,
                        std::array<double, 3> const &virt,
                        std::array<double, 3> const &soft,
-                       std::array<double, 3> const &hard) {
+                       std::array<double, 3> const &hard, IRMethod method) {
+   const PartLabels part = labels(method);
    print_block(title,
                {{"Born", tree.at(0), tree.at(1)},
-                {"Virtual", virt.at(0), virt.at(1)},
-                {soft_collinear_label, soft.at(0), soft.at(1)},
-                {hard_label, hard.at(0), hard.at(1)},
+                {part.virt, virt.at(0), virt.at(1)},
+                {part.collinear, soft.at(0), soft.at(1)},
+                {part.real, hard.at(0), hard.at(1)},
                 {"Sum", tree.at(0) + virt.at(0) + hard.at(0) + soft.at(0),
                  std::sqrt(pow<2>(tree.at(1)) + pow<2>(virt.at(1)) +
                            pow<2>(hard.at(1)) + pow<2>(soft.at(1)))}},
                true);
    warn_if_unreliable(str, "Born", tree);
-   warn_if_unreliable(str, "Virtual", virt);
-   warn_if_unreliable(str, soft_collinear_label, soft);
-   warn_if_unreliable(str, hard_label, hard);
+   warn_if_unreliable(str, part.virt, virt);
+   warn_if_unreliable(str, part.collinear, soft);
+   warn_if_unreliable(str, part.real, hard);
 }
 
 void print_to_terminal(std::string const &title, std::string_view str,
@@ -143,7 +151,7 @@ void print_with_title(std::string const &title, ChannelResult const &c) {
    constexpr std::array<double, 3> zero{0., 0., 0.};
    if (c.v || c.s || c.h) {
       print_to_terminal(title, c.channel_name, c.b, c.v.value_or(zero),
-                        c.s.value_or(zero), c.h.value_or(zero));
+                        c.s.value_or(zero), c.h.value_or(zero), c.ir_method);
    } else {
       print_to_terminal(title, c.channel_name, c.b);
    }

@@ -6,6 +6,7 @@
 // channels (see src/models/MSSM/channels.cpp).
 
 #include "XSections/XSection.hpp"
+#include "XSections/XSection_Dipoles.hpp"
 #include "XSections/XSection_HnonC.hpp"
 #include "XSections/XSection_SC.hpp"
 #include "XSections/XSection_Tree.hpp"
@@ -101,6 +102,9 @@ struct NLOChannel {
    std::array<CollinearKernel<Model>, 2> kernels{};
    HardMEs<Model> hard {};
    std::string option{}; ///< the name of --subprocess (empty: name)
+   /// correlated Borns etc. for Catani-Seymour subtraction (empty: only
+   /// phase-space slicing is available)
+   std::function<DipoleProcess(Model const &)> dipoles{};
 
    std::string const &subprocess() const {
       return option.empty() ? name : option;
@@ -119,6 +123,7 @@ struct ChannelSettings {
    int born_precision, virt_precision, sc_precision, hard_precision;
    int born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity;
    bool enable_born, enable_virt, enable_sc, enable_hard;
+   IRMethod ir_method = IRMethod::Slicing;
 };
 
 // the hard matrix element and the diagram subtraction of a channel: DR or DS
@@ -178,6 +183,39 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
       chan.b = tree.integrate();
    }
    if (!nlo) {
+      return chan;
+   }
+   if (s.ir_method == IRMethod::Dipoles) {
+      if (!ch.dipoles) {
+         throw std::invalid_argument(
+            "ir_method = dipoles isn't available for " + ch.name);
+      }
+      // the parts of slicing have these counterparts: virtual + I, K + P, real
+      // emission - dipoles
+      chan.ir_method = s.ir_method;
+      const DipoleProcess process = ch.dipoles(model);
+      auto integrator = [&](int precision, int verbosity) {
+         return XSection_Dipoles(s.parameters, m3, m4, process, ch.flav,
+                                 precision, verbosity);
+      };
+      if (ch.born && s.enable_virt) {
+         chan.v =
+            integrator(s.virt_precision, s.virt_verbosity).integrate_virtual();
+      }
+      if (s.enable_sc) {
+         chan.s =
+            integrator(s.sc_precision, s.sc_verbosity).integrate_collinear();
+      }
+      if (s.enable_hard) {
+         // accuracy relative to the largest part of the channel, or for
+         // channels without a Born to that of the total, if it is larger
+         double reference = std::max(accuracy_scale, std::abs(chan.b[0]));
+         for (auto const &part : {chan.v, chan.s}) {
+            reference = std::max(reference, part ? std::abs((*part)[0]) : 0.);
+         }
+         chan.h = integrator(s.hard_precision, s.hard_verbosity)
+                     .integrate_real(reference);
+      }
       return chan;
    }
    if (ch.virt && s.enable_virt) {

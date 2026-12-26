@@ -1,6 +1,8 @@
 #ifndef UTILS_H_
 #define UTILS_H_
 
+#include "ir_method.hpp"
+
 #include <nlohmann/json_fwd.hpp>
 
 #include <array>
@@ -9,12 +11,15 @@
 #include <string>
 #include <vector>
 
+/// The parts of the cross section. With dipoles v, s and h are the virtual
+/// corrections + I, K + P and the real emission - dipoles
 struct ChannelResult {
    std::string channel_name;
    std::array<double, 3> b {0., 0., 0.};
    std::optional<std::array<double, 3>> v;
    std::optional<std::array<double, 3>> s;
    std::optional<std::array<double, 3>> h;
+   IRMethod ir_method = IRMethod::Slicing;
 };
 
 void print_to_terminal(ChannelResult const&);

@@ -20,11 +20,23 @@ add_test("run-card overrides" card_overrides)
 
 add_executable(hard_selection hard_selection.cpp)
 target_include_directories(hard_selection PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
-target_link_libraries(hard_selection GTest::gtest GTest::gtest_main nlohmann_json::nlohmann_json)
+target_link_libraries(hard_selection GTest::gtest GTest::gtest_main nlohmann_json::nlohmann_json catani_seymour)
 add_test("choice of the real-emission scheme" hard_selection)
 
 # test matrix elements
 # ------------------------------------------------------------------------------------------------------
+
+# Catani-Seymour dipoles: limits and integrals over the phase space of the emission
+foreach(part dipoles integrated)
+   add_executable(catani_seymour_${part} ${PROJECT_SOURCE_DIR}/libs/catani_seymour/test/${part}.cpp)
+   target_link_libraries(catani_seymour_${part} GTest::gtest GTest::gtest_main catani_seymour)
+   add_test("Catani-Seymour library: ${part}" catani_seymour_${part})
+endforeach()
+
+add_executable(sgluon_pair_correlations sgluon_pair_correlations.cpp ${PROJECT_SOURCE_DIR}/src/models/sgluon_pair_correlations.cpp)
+target_include_directories(sgluon_pair_correlations PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(sgluon_pair_correlations GTest::gtest GTest::gtest_main catani_seymour)
+add_test("colour and spin correlations of sgluon pairs" sgluon_pair_correlations)
 
 add_executable(MRSSM_tree_matrix_elements MRSSM_tree_matrix_elements.cpp)
 target_include_directories(MRSSM_tree_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -205,6 +217,7 @@ add_xsection_tests(NLO
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision-hard=3"
    # sgluon simplified model
    "Sgluons/pp_OO/pp_OO_1000_NLO|Sgluons/pp_OO_1000_NLO"
+   "Sgluons/pp_OO/pp_OO_1000_NLO_dipoles|Sgluons/pp_OO_1000_NLO_dipoles"
 )
 
 # squark + gluino with diagram removal: the gg -> sq gl qbar DR matrix elements weren't generated
