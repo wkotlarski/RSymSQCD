@@ -48,6 +48,11 @@ int resolved_digits(double value, double error) {
    return digits;
 }
 
+/// the two parts of phase-space slicing: soft + hard-collinear, with the PDF
+/// counterterms, and the rest of the real emission
+constexpr std::string_view soft_collinear_label = "Soft + collinear";
+constexpr std::string_view hard_label = "Hard, non-collinear";
+
 /// one line "label: value ± error" of a block of results
 struct Row {
    std::string_view label;
@@ -91,25 +96,24 @@ void print_to_terminal(std::string const &title, std::string_view str,
                        std::array<double, 3> const &virt,
                        std::array<double, 3> const &soft,
                        std::array<double, 3> const &hard) {
-   print_block(
-      title,
-      {{"Born (B)", tree.at(0), tree.at(1)},
-       {"Virtual (V)", virt.at(0), virt.at(1)},
-       {"Real (S+HC)", soft.at(0), soft.at(1)},
-       {"Real (HnC)", hard.at(0), hard.at(1)},
-       {"sum (B+V+S+HC+HnC)", tree.at(0) + virt.at(0) + hard.at(0) + soft.at(0),
-        std::sqrt(pow<2>(tree.at(1)) + pow<2>(virt.at(1)) + pow<2>(hard.at(1)) +
-                  pow<2>(soft.at(1)))}},
-      true);
+   print_block(title,
+               {{"Born", tree.at(0), tree.at(1)},
+                {"Virtual", virt.at(0), virt.at(1)},
+                {soft_collinear_label, soft.at(0), soft.at(1)},
+                {hard_label, hard.at(0), hard.at(1)},
+                {"Sum", tree.at(0) + virt.at(0) + hard.at(0) + soft.at(0),
+                 std::sqrt(pow<2>(tree.at(1)) + pow<2>(virt.at(1)) +
+                           pow<2>(hard.at(1)) + pow<2>(soft.at(1)))}},
+               true);
    warn_if_unreliable(str, "Born", tree);
    warn_if_unreliable(str, "Virtual", virt);
-   warn_if_unreliable(str, "S+HC", soft);
-   warn_if_unreliable(str, "HnC", hard);
+   warn_if_unreliable(str, soft_collinear_label, soft);
+   warn_if_unreliable(str, hard_label, hard);
 }
 
 void print_to_terminal(std::string const &title, std::string_view str,
                        std::array<double, 3> const &tree) {
-   print_block(title, {{"Born (B)", tree.at(0), tree.at(1)}});
+   print_block(title, {{"Born", tree.at(0), tree.at(1)}});
    warn_if_unreliable(str, "Born", tree);
 }
 

@@ -97,13 +97,13 @@ In the real emission an intermediate gluino or squark can go on shell, e.g. u g 
 The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `process = pp_suLsuR` in `run_card.ini` and `--precision-hard=3`:
 ```
 Results for subprocess uu->suLsuR(+g) [fb]
----------------------------------------------
-          Born (B):  3.86016185e-02 ± 1.2e-08
-       Virtual (V):  1.42394707e-02 ± 2.9e-09
-       Real (S+HC): -3.31624340e-01 ± 1.1e-07
-        Real (HnC):  3.42054099e-01 ± 1.9e-04
----------------------------------------------
-sum (B+V+S+HC+HnC):  6.32708485e-02 ± 1.9e-04
+----------------------------------------------
+               Born:  3.86016185e-02 ± 1.2e-08
+            Virtual:  1.42394707e-02 ± 2.9e-09
+   Soft + collinear: -3.31624340e-01 ± 1.1e-07
+Hard, non-collinear:  3.42054099e-01 ± 1.9e-04
+----------------------------------------------
+                Sum:  6.32708485e-02 ± 1.9e-04
 
 ...
 
@@ -113,12 +113,12 @@ Total cross section [fb]
    NLO:  6.3159248e-02 ± 1.9e-04
 NLO/LO:  1.6361813e+00 ± 4.9e-03
 ```
-The parts are the Born cross section, the virtual corrections, the real emission in the soft and collinear regions (S+HC) and outside of them (HnC). S+HC and HnC depend on the cuts `delta_s` and `delta_c` and largely cancel; only their sum is meaningful. Every value in a block has the same number of digits; the error (of the numerical integration only) tells how many of them are significant.
+The parts are the Born cross section, the virtual corrections, the real emission in the soft and collinear regions (with the counterterms of the PDFs) and the hard, non-collinear rest of it. The last two depend on the cuts `delta_s` and `delta_c` and largely cancel; only their sum is meaningful. Every value in a block has the same number of digits; the error (of the numerical integration only) tells how many of them are significant.
 
 The JSON file has the same numbers in full precision and what is needed to repeat the run:
 
 * `totals`: `LO`, `NLO` and `K` = NLO/LO, each with `res` (the value) and `err` (its error)
-* `cross sections`: the same for `tree` (Born), `virtual`, `SC` (S+HC) and `HnonC` (HnC) of every channel
+* `cross sections`: the same for `tree` (Born), `virtual`, `SC` (soft + collinear) and `HnonC` (hard, non-collinear) of every channel
 * `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
 * `units`: the unit of the cross sections, fb
 

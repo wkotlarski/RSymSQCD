@@ -9,6 +9,8 @@ At NLO the cross section of a channel is the sum of
   matrix elements are replaced by their limits and integrated analytically over the emitted parton, together with the PDF counterterms;
 - the rest of the real emission (HnC), integrated numerically with the full 2 → 3 matrix element.
 
+The program prints them as Born, Virtual, "Soft + collinear" and "Hard, non-collinear"; in the JSON file they are `tree`, `virtual`, `SC` and `HnonC`.
+
 This is phase-space slicing with two cutoffs (Harris and Owens, hep-ph/0102128). S+HC and HnC depend on ln δ_S and ln δ_C and are much larger
 than their sum. The sum depends on the cutoffs only through the terms neglected in the limits, which vanish for δ → 0; δ_C ≪ δ_S is assumed.
 Varying the cutoffs is a check of the matrix elements and of the integration.
