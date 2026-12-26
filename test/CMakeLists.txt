@@ -15,6 +15,14 @@ target_include_directories(card_overrides PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(card_overrides GTest::gtest GTest::gtest_main Boost::boost)
 add_test("run-card overrides" card_overrides)
 
+# table of the PDFs at fixed muF against LHAPDF
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(pdf_table pdf_table.cpp ${PROJECT_SOURCE_DIR}/src/pdf_table.cpp)
+target_include_directories(pdf_table PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
+target_link_libraries(pdf_table GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY})
+add_test("PDF table" pdf_table)
+
 # choice of the real-emission scheme (all diagrams, DR, DS) from the masses
 # ------------------------------------------------------------------------------------------------------
 

@@ -552,8 +552,6 @@ void XSection_HnonC::build_luminosity_table() {
    std::vector<int> nodes(n);
    std::iota(nodes.begin(), nodes.end(), 0);
    lumi_.assign(n, 0.);
-   // fill the cache of the PDF knots before the threads read it
-   pdf_x_knots();
    std::for_each(std::execution::par, nodes.begin(), nodes.end(), [&](int i) {
       const double tau = 1. / (1. + std::exp(-(logit_min_ + i * logit_step_)));
       lumi_[i] = luminosity(tau);
@@ -625,9 +623,7 @@ double XSection_HnonC::luminosity_tails_sample(double tau, double x_min,
    // at the single point ln x = v ln x_min (jacobian -ln x_min)
    const double log_x_min = std::log(x_min);
    const double x = std::exp(v * log_x_min);
-   thread_local std::vector<double> f1(13), f2(13);
-   xfx_all(x, f1);
-   xfx_all(tau / x, f2);
+   const auto f1 = xfx_all(x), f2 = xfx_all(tau / x);
    double sum = 0.;
    for (auto const &fl : flav_) {
       const int i = pdf_index(fl.at(0)), j = pdf_index(fl.at(1));

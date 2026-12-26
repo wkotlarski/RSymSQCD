@@ -27,10 +27,15 @@ $$\sigma = \int_{\tau_0}^1 d\tau\, L(\tau)\, \hat\sigma(\tau S), \qquad
 and the PDFs enter only through luminosities (`XSection::luminosity`). In the collinear part the luminosities also carry the dependence on the
 momentum fractions x and z. This removes one or two dimensions from the integrals.
 
+The PDFs are needed only at one factorisation scale. At fixed Q, LHAPDF's bicubic interpolation is a cubic in ln x between two x knots, so
+`PDFTable` tabulates its coefficients once per run and gives the same values up to rounding (10⁻¹⁴ of the largest parton density), several times faster:
+S+HC takes about a third of the CPU time. Each interval is compared with LHAPDF when the table is built; where the cubic doesn't hold
+(densities that LHAPDF cuts off at 0, other interpolators, x below the grid) LHAPDF is called.
+
 Two properties of PDF sets matter:
 
 - **Knots.** LHAPDF interpolates between grid points in x, and the derivatives jump there. The integrals over momentum fractions are split at the
-  knots and use fixed Gauss rules in between (`pdf_x_knots`, `luminosity_breakpoints`). Without the split, adaptive rules don't converge: the
+  knots and use fixed Gauss rules in between (`PDFTable::x_knots`, `luminosity_breakpoints`). Without the split, adaptive rules don't converge: the
   collinear subtraction (f(x/z) − f(x))/(1 − z) acts like a derivative of the PDF.
 - **Sign.** PDFs beyond LO needn't be positive. Antiquark PDFs turn negative at large x in some sets, and so can L(τ), for heavy final states
   already at the threshold. Code that takes ln L has to allow for that.

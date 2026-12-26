@@ -1,6 +1,8 @@
 #ifndef XSECTION_H_
 #define XSECTION_H_
 
+#include "pdf_table.hpp"
+
 #include <array>
 #include <cmath>
 #include <functional>
@@ -15,6 +17,7 @@ struct XSectionParameters {
    double muR;
    double muF;
    LHAPDF::PDF *pdf;
+   PDFTable const *pdf_table; ///< pdf at muF
 };
 
 class XSection {
@@ -24,6 +27,7 @@ class XSection {
             int integration_precision, int integration_verbosity)
        : sqrtS_{parameters.sqrtS}, m1_{m1}, m2_{m2}, muR_{parameters.muR},
          muF_{parameters.muF}, flav_{flav}, pdf_{parameters.pdf},
+         pdf_table_{parameters.pdf_table},
          integration_verbosity_{integration_verbosity},
          integration_precision_{integration_precision} {};
 
@@ -58,13 +62,11 @@ class XSection {
       return std::sqrt(kallen(s, m1_ * m1_, m2_ * m2_)) / s;
    }
 
-   // index of the parton with PDG code pid in the vectors filled by xfx_all
-   // (LHAPDF5 convention: pid + 6, the gluon at 6)
+   // index of the parton with PDG code pid in PartonDensities
    static int pdf_index(int pid) { return pid == 21 ? 6 : pid + 6; }
-   // x f(x, muF) of all 13 partons in one LHAPDF call: one knot search and one
-   // set of logarithms instead of one per parton (the PDF lookups dominate the
-   // soft-collinear and hard integrands)
-   void xfx_all(double x, std::vector<double> &xf) const;
+   // x f(x, muF) of all 13 partons (the PDF lookups dominate the soft-collinear
+   // integrand)
+   PartonDensities xfx_all(double x) const { return (*pdf_table_)(x); }
 
    // 2 -> 2 cross sections factorised into luminosity x partonic cross section,
    //    sigma = int dtau L(tau) sigmahat(tau S),
@@ -74,7 +76,9 @@ class XSection {
 
    // x knots of the PDF grid: the PDFs are smooth only between them, so
    // integrals over momentum fractions are split there
-   std::vector<double> const &pdf_x_knots() const;
+   std::vector<double> const &pdf_x_knots() const {
+      return pdf_table_->x_knots();
+   }
 
    // L(tau) = 1/tau int_tau^1 dx/x sum_flav weight x f_i(x) (tau/x) f_j(tau/x)
    double luminosity(double tau) const;
@@ -103,7 +107,7 @@ class XSection {
    const double muF_;
    const std::vector<std::array<int, 3>> flav_{};
    const LHAPDF::PDF *const pdf_;
-   mutable std::vector<double> x_knots_; ///< cache of pdf_x_knots()
+   const PDFTable *const pdf_table_;
    const int integration_verbosity_;
    const int integration_precision_;
 };

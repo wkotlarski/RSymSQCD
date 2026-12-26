@@ -54,11 +54,9 @@ double XSection_SC::luminosity_endpoint(int leg, double tau,
                                         double log_a) const {
    // x = tau^u; the end-point terms depend on the momentum fraction of the leg
    const double log_tau = -std::log(tau);
-   thread_local std::vector<double> f1(13), f2(13);
    auto integrand = [&](double u) {
       const double x1 = std::exp(-log_tau * u), x2 = tau / x1;
-      xfx_all(x1, f1);
-      xfx_all(x2, f2);
+      const auto f1 = xfx_all(x1), f2 = xfx_all(x2);
       double sum = 0.;
       for (auto const &fl : flav_) {
          sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];
@@ -121,15 +119,13 @@ double XSection_SC::luminosity_collinear(int leg, double tau,
    auto const &knots = pdf_x_knots();
    auto outer = [&](double u) {
       const double xa = std::exp(-log_tau * u), xb = tau / xa;
-      std::vector<double> fa(13), fb(13), fz(13);
-      xfx_all(xa, fa);
-      xfx_all(xb, fb);
+      const auto fa = xfx_all(xa), fb = xfx_all(xb);
       const double range = 1. - xa - dS_;
       auto inner = [&](double v) {
          const double one_minus_z = dS_ + range * pow<3>(1. - v);
          const double z = 1. - one_minus_z;
          const double dz_dv = 3. * range * pow<2>(1. - v);
-         xfx_all(xa / z, fz);
+         const auto fz = xfx_all(xa / z);
          const auto P = get_sp(kernel, z);
          const double log_coll =
             log_a + std::log(one_minus_z * one_minus_z / z);

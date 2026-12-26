@@ -1,0 +1,49 @@
+#ifndef PDF_TABLE_H_
+#define PDF_TABLE_H_
+
+#include <array>
+#include <vector>
+
+namespace LHAPDF {
+class PDF;
+}
+
+/// x f(x, muF) of the 13 partons (LHAPDF5 convention: pid + 6, the gluon at 6)
+using PartonDensities = std::array<double, 13>;
+
+/// The PDFs at a fixed factorisation scale, which every cross section asks for
+/// very often. At fixed Q the bicubic interpolation of LHAPDF is a cubic in
+/// ln x between two x knots of the grid, so a table of its coefficients gives
+/// the same values (up to rounding) faster. Where this doesn't hold (other
+/// interpolators, PDFs that aren't grids, x below the grid) LHAPDF is called.
+class PDFTable {
+ public:
+   PDFTable(LHAPDF::PDF const &pdf, double muF);
+
+   PartonDensities operator()(double x) const;
+
+   /// x knots of the PDF grid: the PDFs are smooth only between them, so
+   /// integrals over momentum fractions are split there
+   std::vector<double> const &x_knots() const { return x_knots_; }
+
+   /// number of the intervals between knots that are tabulated
+   int tabulated_intervals() const;
+
+ private:
+   /// between two knots: sum_n c[n] u^n, u in [0, 1] linear in ln x
+   struct Interval {
+      std::array<PartonDensities, 4> c;
+      bool is_cubic; ///< false: call LHAPDF
+   };
+
+   PartonDensities lhapdf(double x) const;
+   Interval tabulate(double log_x_lo, double log_x_hi) const;
+
+   LHAPDF::PDF const *pdf_;
+   double muF_;
+   std::vector<double> x_knots_;
+   std::vector<double> log_x_knots_;
+   std::vector<Interval> intervals_;
+};
+
+#endif // PDF_TABLE_H_

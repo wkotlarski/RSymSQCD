@@ -1,9 +1,6 @@
 #include "XSections/XSection.hpp"
 #include "constants.hpp"
 
-#include "LHAPDF/GridPDF.h"
-#include "LHAPDF/LHAPDF.h"
-
 #include "quadrature.hpp"
 #include "spdlog/spdlog.h"
 #include <boost/math/quadrature/gauss_kronrod.hpp>
@@ -16,33 +13,13 @@
 
 using boost::math::quadrature::gauss_kronrod;
 
-void XSection::xfx_all(double x, std::vector<double> &xf) const {
-   pdf_->xfxQ(x, muF_, xf);
-}
-
-std::vector<double> const &XSection::pdf_x_knots() const {
-   if (x_knots_.empty()) {
-      if (auto const *grid = dynamic_cast<LHAPDF::GridPDF const *>(pdf_)) {
-         x_knots_ = grid->xKnots();
-      } else {
-         // not a grid: 200 points equidistant in ln x down to 1e-7
-         for (int i = 0; i <= 200; ++i) {
-            x_knots_.push_back(std::pow(1e-7, 1. - i / 200.));
-         }
-      }
-   }
-   return x_knots_;
-}
-
 double XSection::luminosity(double tau) const {
    // x = tau^u, u in [0, 1]: dx/x = -ln(tau) du; f(x) has knots at u = ln k/ln
    // tau and f(tau/x) at u = 1 - ln k/ln tau
    const double log_tau = -std::log(tau);
-   thread_local std::vector<double> f1(13), f2(13);
    auto integrand = [&](double u) {
       const double x = std::exp(-log_tau * u);
-      xfx_all(x, f1);
-      xfx_all(tau / x, f2);
+      const auto f1 = xfx_all(x), f2 = xfx_all(tau / x);
       double sum = 0.;
       for (auto const &fl : flav_) {
          sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];

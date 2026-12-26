@@ -4,6 +4,7 @@
 #include "XSections/XSection_Virt.hpp"
 #include "card.hpp"
 #include "git_revision.hpp"
+#include "pdf_table.hpp"
 #include "quadrature.hpp"
 #include "splitting_kernels.hpp"
 #include "utils.hpp"
@@ -353,6 +354,8 @@ int run(int argc, char *argv[]) {
    parameters.muR =  muR;
    parameters.muF =  muF;
    parameters.pdf = pdf.get();
+   const PDFTable pdf_table(*pdf, muF);
+   parameters.pdf_table = &pdf_table;
 
    const int born_verbosity = vm["verbosity-born"].as<int>();
    const int born_precision = vm["precision-born"].as<int>();
