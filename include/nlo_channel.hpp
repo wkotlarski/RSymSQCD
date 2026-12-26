@@ -156,7 +156,7 @@ std::pair<HardME<Model>, std::optional<DiagramSubtraction>> select_hard(
 // integrates a channel with final-state masses m3 and m4: the Born only at LO,
 // all parts at NLO; select_hard_me chooses the hard matrix element.
 // accuracy_scale > 0: absolute accuracy of the hard part, in units of the
-// relative one, for channels without S+HC (see XSection_HnonC::integrate)
+// relative one, for channels without a Born (see XSection_HnonC::integrate)
 template <class Model>
 ChannelResult integrate_channel(Model const &model, double m3, double m4,
                                 HardSelection<Model> const &select_hard_me,
@@ -206,9 +206,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
       auto [f, ds] = select_hard_me(ch.hard);
       XSection_HnonC hc(s.parameters, m3, m4, std::bind(f, &model, _1, _2), has_born ? s.dS : s.dS0, s.dC,
                         ch.flav, s.hard_precision, s.hard_verbosity, ds);
-      chan.h = ch.has_soft_collinear()
-                  ? hc.integrate(chan.s)
-                  : hc.integrate(std::nullopt, accuracy_scale);
+      chan.h = hc.integrate(chan.s, accuracy_scale);
    }
    return chan;
 }

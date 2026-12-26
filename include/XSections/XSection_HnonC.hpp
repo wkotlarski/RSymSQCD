@@ -54,10 +54,10 @@ public:
       std::optional<DiagramSubtraction> ds = std::nullopt
    );
 
-   /// soft_collinear: S+HC of the channel; with diagram subtraction, the
-   /// accuracy is absolute, the relative accuracy times |S+HC|.
-   /// accuracy_scale > 0 (channels without S+HC): the accuracy is also
-   /// absolute, the relative accuracy times accuracy_scale
+   /// The accuracy is relative to the hard part, or absolute if that is less
+   /// strict: the relative accuracy times the larger of |S+HC| (soft_collinear,
+   /// only with diagram subtraction) and accuracy_scale (for channels without a
+   /// Born: from the total of the others)
    std::array<double, 3> integrate(
       std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
       double accuracy_scale = 0.);

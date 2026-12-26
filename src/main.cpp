@@ -418,10 +418,10 @@ int run(int argc, char *argv[]) {
                           resonances);
          }
       }
-      // Channels with real emission only (no S+HC) come last: the absolute
-      // accuracy of their hard part is the relative one times the NLO total of
-      // the others over sqrt(number of channels), see
-      // XSection_HnonC::integrate. The output keeps the order of the list.
+      // At NLO channels without a Born come last: the absolute accuracy of
+      // their hard part is the relative one times the NLO total of the others
+      // over sqrt(number of channels), see XSection_HnonC::integrate. The JSON
+      // output keeps the order of the list.
       std::vector<std::optional<ChannelResult>> results(channels.size());
       int n_selected = 0;
       double total = 0.;
@@ -436,7 +436,7 @@ int run(int argc, char *argv[]) {
          }
          results[i] = std::move(chan);
       };
-      std::vector<std::size_t> real_only;
+      std::vector<std::size_t> without_born;
       for (std::size_t i = 0; i < channels.size(); ++i) {
          auto const &ch = channels[i];
          if (!selected(ch)) {
@@ -447,8 +447,8 @@ int run(int argc, char *argv[]) {
             continue;
          }
          ++n_selected;
-         if (nlo && !ch.has_soft_collinear()) {
-            real_only.push_back(i);
+         if (nlo && !ch.born) {
+            without_born.push_back(i);
          } else {
             run(i, 0.);
          }
@@ -466,7 +466,7 @@ int run(int argc, char *argv[]) {
       }
       const double accuracy_scale =
          std::abs(total) / std::sqrt(std::max(n_selected, 1));
-      for (auto i : real_only) {
+      for (auto i : without_born) {
          run(i, accuracy_scale);
       }
       for (auto &r : results) {

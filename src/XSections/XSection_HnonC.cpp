@@ -145,20 +145,23 @@ std::array<double, 3> XSection_HnonC::integrate(
    // terms cancel; a relative accuracy w.r.t. the hard part alone would ask for
    // far more than needed. The accuracy is then absolute, the relative one
    // times |S+HC|, shared by the channels.
+   double accuracy_reference = 0.;
    if (ds_ && soft_collinear) {
-      accuracy_abs = accuracy_rel*std::abs((*soft_collinear)[0])/std::sqrt(nchannels);
-      spdlog::get("console")->info("diagram subtraction: absolute accuracy of the hard part per channel {:.1e} fb", accuracy_abs);
+      accuracy_reference = std::abs((*soft_collinear)[0]);
    }
-   // A channel without S+HC (real emission only) is finite and usually tiny:
-   // a relative accuracy w.r.t. itself would spend most of the run on it
-   // (q'q'bar -> squark gluino qbar: 0.025 fb of 2100 fb, 64 % of the hard
-   // evaluations). Its accuracy is then absolute, set by the caller from the
-   // other channels of the process.
-   if (!soft_collinear && accuracy_scale > 0.) {
-      accuracy_abs = accuracy_rel * accuracy_scale / std::sqrt(nchannels);
-      spdlog::get("console")->info("real emission only: absolute accuracy of "
-                                   "the hard part per channel {:.1e} fb",
-                                   accuracy_abs);
+   // A channel without a Born is usually tiny: an accuracy relative to its own
+   // parts would spend most of the run on it (g u -> suL suR ubar with DS:
+   // 6e-9 fb, with an error of the total of 3e-5 fb; q'q'bar -> squark gluino
+   // qbar, real emission only: 0.025 fb of 2100 fb, 64 % of the hard
+   // evaluations). The caller then sets the reference from the channels with a
+   // Born; it only lowers the accuracy.
+   accuracy_reference = std::max(accuracy_reference, accuracy_scale);
+   if (accuracy_reference > 0.) {
+      accuracy_abs = std::max(accuracy_abs, accuracy_rel * accuracy_reference /
+                                               std::sqrt(nchannels));
+      spdlog::get("console")->info(
+         "absolute accuracy of the hard part per channel {:.1e} fb",
+         accuracy_abs);
    }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {
