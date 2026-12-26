@@ -9,7 +9,7 @@ This code was developed as part of the ongoing research into an R-symmetric SUSY
 If you use it, please cite:
 
 * P. Die&szlig;ner, W. Kotlarski, S. Liebschner and D. St&ouml;ckinger, **Squark production in R-symmetric SUSY with Dirac gluinos: NLO corrections**, *J. High Energ. Phys. (2017) 2017: 142* ([inspirehep](https://inspirehep.net/literature/1610032))
-* C. Borschensky, F. Frisenna, W. Kotlarski, A. Kulesza and D. St&ouml;ckinger, **Squark production with R-symmetry beyond NLO at the LHC**, ([inspirehep](https://inspirehep.net/literature/2758682))
+* C. Borschensky, F. Frisenna, W. Kotlarski, A. Kulesza and D. St&ouml;ckinger, **Squark production with R-symmetry beyond NLO at the LHC**, *J. High Energ. Phys. (2024) 2024: 151* ([inspirehep](https://inspirehep.net/literature/2758682))
 
 ## Getting started
 
@@ -122,15 +122,20 @@ The JSON file has the same numbers in full precision and what is needed to repea
 * `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
 * `units`: the unit of the cross sections, fb
 
-## Documentation of the code
-
-[`doc/`](doc/README.md) explains how the program works inside: source layout, integration, treatment of on-shell resonances, conventions of the matrix elements, how to add a process, and the tests.
-
 ## Models
 
 * MRSSM
 * MSSM
 * SM + colour octet scalar
+
+## Further reading
+
+* [Source layout, models and channels](doc/overview.md)
+* [Integration: phase-space slicing, luminosities, accuracy](doc/integration.md)
+* [On-shell squarks and gluinos: diagram subtraction and removal](doc/resonances.md)
+* [Matrix elements: conventions, loop libraries, generators](doc/matrix_elements.md)
+* [Adding a process](doc/adding_a_process.md)
+* [Tests and comparisons with other programs](doc/testing.md)
 
 ## Authors
 Wojciech Kotlarski and Sebastian Liebschner
