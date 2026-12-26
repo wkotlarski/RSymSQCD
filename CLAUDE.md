@@ -25,8 +25,8 @@ its numbers: check it before validating something again, and add new checks to i
   unknown sections/keys, malformed values and masses the model doesn't use, and reports all problems at once):
   `[collider]` sqrt_s, pdf (LHAPDF name), mu_r, mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO,
   NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
-  sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DR
-  (default) or DS, width_over_mass (Γ/m, only and required with DS),
+  sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DS
+  (default) or DR, width_over_mass (Γ/m, only with DS, default 1e-3),
   loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[developer]` (optional) eta_sign, delta: the
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
@@ -294,7 +294,7 @@ Generate in a scratch directory, not in the checkout (FORM files `fc-*.frm` and 
 - `test/{MSSM,MRSSM,Sgluons}_matrix_elements.cpp` cover every defined matrix-element function (MG references,
   MadLoop for the MSSM virtuals, pole cancellation, DS limits, stored values). They are generated: regenerate
   them when a matrix element changes, and add new functions to them.
-- The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), RSymSQCD's default cards DR.
+- The NNLL-fast-MRSSM grids use DS (MadSTR istr=3), like RSymSQCD's default; most of the shipped cards set DR.
 - MadSTR (all branches as of 2026-12, for MG 2.9 and 3.x) with DS (istr 3, 4) leaves part of an on-shell resonance in the cross section if it is
   much heavier than the final state: `get_pdf_flux_ratio` (`transform_os.f`) compares the reshuffled parton energies, given in
   MadGraph's frame, with the beam energy. Remove that line (the test x > 1 after it is right) before comparing. The ss NNLL-fast grids

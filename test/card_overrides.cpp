@@ -120,8 +120,8 @@ TEST(RunCard, ReadsValuesAndDefaults) {
    EXPECT_FALSE(c.sgluon);
    EXPECT_DOUBLE_EQ(c.delta_s, 1e-5);
    EXPECT_DOUBLE_EQ(c.delta_c, 1e-6);
-   EXPECT_EQ(c.scheme, Scheme::DR);
-   EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), -1.);
+   EXPECT_EQ(c.scheme, Scheme::DS);
+   EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), 1e-3);
    EXPECT_EQ(c.eta_sign, -1);
    EXPECT_DOUBLE_EQ(c.delta, 0.);
 }
@@ -137,6 +137,14 @@ TEST(RunCard, ReadsDiagramSubtraction) {
    EXPECT_EQ(c.eta_sign, 1);
 }
 
+TEST(RunCard, ReadsDiagramRemoval) {
+   const auto c =
+      read_run_card(parse(mrssm_card + "[technical]\nscheme = DR\n"));
+   EXPECT_EQ(c.scheme, Scheme::DR);
+   EXPECT_DOUBLE_EQ(c.width_over_mass, 0.);
+   EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), -1.);
+}
+
 TEST(RunCard, RejectsTheOldFormatWithAHint) {
    EXPECT_NE(
       error_of("[collider setup]\nsqrt_S = 13e3\n").find("convert_run_card.py"),
@@ -149,22 +157,22 @@ TEST(RunCard, ReportsAllProblems) {
                "[process]\nmodel = MRSSM\nprocess = pp_suLsuR\norder = NNLO\n"
                "[masses]\nsquarks = 1500\ngluino = 2000\ntop = 172\nsgluon = "
                "1000\nstop = 1\n"
-               "[technical]\nscheme = DS\n[extra]\nx = 1\n");
+               "[technical]\nscheme = XX\n[extra]\nx = 1\n");
    for (std::string const problem :
         {"collider.sqrt_s = abc isn't a number",
          "collider.mu_r must be positive", "missing collider.mu_f",
          "process.order = NNLO", "missing masses.pseudoscalar_sgluon",
          "masses.sgluon isn't a parameter of the MRSSM",
-         "unknown key masses.stop",
-         "width_over_mass is required with scheme = DS",
+         "unknown key masses.stop", "technical.scheme = XX: DR or DS",
          "unknown section [extra]"}) {
       EXPECT_NE(e.find(problem), std::string::npos) << problem << " in\n" << e;
    }
 }
 
 TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
-   const auto e = error_of(mrssm_card + "[technical]\nwidth_over_mass = 1e-2\n"
-                                        "[developer]\neta_sign = 2\n");
+   const auto e =
+      error_of(mrssm_card + "[technical]\nscheme = DR\nwidth_over_mass = 1e-2\n"
+                            "[developer]\neta_sign = 2\n");
    EXPECT_NE(e.find("width_over_mass is only for scheme = DS"),
              std::string::npos)
       << e;

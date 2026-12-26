@@ -265,12 +265,12 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
    }
    const auto width = r.positive("technical.width_over_mass", false);
    if (c.scheme == Scheme::DS) {
-      if (!width && !r.has("technical.width_over_mass")) {
-         r.error("technical.width_over_mass is required with scheme = DS");
+      c.width_over_mass = width.value_or(c.width_over_mass);
+   } else {
+      if (r.has("technical.width_over_mass")) {
+         r.error("technical.width_over_mass is only for scheme = DS");
       }
-      c.width_over_mass = width.value_or(0.);
-   } else if (r.has("technical.width_over_mass")) {
-      r.error("technical.width_over_mass is only for scheme = DS");
+      c.width_over_mass = 0.;
    }
 
    if (const auto library = r.string("technical.loop_library", false)) {
