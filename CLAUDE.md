@@ -70,7 +70,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   Some unit tests compare doubles exactly and fail in the last bits on other compilers or flags.
   CI (`.github/workflows/test.yml`) runs only `-R matrix` and `-R '^LO'`, with the MMHT2014 PDFs only.
 - Coverage: configure with `-DENABLE_COVERAGE=On` (Clang: source-based coverage, profiles in `<build>/profiles`,
-  one per process; GCC: gcov; IPO off, the separately compiled generated matrix elements not instrumented), run
+  one per process; GCC: gcov; the separately compiled generated matrix elements not instrumented), run
   the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML
   report in `<build>/coverage/html`).
 - Releases: pushing a tag `v<version>` (annotated; its message becomes the release notes; `v1.0.0-rc1` gives a

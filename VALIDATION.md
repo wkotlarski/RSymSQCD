@@ -276,6 +276,8 @@ in the MSSM checked with the full matrix elements).
 | g̃ g̃ (1000, 1500) | 9.1163(110) | 9.1140(23) | 9.0749(17) | 9.0980(18) |
 | ũL ũL* (1500, 1000) | 0.57621(39) | 0.57620(13) | | |
 | q̃ q̃ + c.c., ũ and d̃ (1500, 1000) | 43.5030(18) | 43.488(14) | | |
+| q̃ q̃ + c.c., all flavours (1500, 1000) | 45.8778(17) | | 45.8369(86) | |
+| q̃ q̃*, all flavours (1500, 1000) | 9.74426(40) | | 9.7334(18) | |
 
 q̃ q̃ by channel class (each with its g q reals and the q̄ q̄ part), RSymSQCD vs MG5_aMC + MSSMatNLO: q q → q̃ q̃ (LL + RR)
 13.7845(11) vs 13.7825(80); q q → q̃L q̃R 10.8025(8) vs 10.8003(78); q q′ → q̃ q̃′ 12.0078(10) vs 11.9984(79) (1.2σ);
@@ -286,6 +288,7 @@ Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy
 with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %
 offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % below;
 with the precise results (RSymSQCD 9.1164(11), MG5_aMC 9.11687(49)) this is 9σ. The cause of the rest is not known.
+The squark pairs summed over all flavours (`--precision hard=5`, 2026-12-27) are 0.09 % and 0.11 % above Prospino (4.7σ and 5.8σ), cause not known either.
 Where an intermediate particle goes on shell in the q g channel, Prospino's on-shell subtraction and our DS differ by
 about 3 fb (a scheme difference); our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
 

@@ -64,7 +64,6 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | `LT_PREFIX` | | installation directory of LoopTools |
 | `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
-| `ENABLE_IPO` | `ON` | interprocedural (link-time) optimization (only in `Release` builds) |
 | `ENABLE_TESTS` | `OFF` | build the tests |
 | `ENABLE_COVERAGE` | `OFF` | for developers: measure the test coverage (Clang or GCC) |
 | `ENABLE_WERROR` | `OFF` | for developers: more warnings, treated as errors |

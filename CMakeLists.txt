@@ -42,21 +42,6 @@ if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
    endif()
 endif()
 
-# interprocedural optimizations
-if ("${ENABLE_IPO}" STREQUAL "")
-   set(ENABLE_IPO TRUE)
-endif()
-if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release" AND "${ENABLE_IPO}")
-   include(CheckIPOSupported)
-   check_ipo_supported(RESULT ipoWorks)
-   if(${ipoWorks})
-      message(STATUS "Enabling interprocedural optimization (IPO/LTO)")
-      set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-   endif()
-else()
-   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
-endif()
-
 # warnings as errors (CI): off by default, as a newer compiler may warn about code
 # that is fine
 option(ENABLE_WERROR "Compile with -Wall -Wextra -pedantic -Werror" OFF)
@@ -85,7 +70,6 @@ if(ENABLE_COVERAGE)
    endif()
    add_compile_options(${COVERAGE_FLAGS})
    add_link_options(${COVERAGE_FLAGS})
-   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 endif()
 
 find_package(nlohmann_json 3.0.0 CONFIG)
@@ -200,7 +184,7 @@ if(ENABLE_LOOPTOOLS)
 endif()
 if(ENABLE_COLLIER)
    target_sources(loop_functions PRIVATE src/loop_functions/collier_wrapper.f90)
-   # a gfortran LTO object can't be linked when C++ is compiled by clang
+   # for -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON: a gfortran LTO object can't be linked when C++ is compiled by clang
    set_source_files_properties(src/loop_functions/collier_wrapper.f90 PROPERTIES COMPILE_OPTIONS "-fno-lto")
    target_include_directories(loop_functions PRIVATE ${COLLIER_MODULE_DIR})
    target_compile_definitions(loop_functions PRIVATE RSYMSQCD_WITH_COLLIER)
@@ -229,7 +213,7 @@ foreach (MODEL MSSM MRSSM Sgluons)
          include/Li2
    )
    # external headers as system headers: no warnings from them (g++ -Wodr on
-   # LoopTools' anonymous common-block struct in clooptools.h at the LTO link)
+   # LoopTools' anonymous common-block struct in clooptools.h at an LTO link)
    target_include_directories(
       ${MODEL}
       SYSTEM PUBLIC
