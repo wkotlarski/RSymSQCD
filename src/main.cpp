@@ -19,6 +19,7 @@
 #include "models/MSSM_channels.hpp"
 #include "models/Sgluons.hpp"
 #include "nlo_channel.hpp"
+#include "uncertainties.hpp"
 
 #include "LHAPDF/LHAPDF.h"
 #include "spdlog/fmt/fmt.h"
@@ -40,6 +41,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -360,8 +362,38 @@ int run(int argc, char *argv[]) {
    parameters.muR =  muR;
    parameters.muF =  muF;
    parameters.pdf = pdf.get();
-   const PDFTable pdf_table(*pdf, muF);
-   parameters.pdf_table = &pdf_table;
+   // scale variation: the PDFs at muF, then at its variations
+   const bool vary_scales =
+      rc.mu_r_factors.size() > 1 || rc.mu_f_factors.size() > 1;
+   if (vary_scales) {
+      for (auto const &[name, mu, factors] :
+           {std::tuple{"mu_r", muR, &rc.mu_r_factors},
+            {"mu_f", muF, &rc.mu_f_factors}}) {
+         for (double factor : *factors) {
+            if (factor != 1. && !pdf->inRangeQ(factor * mu)) {
+               console->error("{}: uncertainties.{}: the scale {} GeV is "
+                              "outside of the PDF set's range ({} to {} GeV)",
+                              card, name, factor * mu, pdf->qMin(),
+                              pdf->qMax());
+               return 1;
+            }
+         }
+      }
+      if (order == Order::NLO &&
+          !(enable_born && enable_virt && enable_sc && enable_hard)) {
+         console->error("The scale variation ([uncertainties]) needs all parts "
+                        "of the NLO cross section (--enable-...)");
+         return 1;
+      }
+   }
+   std::vector<PDFTable> pdf_tables;
+   pdf_tables.emplace_back(*pdf, muF);
+   for (double factor : rc.mu_f_factors) {
+      if (factor != 1.) {
+         pdf_tables.emplace_back(*pdf, factor * muF);
+      }
+   }
+   parameters.pdf_tables = pdf_tables;
 
    const int born_verbosity = vm["verbosity-born"].as<int>();
    const int born_precision = vm["precision-born"].as<int>();
@@ -919,6 +951,13 @@ int run(int argc, char *argv[]) {
    const Totals tot = totals(allChannels, order == Order::NLO);
    print_to_terminal(tot);
    totals_to_json(j, tot);
+   if (vary_scales) {
+      const auto variation = scale_variation(
+         allChannels, order == Order::NLO, rc.mu_r_factors, rc.mu_f_factors,
+         [&](double factor) { return pdf->alphasQ(factor * muR); });
+      print_to_terminal(variation);
+      scale_variation_to_json(j, variation);
+   }
    std::cout << std::endl;
 
    // print out time statistics

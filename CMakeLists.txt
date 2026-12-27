@@ -247,7 +247,7 @@ add_custom_target(git_revision
    COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
       -DOUT=${CMAKE_CURRENT_BINARY_DIR}/include/git_revision.hpp -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_revision.cmake
    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/include/git_revision.hpp)
-add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/card.cpp" "src/quadrature.cpp" "src/pdf_table.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp" "src/models/MRSSM/channels.cpp")
+add_executable(RSymSQCD "src/main.cpp" "src/XSections/XSection.cpp" "src/XSections/XSection_Tree.cpp" "src/XSections/XSection_Virt.cpp" "src/XSections/XSection_SC.cpp" "src/XSections/XSection_HnonC.cpp" "src/utils.cpp" "src/uncertainties.cpp" "src/card.cpp" "src/quadrature.cpp" "src/pdf_table.cpp" "src/splitting_kernels.cpp" "src/models/MSSM/channels.cpp" "src/models/MRSSM/channels.cpp")
 target_include_directories(
       RSymSQCD
    PUBLIC

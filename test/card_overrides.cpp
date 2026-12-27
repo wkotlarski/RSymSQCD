@@ -4,6 +4,7 @@
 #include <boost/property_tree/ptree.hpp>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -209,4 +210,46 @@ TEST(RunCard, SquarkFlavoursOnlyInTheMSSM) {
             "LO\nsquark_flavours = 4\n"
             "[masses]\nsquarks = 1500\ngluino = 2000\ntop = 172\n"));
    EXPECT_EQ(c.squark_flavours, 4);
+}
+
+TEST(ScaleFactors, NumberOfPoints) {
+   EXPECT_EQ(parse_scale_factors("1"), std::vector<double>{1.});
+   EXPECT_EQ(parse_scale_factors(" 3 "), (std::vector<double>{0.5, 1., 2.}));
+   const auto five = parse_scale_factors("5");
+   ASSERT_EQ(five.size(), 5u);
+   EXPECT_DOUBLE_EQ(five[1], std::sqrt(0.5));
+   EXPECT_EQ(five[2], 1.);
+   EXPECT_DOUBLE_EQ(five[3], std::sqrt(2.));
+}
+
+TEST(ScaleFactors, List) {
+   const std::vector<double> three{0.5, 1., 2.};
+   for (const std::string list :
+        {"1/2, 1, 2", "[1/2, 1, 2]", "2,0.5", "[2, 1/2, 2, 1]"}) {
+      EXPECT_EQ(parse_scale_factors(list), three) << list;
+   }
+   EXPECT_EQ(parse_scale_factors("1/4"), (std::vector<double>{0.25, 1.}));
+   EXPECT_EQ(parse_scale_factors("[2]"), (std::vector<double>{1., 2.}));
+}
+
+TEST(ScaleFactors, RejectsMalformedValues) {
+   for (const std::string value :
+        {"2", "0", "-3", "2.5", "101", "yes", "", "[1/2, 2", "[]", "1/2,,2",
+         "1/2, 2,", "0, 1", "-1, 2", "1/0, 1", "1/2/3", "1, x"}) {
+      EXPECT_THROW(parse_scale_factors(value), std::invalid_argument) << value;
+   }
+}
+
+TEST(ScaleFactors, InTheRunCard) {
+   const auto none = read_run_card(parse(mrssm_card));
+   EXPECT_EQ(none.mu_r_factors, std::vector<double>{1.});
+   EXPECT_EQ(none.mu_f_factors, std::vector<double>{1.});
+   const std::string card = mrssm_card;
+   const auto c = read_run_card(
+      parse(card + "\n[uncertainties]\nmu_r = 3\nmu_f = [1/2, 4]\n"));
+   EXPECT_EQ(c.mu_r_factors, (std::vector<double>{0.5, 1., 2.}));
+   EXPECT_EQ(c.mu_f_factors, (std::vector<double>{0.5, 1., 4.}));
+   EXPECT_NE(error_of(card + "\n[uncertainties]\nmu_r = 4\n")
+                .find("uncertainties.mu_r = 4"),
+             std::string::npos);
 }

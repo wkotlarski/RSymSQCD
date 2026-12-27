@@ -13,28 +13,28 @@
 
 using boost::math::quadrature::gauss_kronrod;
 
-double XSection::luminosity(double tau) const {
+double XSection::luminosity(PDFTable const &pdf, double tau) const {
    // x = tau^u, u in [0, 1]: dx/x = -ln(tau) du; f(x) has knots at u = ln k/ln
    // tau and f(tau/x) at u = 1 - ln k/ln tau
    const double log_tau = -std::log(tau);
    auto integrand = [&](double u) {
       const double x = std::exp(-log_tau * u);
-      const auto f1 = xfx_all(x), f2 = xfx_all(tau / x);
+      const auto f1 = pdf(x), f2 = pdf(tau / x);
       double sum = 0.;
       for (auto const &fl : flav_) {
          sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];
       }
       return sum;
    };
-   const auto p = luminosity_breakpoints(tau, 0.);
+   const auto p = luminosity_breakpoints(pdf, tau, 0.);
    return quadrature::integrate_pieces<15>(integrand, p) * log_tau / tau;
 }
 
-std::vector<double> XSection::luminosity_breakpoints(double tau,
-                                                     double u_min) const {
+std::vector<double> XSection::luminosity_breakpoints(PDFTable const &pdf,
+                                                     double tau, double u_min) {
    const double log_tau = std::log(tau);
    std::vector<double> p{u_min, 1.};
-   for (double k : pdf_x_knots()) {
+   for (double k : pdf.x_knots()) {
       for (double u : {std::log(k) / log_tau, 1. - std::log(k) / log_tau}) {
          if (u > u_min && u < 1.) {
             p.push_back(u);
@@ -58,9 +58,9 @@ double XSection::integrate_T(double s,
       .value;
 }
 
-std::array<double, 3>
-XSection::integrate_tau(std::function<double(double)> const &dsigma_dtau,
-                        double rel_tol, bool parallel) const {
+std::array<double, 3> XSection::integrate_tau(
+   std::function<std::vector<double>(double)> const &dsigma_dtau,
+   double rel_tol, bool parallel) {
    // beta = sqrt(1 - tau0/tau): the partonic cross sections rise like beta (or
    // faster) at threshold, and in beta the integrand is smooth there
    const double tau0 = s_threshold() / (sqrtS_ * sqrtS_);
@@ -70,26 +70,42 @@ XSection::integrate_tau(std::function<double(double)> const &dsigma_dtau,
       const double tau = tau0 / one_minus_b2;
       const double dtau_dbeta =
          2. * beta * tau0 / (one_minus_b2 * one_minus_b2);
-      return dtau_dbeta * dsigma_dtau(tau);
+      auto values = dsigma_dtau(tau);
+      for (double &v : values) {
+         v *= dtau_dbeta;
+      }
+      return values;
    };
    const int nproc = parallel ? quadrature::number_of_processes() : 0;
    auto batch = [&](std::vector<double> const &betas) {
-      return quadrature::map_in_processes(betas, integrand, nproc);
+      return quadrature::map_in_processes(betas, integrand, nproc, n_pdfs());
    };
-   const auto result =
-      quadrature::adaptive_gauss_kronrod(batch, 0., beta_max, rel_tol);
+   const auto result = quadrature::adaptive_gauss_kronrod(
+      batch, 0., beta_max, rel_tol, 4, 2000, 0., n_pdfs());
    if (integration_verbosity_ > 0) {
       spdlog::get("console")->info("integral over tau: {} points",
                                    result.evaluations);
+   }
+   variations_ = result.others;
+   for (double &v : variations_) {
+      v *= to_fb;
    }
    return {result.value * to_fb, result.error * to_fb, 0.};
 }
 
 std::array<double, 3> XSection::convolve_with_luminosity(
    std::function<double(double)> const &sigmahat, double rel_tol,
-   bool parallel) const {
+   bool parallel) {
    const double S = sqrtS_ * sqrtS_;
    return integrate_tau(
-      [&](double tau) { return luminosity(tau) * sigmahat(tau * S); }, rel_tol,
-      parallel);
+      [&](double tau) {
+         const double partonic = sigmahat(tau * S);
+         std::vector<double> values;
+         values.reserve(n_pdfs());
+         for (auto const &pdf : pdf_tables_) {
+            values.push_back(luminosity(pdf, tau) * partonic);
+         }
+         return values;
+      },
+      rel_tol, parallel);
 }

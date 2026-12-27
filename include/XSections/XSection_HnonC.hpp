@@ -62,7 +62,13 @@ public:
    std::array<double, 3> integrate(
       std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
       double accuracy_scale = 0.);
-   double integrand(Point) const;
+   /// the integrand for the PDFs of the cross section; those for the further
+   /// PDF tables are added to extra (one element each)
+   double integrand(Point, std::span<double> extra) const;
+   /// Vegas' integrand: f at the n points xx, in parallel, with the sums for
+   /// the variations (weight: of the points, iteration: from 1)
+   void evaluate(const double (*xx)[7], double *values, int n,
+                 double const *weights, int iteration);
 
  private:
    struct PhaseSpacePoint {
@@ -91,20 +97,42 @@ public:
    double theta_lo(DiagramSubtraction::Resonance const &) const;
    /// above the soft and collinear cuts
    bool in_hard_region(PhaseSpacePoint const&) const;
-   /// the parton luminosity L(tau) from the table built in integrate(): the
-   /// matrix elements don't depend on the boost of the partonic system, so the
-   /// integral over its rapidity is done in the luminosity
-   double luminosity_table(double tau) const;
-   void build_luminosity_table();
-   /// the integrand at one phase-space point, without the jacobian
-   double weight(PhaseSpacePoint const&) const;
+   /// the parton luminosity L(tau) of a PDF table on nodes equidistant in
+   /// logit(tau) = ln(tau/(1 - tau)), in which ln L is nearly linear at both
+   /// ends (L ~ tau^-a for small tau, (1 - tau)^b near 1). The matrix elements
+   /// don't depend on the boost of the partonic system, so the integral over
+   /// its rapidity is done in the luminosity
+   struct LuminosityTable {
+      PDFTable const *pdf;
+      std::vector<double> lumi, log_lumi; ///< L and ln L (0 where L <= 0)
+      /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
+      /// around positive and of similar size), otherwise L
+      std::vector<char> interpolate_log;
+      double logit_min, logit_step;
+
+      double operator()(double tau) const;
+   };
+   LuminosityTable build_luminosity_table(PDFTable const &pdf) const;
+   /// the integrand at one phase-space point, without the jacobian; adds those
+   /// for the further PDF tables times scale to extra
+   double weight(PhaseSpacePoint const &, double scale,
+                 std::span<double> extra) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]
    double breit_wigner(Momenta const&, int squark) const;
-   /// DS subtraction term of one resonance, without the jacobian
-   double subtraction_term(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
+   /// DS subtraction term of one resonance, without the jacobian: partonic part
+   /// times the luminosity (see subtraction_luminosity) at the rescaled tau
+   struct SubtractionTerm {
+      double partonic, tau, resc_x;
+   };
+   SubtractionTerm
+   subtraction_term(PhaseSpacePoint const &,
+                    DiagramSubtraction::Resonance const &) const;
+   double subtraction_luminosity(LuminosityTable const &,
+                                 SubtractionTerm const &, double v_tail) const;
    /// one-point estimate of the two tails x > x_min of L(tau), with ln x = v ln
    /// x_min
-   double luminosity_tails_sample(double tau, double x_min, double v) const;
+   double luminosity_tails_sample(PDFTable const &pdf, double tau, double x_min,
+                                  double v) const;
 
    const double dS_;
    const double dC_;
@@ -113,14 +141,21 @@ public:
    std::optional<DiagramSubtraction> ds_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
-   /// L on nodes equidistant in logit(tau) = ln(tau/(1 - tau)), in which ln L
-   /// is nearly linear at both ends (L ~ tau^-a for small tau, (1 - tau)^b near
-   /// 1), and ln L (0 where L <= 0)
-   std::vector<double> lumi_, log_lumi_;
-   /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
-   /// around positive and of similar size), otherwise L
-   std::vector<char> interpolate_log_;
-   double logit_min_{}, logit_step_{};
+   std::vector<LuminosityTable> lumi_; ///< of all PDF tables
+   /// Sums over the points of a Vegas iteration, of weight * integrand;
+   /// combined over the iterations like Vegas does it for the central
+   /// integrand, so that Vegas' grid, points and result don't depend on the
+   /// variations
+   struct Iteration {
+      double sum{}, sum_sqr{}; ///< central integrand and its square
+      long n{};
+      std::vector<double> extra; ///< for the further PDF tables
+   };
+   std::vector<Iteration> iterations_;
+   std::vector<double> extra_; ///< of the points of one call of evaluate()
+   /// adds the integral of a channel to variations_; integral, error: those
+   /// of Vegas
+   void add_variations(double integral, double error);
    /// constants of the phase-space maps, set in integrate()
    double log_tau_min_{}, log_dC_{};
    /// theta_lo() for a resonance decaying into p[2] and p[3]

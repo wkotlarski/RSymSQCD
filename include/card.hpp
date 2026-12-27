@@ -49,6 +49,8 @@ enum class Scheme {
 ///                width_over_mass (1e-3, not allowed with scheme = DR),
 ///                loop_library (LoopTools or Collier; default: Collier if built
 ///                in)
+///   [uncertainties] optional: mu_r, mu_f (scale variation, see
+///                parse_scale_factors; default: none)
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]
@@ -74,6 +76,9 @@ struct RunCard {
    double width_over_mass = 1e-3; ///< Gamma/m with DS, 0 with DR
    std::optional<std::string>
       loop_library; ///< "LoopTools" or "Collier"; empty: the default
+   // [uncertainties]: factors of the central scales, sorted, with 1
+   std::vector<double> mu_r_factors{1.};
+   std::vector<double> mu_f_factors{1.};
    // [developer]
    int eta_sign = -1;
    double delta = 0.;
@@ -84,6 +89,13 @@ struct RunCard {
       return scheme == Scheme::DS ? width_over_mass : -1.;
    }
 };
+
+/// Scale variation: an odd integer n (n factors from 1/2 to 2, equidistant in
+/// ln mu; 1: no variation) or a list of factors, e.g. "1/2, 1, 2" (brackets
+/// around it are optional; needed for a list of one factor). Returns the
+/// factors sorted, 1 always included; throws std::invalid_argument with the
+/// reason.
+std::vector<double> parse_scale_factors(std::string const &value);
 
 /// "DR" or "DS"
 std::string to_string(Scheme);

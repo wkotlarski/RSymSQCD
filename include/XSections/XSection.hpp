@@ -5,7 +5,9 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <functional>
+#include <span>
 #include <vector>
 
 namespace LHAPDF {
@@ -17,7 +19,10 @@ struct XSectionParameters {
    double muR;
    double muF;
    LHAPDF::PDF *pdf;
-   PDFTable const *pdf_table; ///< pdf at muF
+   /// the PDFs of the cross section (pdf at muF), then variations of them
+   /// (other factorisation scales): only the luminosities and ln(muF) terms are
+   /// computed again for them, see XSection::variations
+   std::span<const PDFTable> pdf_tables;
 };
 
 class XSection {
@@ -26,12 +31,17 @@ class XSection {
             std::vector<std::array<int, 3>> const &flav,
             int integration_precision, int integration_verbosity)
        : sqrtS_{parameters.sqrtS}, m1_{m1}, m2_{m2}, muR_{parameters.muR},
-         muF_{parameters.muF}, flav_{flav}, pdf_{parameters.pdf},
-         pdf_table_{parameters.pdf_table},
+         flav_{flav}, pdf_{parameters.pdf}, pdf_tables_{parameters.pdf_tables},
          integration_verbosity_{integration_verbosity},
          integration_precision_{integration_precision} {};
 
+   /// after integrate(): the cross section in fb for the PDF tables after the
+   /// first, from the same integration points as the central one
+   std::vector<double> const &variations() const { return variations_; }
+
  protected:
+   std::size_t n_pdfs() const { return pdf_tables_.size(); }
+
    // 2 -> 2 kinematics of the final-state particles with masses m1_ and m2_
    // (p[2] and p[3] of the 2 -> 3 momenta)
 
@@ -64,27 +74,19 @@ class XSection {
 
    // index of the parton with PDG code pid in PartonDensities
    static int pdf_index(int pid) { return pid == 21 ? 6 : pid + 6; }
-   // x f(x, muF) of all 13 partons (the PDF lookups dominate the soft-collinear
-   // integrand)
-   PartonDensities xfx_all(double x) const { return (*pdf_table_)(x); }
-
    // 2 -> 2 cross sections factorised into luminosity x partonic cross section,
    //    sigma = int dtau L(tau) sigmahat(tau S),
    // so that the matrix element is evaluated only on a 2-dimensional grid in
    // (s, T) instead of on 3-dimensional (x1, x2, T) points, and the PDFs only
    // in the 1-dimensional luminosity (all integrals adaptive Gauss-Kronrod).
 
-   // x knots of the PDF grid: the PDFs are smooth only between them, so
-   // integrals over momentum fractions are split there
-   std::vector<double> const &pdf_x_knots() const {
-      return pdf_table_->x_knots();
-   }
-
    // L(tau) = 1/tau int_tau^1 dx/x sum_flav weight x f_i(x) (tau/x) f_j(tau/x)
-   double luminosity(double tau) const;
+   double luminosity(PDFTable const &pdf, double tau) const;
    // points in u in [u_min, 1] (x = tau^u, tau/x = tau^(1 - u)) at which x or
-   // tau/x is a PDF knot, with u_min and 1
-   std::vector<double> luminosity_breakpoints(double tau, double u_min) const;
+   // tau/x is a PDF knot, with u_min and 1: the PDFs are smooth only between
+   // the knots, so integrals over momentum fractions are split there
+   static std::vector<double> luminosity_breakpoints(PDFTable const &pdf,
+                                                     double tau, double u_min);
    // int_{Tmin(s)}^{Tmax(s)} dT dsigma_dT(T), relative accuracy rel_tol
    double integrate_T(double s, std::function<double(double)> const &dsigma_dT,
                       double rel_tol) const;
@@ -92,24 +94,25 @@ class XSection {
    // error, 0}. parallel: the partonic cross sections are computed in forked
    // processes (quadrature::number_of_processes(); for LoopTools, which can't
    // run in threads) int dtau dsigma_dtau(tau) in fb for dsigma_dtau in GeV^-2
-   // (mapped to beta)
+   // (mapped to beta), for every PDF table; the first decides about the
+   // accuracy, the others go to variations_
    std::array<double, 3>
-   integrate_tau(std::function<double(double)> const &dsigma_dtau,
-                 double rel_tol, bool parallel = false) const;
+   integrate_tau(std::function<std::vector<double>(double)> const &dsigma_dtau,
+                 double rel_tol, bool parallel = false);
    std::array<double, 3>
    convolve_with_luminosity(std::function<double(double)> const &sigmahat,
-                            double rel_tol, bool parallel = false) const;
+                            double rel_tol, bool parallel = false);
 
    const double sqrtS_;
    const double m1_;
    const double m2_;
    const double muR_;
-   const double muF_;
    const std::vector<std::array<int, 3>> flav_{};
    const LHAPDF::PDF *const pdf_;
-   const PDFTable *const pdf_table_;
+   const std::span<const PDFTable> pdf_tables_;
    const int integration_verbosity_;
    const int integration_precision_;
+   std::vector<double> variations_;
 };
 
 #endif // XSECTION_H_

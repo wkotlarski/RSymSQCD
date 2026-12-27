@@ -22,6 +22,8 @@ class PDFTable {
 
    PartonDensities operator()(double x) const;
 
+   double muF() const { return muF_; }
+
    /// x knots of the PDF grid: the PDFs are smooth only between them, so
    /// integrals over momentum fractions are split there
    std::vector<double> const &x_knots() const { return x_knots_; }

@@ -60,6 +60,24 @@ then miss a part of it.
 and two angles: the cuts are edges of the unit cube, and the soft and collinear singularities are flat. L(τ) is interpolated from a table, built
 once per channel: ln L where the neighbouring nodes are positive and of similar size, else L itself.
 
+## Scale variation
+
+The scales can be varied in one run (`[uncertainties]` of the run card), as the partonic cross sections are needed only once:
+
+- **μ_R** needs no integration. With K = α_s(ξμ_R)/α_s(μ_R), the Born B and the sum C of the other parts at the central μ_R (and any μ_F),
+
+$$\sigma(\xi\mu_R) = K^2 B + K^3 \left[ C + \frac{\alpha_s(\mu_R)}{2\pi} \beta_0 \ln\xi^2\, B \right], \qquad \beta_0 = 11 - \tfrac{2}{3} \cdot 5,$$
+
+  as only the renormalisation of α_s, with 5 flavours, brings in ln μ_R (`scale_variation` in `src/uncertainties.cpp`). It holds for every channel. A process whose
+  Born isn't O(α_s²), or with other renormalised couplings or MS-bar masses, would need a different formula.
+- **μ_F** changes the PDFs and the ln μ_F of the collinear part. `XSectionParameters::pdf_tables` holds a `PDFTable` for the central μ_F and for every other one. The matrix
+  elements are evaluated once per point and multiplied by the luminosities of all tables. The first table alone decides about the integration points and the
+  accuracy; `XSection::variations` returns the results of the others. For the hard part they are summed next to Vegas, with Vegas' own weights of the
+  points and iterations, and not as further components, which would change its grid. The same sum for the central integrand has to reproduce Vegas' result (checked in every run).
+
+So the central cross section doesn't depend on whether scales are varied, and most of the statistical error of the hard part cancels in the ratios. Separate runs at the
+varied scales agree within ~10⁻⁵, much less than their error: they use the same random numbers, but adapt the grid to a different integrand.
+
 ## Accuracy
 
 `--precision-born`, `-virt`, `-sc` and `-hard` ask for the accuracy 10⁻ⁿ of a part, relative to its value. For the hard part that isn't always a sensible
@@ -76,7 +94,7 @@ If a channel is calculated alone (`--subprocess`), the second rule can't apply, 
 
 - Virtual and soft + collinear: the τ nodes are evaluated in forked processes (`quadrature::map_in_processes`), because LoopTools has global state.
   `CUBACORES` sets their number, by default all cores.
-- Hard part: the integrand is evaluated in threads (`std::execution::par_unseq`, oneTBB); Cuba's own forking is switched off.
+- Hard part: the integrand is evaluated in threads (`std::execution::par`, oneTBB); Cuba's own forking is switched off.
 
 A fork after the thread pool has been created can hang in rare cases: rerun, or set `CUBACORES=0`.
 

@@ -46,6 +46,7 @@ double XSection_Virt::dsigma_dT(double s, double T) const {
 
 std::array<double, 3> XSection_Virt::integrate() {
    if (kinematically_closed()) {
+      variations_.assign(n_pdfs() - 1, 0.);
       return {};
    }
    static bool loop_library_initialized = false;

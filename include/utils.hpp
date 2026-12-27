@@ -15,6 +15,9 @@ struct ChannelResult {
    std::optional<std::array<double, 3>> v;
    std::optional<std::array<double, 3>> s;
    std::optional<std::array<double, 3>> h;
+   /// for the PDF tables after the first (XSectionParameters::pdf_tables): the
+   /// Born and the sum of the other parts, in fb
+   std::vector<double> b_variations, corrections_variations;
 };
 
 void print_to_terminal(ChannelResult const&);

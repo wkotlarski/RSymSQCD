@@ -23,6 +23,24 @@ target_include_directories(pdf_table PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAP
 target_link_libraries(pdf_table GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY})
 add_test("PDF table" pdf_table)
 
+# scale variation: its parts and one run against separate runs at the varied scales
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(uncertainties uncertainties.cpp ${PROJECT_SOURCE_DIR}/src/uncertainties.cpp
+   ${PROJECT_SOURCE_DIR}/src/quadrature.cpp)
+target_include_directories(uncertainties PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(uncertainties GTest::gtest GTest::gtest_main Boost::boost nlohmann_json::nlohmann_json spdlog::spdlog)
+add_test("scale variation" uncertainties)
+
+add_test(NAME "LO scale variation against separate runs"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_scale_variation.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_LO.ini 1e-6)
+set_tests_properties("LO scale variation against separate runs" PROPERTIES LABELS LO)
+add_test(NAME "NLO scale variation against separate runs"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_scale_variation.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DS.ini 1e-4 --precision-virt=3 --precision-hard=2)
+set_tests_properties("NLO scale variation against separate runs" PROPERTIES LABELS NLO)
+
 # choice of the real-emission scheme (all diagrams, DR, DS) from the masses
 # ------------------------------------------------------------------------------------------------------
 

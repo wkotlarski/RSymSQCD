@@ -14,6 +14,8 @@ struct Result {
    double value{};
    double error{};     ///< |Kronrod - Gauss| summed over the intervals
    long evaluations{}; ///< number of integrand evaluations
+   /// integrals of the components after the first, see adaptive_gauss_kronrod
+   std::vector<double> others;
 };
 
 /// 15-point Gauss-Kronrod rule on [a, b] (error estimate from the embedded
@@ -21,7 +23,8 @@ struct Result {
 Result gauss_kronrod_15(std::function<double(double)> const &f, double a,
                         double b);
 
-/// Integrand evaluated at many points at once (e.g. in parallel processes)
+/// Integrand evaluated at many points at once (e.g. in parallel processes);
+/// with several components: those of the first point, of the second, ...
 using BatchFunction =
    std::function<std::vector<double>(std::vector<double> const &)>;
 
@@ -35,9 +38,12 @@ using BatchFunction =
 /// with more than their share of the allowed error are bisected, and the nodes
 /// of all new intervals are evaluated in one call of f. Warns (logger
 /// "console") when max_intervals is reached before the accuracy.
+/// With components > 1 the nodes are chosen for the first component alone, and
+/// the others are integrated with the same nodes: for variations of the first.
 Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                               double rel_tol, int initial_intervals = 4,
-                              int max_intervals = 2000, double l1_tol = 0.);
+                              int max_intervals = 2000, double l1_tol = 0.,
+                              std::size_t components = 1);
 
 /// The same for an integrand evaluated point by point in this process
 Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
@@ -45,12 +51,13 @@ Result adaptive_gauss_kronrod(std::function<double(double)> const &f, double a,
                               int initial_intervals = 1,
                               int max_intervals = 2000, double l1_tol = 0.);
 
-/// Evaluates f at all xs in up to nproc forked processes (in this process if
-/// nproc <= 1). For integrands with global state that can't run in threads,
-/// such as LoopTools.
-std::vector<double> map_in_processes(std::vector<double> const &xs,
-                                     std::function<double(double)> const &f,
-                                     int nproc);
+/// Evaluates f (with a fixed number of components) at all xs in up to nproc
+/// forked processes (in this process if nproc <= 1). For integrands with global
+/// state that can't run in threads, such as LoopTools.
+std::vector<double>
+map_in_processes(std::vector<double> const &xs,
+                 std::function<std::vector<double>(double)> const &f, int nproc,
+                 std::size_t components = 1);
 
 /// number of processes for map_in_processes: CUBACORES if set (as for Cuba),
 /// else the number of cores
