@@ -17,10 +17,10 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   `LT_PREFIX`, `LHAPDF6_ROOT_DIR`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
   `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=<Collier>` adds Collier (needs a Fortran compiler), selected per run.
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
-- Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
-  (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
+- Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision hard=5,...` (parts born, virt, sc, hard)
+  (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1` (for development, not in `--help`: single parts are unphysical),
   `--subprocess=<name>` (one partonic channel; `--list-subprocesses` prints the names for the card's process and order),
-  `--json-outputfile-name=<name>` (writes `<name>.json`, overwriting it), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
+  `--output <name>` (writes `<name>.json`, overwriting it), `--log-level`, `--verbosity hard=1,...` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
   added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set collider.sqrt_s=13.6e3`).
   Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors, then
@@ -33,14 +33,15 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
   sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DS
   (default) or DR, width_over_mass (Γ/m, only with DS, default 1e-3),
-  loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[developer]` (optional) eta_sign, delta: the
+  loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[uncertainties]` (optional)
+  mu_r, mu_f = odd n or list of factors, pdf = yes/no (scale variation, PDF members in one run, `src/uncertainties.cpp`; they must leave the central results bitwise the same); `[developer]` (optional) eta_sign, delta: the
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.
-- C++20; oldest compilers that accept the code: g++ 9 and clang 10 (syntax check 2026-12-25; with libstdc++ 9/10 only with TBB 2020, as
+- C++20; oldest compilers: g++ 10 (std::span, std::bind_front) and clang 10 (with libstdc++ 10 only with TBB 2020, as
   their parallel algorithms need `tbb::task`). Both g++ and clang build everything in a few minutes.
   clang 21 with fmt 10.1 (Ubuntu 26.04, GitHub's `ubuntu-latest` since 2026) rejects spdlog's headers as C++20: CMake tests that and then defines
-  `FMT_CONSTEVAL=` (no compile-time check of the format strings). CI runs only after a push to development or master, not on pull requests:
+  `FMT_CONSTEVAL=` (no compile-time check of the format strings). CI runs after a push to development or master and on pull requests:
   test compiler or standard changes in a container of the current `ubuntu-latest` first.
 - 5 light flavours are fixed (flavour sums, splitting functions, γ_g); a PDF set with another `NumFlavors` gives a warning.
 - Implemented processes (`process = ...`):
@@ -76,7 +77,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   `.gitattributes` (ancillary, test, .github, CLAUDE.md, VALIDATION.md, ...), built and run from the unpacked tarball,
   then published with its SHA-256. A file the build needs must not be export-ignored. Dependencies of both workflows
   are installed by `.github/actions/install-deps`.
-- To regenerate a reference, run the card with `--json-outputfile-name` and replace the file; say in the
+- To regenerate a reference, run the card with `--output` and replace the file; say in the
   commit why (a new matrix element, a bug fix) and by how much the channels moved.
 
 ## Layout

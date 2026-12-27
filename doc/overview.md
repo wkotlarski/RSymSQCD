@@ -56,7 +56,8 @@ Five light flavours are built in (flavour sums, splitting functions, the gluon a
 | `src/main.cpp` | options, choice of model and process, loop over the channels, JSON output |
 | `src/card.cpp` | run card |
 | `include/nlo_channel.hpp`, `include/channel_lists.hpp` | channels |
-| `src/XSections/`, `src/quadrature.cpp`, `src/splitting_kernels.cpp` | integrators ([integration.md](integration.md)) |
+| `src/uncertainties.cpp` | scale and PDF uncertainties ([integration.md](integration.md#scale-variation-and-pdf-members)) |
+| `src/XSections/`, `src/quadrature.cpp`, `src/pdf_table.cpp`, `src/splitting_kernels.cpp` | integrators ([integration.md](integration.md)) |
 | `libs/catani_seymour/` | library of Catani-Seymour dipoles, independent of the program |
 | `src/loop_functions/` | interface to LoopTools and Collier |
 | `include/models/`, `src/models/<Model>/` | models; the files `<model>_*.cpp` are generated matrix elements |

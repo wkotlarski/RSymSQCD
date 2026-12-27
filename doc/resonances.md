@@ -30,7 +30,19 @@ point p moved onto the mass shell (`subtraction_term`):
 
 The prescription is that of the MadSTR plugin of MadGraph5_aMC@NLO with `istr = 3` (Frixione et al., arXiv:1907.04898). Points to know when comparing:
 
-- **Width.** Γ is a regulator. The result converges for Γ/m → 0 with corrections of order Γ/m; the default is 10⁻³.
+- **Width.** Γ is a regulator. The result converges for Γ/m → 0 with corrections of order Γ/m; the default is 10⁻³. The corrections contain a term ∝ Γ ln δ_C: the width in the resonant
+  propagators breaks gauge invariance, and near the resonance the matrix element misses the collinear limit. MSSM g q → q̃_L q̃_R* q at (m_q̃, m_g̃) = (1000, 1500) GeV, 13 TeV, S+HC + HnC in fb (integration errors
+  0.003, but the same random numbers in each row; the total cross section of q̃ q̃* is 87 fb and has two such channels):
+
+  | Γ/m | δ_C = 10⁻⁵ | 10⁻⁶ | 10⁻⁷ |
+  | --- | --- | --- | --- |
+  | 3·10⁻² | −0.6733 | −0.6597 | −0.6461 |
+  | 10⁻² | −0.7153 | −0.7105 | −0.7057 |
+  | 3·10⁻³ | −0.7307 | −0.7293 | −0.7275 |
+  | 10⁻³ | −0.7355 | −0.7348 | −0.7344 |
+  | 3·10⁻⁴ | −0.7368 | −0.7366 | −0.7361 |
+
+  So a width of 10⁻² shifts the total by about 7·10⁻⁴, the default by less than 10⁻⁴.
 - **Frame.** Step 1 depends on the frame, also for Γ → 0. MadSTR works in the frame of MadGraph's event generation (Born-like final
   state with p_z = 0), RSymSQCD in the partonic centre-of-mass frame. The difference was less than 0.1 % of the squark-pair cross section at the points examined.
 - **Tails.** MadSTR rescales the momentum fractions of each event, so for r < 1 they stay below r. L(τ′) contains the regions above r as well. They

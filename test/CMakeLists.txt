@@ -15,6 +15,32 @@ target_include_directories(card_overrides PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(card_overrides GTest::gtest GTest::gtest_main Boost::boost)
 add_test("run-card overrides" card_overrides)
 
+# table of the PDFs at fixed muF against LHAPDF
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(pdf_table pdf_table.cpp ${PROJECT_SOURCE_DIR}/src/pdf_table.cpp)
+target_include_directories(pdf_table PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
+target_link_libraries(pdf_table GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY})
+add_test("PDF table" pdf_table)
+
+# scale and PDF uncertainties: their parts, and one run against separate runs with the varied scales and PDFs
+# ------------------------------------------------------------------------------------------------------
+
+add_executable(uncertainties uncertainties.cpp ${PROJECT_SOURCE_DIR}/src/uncertainties.cpp
+   ${PROJECT_SOURCE_DIR}/src/quadrature.cpp)
+target_include_directories(uncertainties PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
+target_link_libraries(uncertainties GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY} Boost::boost nlohmann_json::nlohmann_json spdlog::spdlog)
+add_test("scale and PDF uncertainties" uncertainties)
+
+add_test(NAME "LO uncertainties against separate runs"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_uncertainties.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_LO.ini 1e-6)
+set_tests_properties("LO uncertainties against separate runs" PROPERTIES LABELS LO)
+add_test(NAME "NLO uncertainties against separate runs"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_uncertainties.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DS.ini 1e-4 --precision=virt=3,hard=2)
+set_tests_properties("NLO uncertainties against separate runs" PROPERTIES LABELS NLO)
+
 # choice of the real-emission scheme (all diagrams, DR, DS) from the masses
 # ------------------------------------------------------------------------------------------------------
 
@@ -195,26 +221,26 @@ add_xsection_tests(NLO
    # pp -> sigma_O sigma_O
    "MRSSM/pp_OO/pp_OO_BMP1_NLO|pp_OO_BMP1_NLO"
    # MSSM: squark pairs (NoDR, DR, DS), gluino pairs (NoDR, DR, DS), squark + gluino; the DS ones with
-   # --precision-hard=3
+   # --precision=hard=3
    "MSSM/pp_suLsuLdagger/pp_suLsuLdagger_BMP1|MSSM/pp_suLsuLdagger_BMP1"
    "MSSM/pp_suLsuR/pp_suLsuR_1500_1000|MSSM/pp_suLsuR_1500_1000"
    "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DR|MSSM/pp_suLsuR_1500_2000_DR"
-   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DS|MSSM/pp_suLsuR_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DS|MSSM/pp_suLsuR_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_susu/pp_susu_1500_1000|MSSM/pp_susu_1500_1000"
    "MSSM/pp_susu/pp_susu_1500_2000_DR|MSSM/pp_susu_1500_2000_DR"
-   "MSSM/pp_susu/pp_susu_1500_2000_DS|MSSM/pp_susu_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_susu/pp_susu_1500_2000_DS|MSSM/pp_susu_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_1000|MSSM/pp_sqsqdagger_1500_1000"
    "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DR|MSSM/pp_sqsqdagger_1500_2000_DR"
-   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS|MSSM/pp_sqsqdagger_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS|MSSM/pp_sqsqdagger_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_1000|MSSM/pp_sqsq+cc_1500_1000"
    "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DR|MSSM/pp_sqsq+cc_1500_2000_DR"
-   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DS|MSSM/pp_sqsq+cc_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DS|MSSM/pp_sqsq+cc_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_glgl/pp_glgl_1000_1500|MSSM/pp_glgl_1000_1500"
    "MSSM/pp_glgl/pp_glgl_1500_1000_DR|MSSM/pp_glgl_1500_1000_DR"
-   "MSSM/pp_glgl/pp_glgl_1500_1000_DS|MSSM/pp_glgl_1500_1000_DS|--precision-hard=3"
+   "MSSM/pp_glgl/pp_glgl_1500_1000_DS|MSSM/pp_glgl_1500_1000_DS|--precision=hard=3"
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1500|MSSM/pp_sqgl+cc_1500_1500"
-   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1000_DS|MSSM/pp_sqgl+cc_1500_1000_DS|--precision-hard=3"
-   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision-hard=3"
+   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1000_DS|MSSM/pp_sqgl+cc_1500_1000_DS|--precision=hard=3"
+   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision=hard=3"
    # sgluon simplified model
    "Sgluons/pp_OO/pp_OO_1000_NLO|Sgluons/pp_OO_1000_NLO"
    # Catani-Seymour subtraction
@@ -230,7 +256,7 @@ add_xsection_tests(NLO
 add_test(
    NAME "NLO squark-gluino DR is refused"
    COMMAND sh -c "\"$0\" \"$@\" 2>&1; echo \"exit code $?\"" $<TARGET_FILE:RSymSQCD>
-      --card=${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
+      ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
 )
 set_tests_properties("NLO squark-gluino DR is refused" PROPERTIES
    LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available.*exit code 1\n"
@@ -254,12 +280,15 @@ endfunction()
 
 set(lo_card ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
 set(sgluon_card ${CMAKE_SOURCE_DIR}/test/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
-add_refusal_test("no run card" "Error: .*card.*required")
+add_refusal_test("no run card" "Error: no run card given")
 add_refusal_test("delta_c above 1" "delta_c must be below 1" ${lo_card} --set technical.delta_c=3)
+add_refusal_test("uncertainties with dipoles" "uncertainties.* aren't implemented for technical.ir_method = dipoles" ${lo_card}
+   --set technical.ir_method=dipoles --set uncertainties.mu_r=3)
 add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
-add_refusal_test("malformed option value" "Error: .*abc.*precision-born" --precision-born=abc ${lo_card})
-add_refusal_test("precision 0" "Error: .*precision-hard.*at least 1" --precision-hard=0 ${lo_card})
-add_refusal_test("two run cards" "Error: .*card" ${lo_card} ${lo_card})
+add_refusal_test("malformed option value" "Error: --precision: .*born=abc.*integer" --precision=born=abc ${lo_card})
+add_refusal_test("precision 0" "Error: --precision: .*hard=0.*at least 1" --precision=hard=0 ${lo_card})
+add_refusal_test("two run cards" "Error: more than one run card" ${lo_card} ${lo_card})
+add_refusal_test("run card as an option" "Error: unrecognised option '--card'" --card=${lo_card})
 add_refusal_test("unknown subprocess" "unknown subprocess foo; those of pp_suLsuR at LO are:\n" --subprocess=foo ${lo_card})
 add_refusal_test("MSSM process in the MRSSM at LO" "pp_glgl isn't implemented in the MRSSM at LO"
    ${lo_card} --set process.process=pp_glgl)
@@ -457,13 +486,6 @@ foreach(row IN ITEMS "1000|51.00" "1500|1.732" "2000|0.08845")
       "NLO:${value}:digits:2e-3")
 endforeach()
 
-# Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
-if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
-   get_property(all_tests DIRECTORY PROPERTY TESTS)
-   set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
-      "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
-endif()
-
 add_executable(MRSSM_matrix_elements MRSSM_matrix_elements.cpp)
 target_include_directories(MRSSM_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(MRSSM_matrix_elements GTest::gtest GTest::gtest_main MRSSM)
@@ -505,6 +527,13 @@ endif()
 # the default loop library: Collier if it is built in, else LoopTools
 add_test(NAME "default loop library"
    COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
-      --json-outputfile-name=default_loop_library)
+      --output=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
+
+# at the end, for all tests above. Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
+if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
+   get_property(all_tests DIRECTORY PROPERTY TESTS)
+   set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT
+      "LLVM_PROFILE_FILE=${CMAKE_BINARY_DIR}/profiles/%p-%m.profraw")
+endif()

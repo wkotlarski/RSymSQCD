@@ -7,6 +7,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <span>
 #include <vector>
 
 /*
@@ -44,7 +45,7 @@ public:
    /// point of the unit cube: tau, the 2 -> 3 phase space and, with diagram
    /// subtraction, the momentum fraction that samples the luminosity tails of
    /// the subtraction terms (unused without DS)
-   using Point = std::array<double, 7>;
+   using Point = std::span<const double, 7>;
 
    XSection_HnonC(
       XSectionParameters const& parameters,
@@ -76,7 +77,13 @@ public:
    std::array<double, 3> integrate(
       std::optional<std::array<double, 3>> const &soft_collinear = std::nullopt,
       double accuracy_scale = 0.);
-   double integrand(Point const &) const;
+   /// the integrand for the PDFs of the cross section; those for the further
+   /// PDF tables are added to extra (one element each)
+   double integrand(Point, std::span<double> extra) const;
+   /// Vegas' integrand: f at the n points xx, in parallel, with the sums for
+   /// the variations (weight: of the points, iteration: from 1)
+   void evaluate(const double (*xx)[7], double *values, int n,
+                 double const *weights, int iteration);
 
  private:
    struct PhaseSpacePoint {
@@ -89,11 +96,11 @@ public:
       bool mirrorable {false}; ///< see resonant_phase_space
    };
    /// 2 -> 3 phase space with variables adapted to the soft and collinear cuts
-   std::optional<PhaseSpacePoint> phase_space(Point const &) const;
+   std::optional<PhaseSpacePoint> phase_space(Point) const;
    /// 2 -> 3 phase space along the Breit-Wigner of a resonance; mirror gives
    /// the point with s - M^2 -> M^2 - s
    std::optional<PhaseSpacePoint>
-   resonant_phase_space(Point const &, DiagramSubtraction::Resonance const &,
+   resonant_phase_space(Point, DiagramSubtraction::Resonance const &,
                         bool mirror = false) const;
    /// tau of the variable x in [0, 1] and dtau/dx
    std::array<double, 2> sample_tau(double x) const;
@@ -108,15 +115,29 @@ public:
    /// above the soft and collinear cuts; with dipoles, where their
    /// cancellation with the matrix element isn't lost to rounding errors
    bool in_hard_region(PhaseSpacePoint const&) const;
-   /// the integrand at one phase-space point, without the jacobian
-   double weight(PhaseSpacePoint const&) const;
+   /// the parton luminosity for all PDF tables
+   std::vector<LuminosityTable> build_luminosity_tables() const;
+   /// the integrand at one phase-space point, without the jacobian; adds those
+   /// for the further PDF tables times scale to extra
+   double weight(PhaseSpacePoint const &, double scale,
+                 std::span<double> extra) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]
    double breit_wigner(Momenta const&, int squark) const;
-   /// DS subtraction term of one resonance, without the jacobian
-   double subtraction_term(PhaseSpacePoint const&, DiagramSubtraction::Resonance const&) const;
-   /// one-point estimate of the two tails x > x_min of L(tau), with ln x = v ln
-   /// x_min
-   double luminosity_tails_sample(double tau, double x_min, double v) const;
+   /// DS subtraction term of one resonance, without the jacobian: the partonic
+   /// part times L(tau) at the rescaled tau. For resc_x < 1 without the two
+   /// tails x > resc_x of L, for which there is a one-point estimate
+   struct SubtractionTerm {
+      double partonic{};
+      LuminosityTable::Position tau;
+      /// weight and momentum fractions of the tail's point; 0: no tails
+      double tail{};
+      PDFTable::Position x1, x2;
+   };
+   SubtractionTerm
+   subtraction_term(PhaseSpacePoint const &,
+                    DiagramSubtraction::Resonance const &) const;
+   /// the luminosity of a subtraction term for PDF table k
+   double subtraction_luminosity(SubtractionTerm const &, std::size_t k) const;
 
    const double dS_;
    const double dC_;
@@ -126,7 +147,21 @@ public:
    std::optional<Dipoles> dipoles_;
    /// with diagram subtraction: the channel being integrated, 0 or 1 + resonance
    int channel_ {0};
-   LuminosityTable luminosity_table_; ///< L(tau), set in integrate()
+   std::vector<LuminosityTable> lumi_; ///< of all PDF tables
+   /// Sums over the points of a Vegas iteration, of weight * integrand;
+   /// combined over the iterations like Vegas does it for the central
+   /// integrand, so that Vegas' grid, points and result don't depend on the
+   /// variations
+   struct Iteration {
+      double sum{}, sum_sqr{}; ///< central integrand and its square
+      long n{};
+      std::vector<double> extra; ///< for the further PDF tables
+   };
+   std::vector<Iteration> iterations_;
+   std::vector<double> extra_; ///< of the points of one call of evaluate()
+   /// adds the integral of a channel to variations_; integral, error: those
+   /// of Vegas
+   void add_variations(double integral, double error);
    /// constants of the phase-space maps, set in integrate()
    double log_tau_min_{}, log_dC_{};
    /// theta_lo() for a resonance decaying into p[2] and p[3]

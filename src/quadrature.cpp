@@ -11,11 +11,13 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <iostream>
 #include <numeric>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace quadrature {
@@ -55,7 +57,8 @@ Rule15 const &rule() {
 
 struct Interval {
    double a, b, value, error;
-   double l1; // integral of |f|
+   double l1;                  // integral of |f|
+   std::vector<double> others; // integrals of the further components
 };
 
 std::vector<double> nodes(double a, double b) {
@@ -68,16 +71,23 @@ std::vector<double> nodes(double a, double b) {
    return xs;
 }
 
-Interval apply(double a, double b, double const *fx) {
+// fx: the components at the first node, at the second, ...
+Interval apply(double a, double b, double const *fx, std::size_t components) {
    auto const &r = rule();
    const double h = 0.5 * (b - a);
    double k = 0., g = 0., l1 = 0.;
+   std::vector<double> others(components - 1, 0.);
    for (std::size_t i = 0; i < r.x.size(); ++i) {
-      k += r.wk[i] * fx[i];
-      g += r.wg[i] * fx[i];
-      l1 += r.wk[i] * std::abs(fx[i]);
+      const double y = fx[i * components];
+      k += r.wk[i] * y;
+      g += r.wg[i] * y;
+      l1 += r.wk[i] * std::abs(y);
+      for (std::size_t c = 1; c < components; ++c) {
+         others[c - 1] += h * r.wk[i] * fx[i * components + c];
+      }
    }
-   return {a, b, h * k, std::abs(h * (k - g)), std::abs(h) * l1};
+   return {
+      a, b, h * k, std::abs(h * (k - g)), std::abs(h) * l1, std::move(others)};
 }
 
 } // anonymous namespace
@@ -87,13 +97,14 @@ Result gauss_kronrod_15(std::function<double(double)> const &f, double a,
    const auto xs = nodes(a, b);
    std::vector<double> fx(xs.size());
    std::transform(xs.begin(), xs.end(), fx.begin(), f);
-   const auto i = apply(a, b, fx.data());
-   return {i.value, i.error, static_cast<long>(xs.size())};
+   const auto i = apply(a, b, fx.data(), 1);
+   return {i.value, i.error, static_cast<long>(xs.size()), {}};
 }
 
 Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                               double rel_tol, int initial_intervals,
-                              int max_intervals, double l1_tol) {
+                              int max_intervals, double l1_tol,
+                              std::size_t components) {
    const std::size_t n = rule().x.size();
    auto evaluate = [&](std::vector<std::pair<double, double>> const &bounds,
                        long &evaluations) {
@@ -104,15 +115,15 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
          xs.insert(xs.end(), x.begin(), x.end());
       }
       const auto fx = f(xs);
-      if (fx.size() != xs.size()) {
+      if (fx.size() != xs.size() * components) {
          throw std::runtime_error(
             "adaptive_gauss_kronrod: wrong number of function values");
       }
       evaluations += static_cast<long>(xs.size());
       std::vector<Interval> result;
       for (std::size_t i = 0; i < bounds.size(); ++i) {
-         result.push_back(
-            apply(bounds[i].first, bounds[i].second, fx.data() + i * n));
+         result.push_back(apply(bounds[i].first, bounds[i].second,
+                                fx.data() + i * n * components, components));
       }
       return result;
    };
@@ -124,6 +135,15 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                           a + (b - a) * (i + 1) / initial_intervals);
    }
    std::vector<Interval> intervals = evaluate(bounds, evaluations);
+
+   auto others = [&] {
+      std::vector<double> sum(components - 1, 0.);
+      for (auto const &i : intervals) {
+         std::transform(sum.begin(), sum.end(), i.others.begin(), sum.begin(),
+                        std::plus<>());
+      }
+      return sum;
+   };
 
    while (true) {
       double value = 0., error = 0., l1 = 0., l1_f = 0.;
@@ -138,7 +158,7 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
       const double allowed =
          std::max({rel_tol * std::abs(value), l1_tol * l1_f, 1e-14 * l1});
       if (error <= allowed) {
-         return {value, error, evaluations};
+         return {value, error, evaluations, others()};
       }
       if (static_cast<int>(intervals.size()) >= max_intervals) {
          if (auto log = spdlog::get("console")) {
@@ -147,7 +167,7 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
                "reached, integral {:.6e} +- {:.1e} (wanted {:.1e})",
                max_intervals, a, b, value, error, allowed);
          }
-         return {value, error, evaluations};
+         return {value, error, evaluations, others()};
       }
       // bisect every interval with more than its share of the allowed error
       // (at least the worst one)
@@ -202,13 +222,25 @@ void flush_all_output() {
 
 } // anonymous namespace
 
-std::vector<double> map_in_processes(std::vector<double> const &xs,
-                                     std::function<double(double)> const &f,
-                                     int nproc) {
-   std::vector<double> result(xs.size());
+std::vector<double>
+map_in_processes(std::vector<double> const &xs,
+                 std::function<std::vector<double>(double)> const &f, int nproc,
+                 std::size_t components) {
+   std::vector<double> result(xs.size() * components);
+   // f at the points begin, ..., end - 1, written to out
+   auto evaluate = [&](std::size_t begin, std::size_t end, double *out) {
+      for (std::size_t i = begin; i < end; ++i) {
+         const auto y = f(xs[i]);
+         if (y.size() != components) {
+            throw std::logic_error(
+               "map_in_processes: wrong number of components");
+         }
+         out = std::copy(y.begin(), y.end(), out);
+      }
+   };
    nproc = std::min<int>(nproc, static_cast<int>(xs.size()));
    if (nproc <= 1) {
-      std::transform(xs.begin(), xs.end(), result.begin(), f);
+      evaluate(0, xs.size(), result.data());
       return result;
    }
    struct Child {
@@ -231,10 +263,8 @@ std::vector<double> map_in_processes(std::vector<double> const &xs,
       }
       if (pid == 0) {
          close(fds[0]);
-         std::vector<double> part(end - begin);
-         for (std::size_t i = begin; i < end; ++i) {
-            part[i - begin] = f(xs[i]);
-         }
+         std::vector<double> part((end - begin) * components);
+         evaluate(begin, end, part.data());
          const char *data = reinterpret_cast<const char *>(part.data());
          std::size_t left = part.size() * sizeof(double);
          while (left > 0) {
@@ -253,8 +283,9 @@ std::vector<double> map_in_processes(std::vector<double> const &xs,
    }
    bool ok = true;
    for (auto const &c : children) {
-      char *data = reinterpret_cast<char *>(result.data() + c.begin);
-      std::size_t left = (c.end - c.begin) * sizeof(double);
+      char *data =
+         reinterpret_cast<char *>(result.data() + c.begin * components);
+      std::size_t left = (c.end - c.begin) * components * sizeof(double);
       while (left > 0) {
          const ssize_t r = read(c.fd, data, left);
          if (r <= 0) {

@@ -34,6 +34,16 @@ std::vector<AppliedCardOverride>
 apply_card_overrides(boost::property_tree::ptree &card,
                      std::vector<std::string> const &args);
 
+/// A number for each part of the cross section (--precision, --verbosity)
+struct PartValues {
+   int born, virt, sc, hard;
+};
+/// Sets values from options "part=n,part=n,..." with the names of the members
+/// (a later one wins). Throws std::invalid_argument with the reason for an
+/// unknown part or an n that isn't an integer >= minimum.
+PartValues parse_part_values(std::vector<std::string> const &args,
+                             PartValues defaults, int minimum);
+
 /// Treatment of on-shell intermediate states in the real emission
 enum class Scheme {
    DR, ///< diagram removal
@@ -52,6 +62,9 @@ enum class Scheme {
 ///                loop_library (LoopTools or Collier; default: Collier if built
 ///                in), ir_method (slicing or dipoles; default:
 ///                slicing)
+///   [uncertainties] optional: mu_r, mu_f (scale variation, see
+///                parse_scale_factors), pdf (yes or no: the members of the PDF
+///                set); default: none. Not with ir_method = dipoles yet
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]
@@ -78,6 +91,10 @@ struct RunCard {
    std::optional<std::string>
       loop_library; ///< "LoopTools" or "Collier"; empty: the default
    IRMethod ir_method = IRMethod::Slicing;
+   // [uncertainties]: factors of the central scales, sorted, with 1
+   std::vector<double> mu_r_factors{1.};
+   std::vector<double> mu_f_factors{1.};
+   bool pdf_uncertainty = false;
    // [developer]
    int eta_sign = -1;
    double delta = 0.;
@@ -88,6 +105,13 @@ struct RunCard {
       return scheme == Scheme::DS ? width_over_mass : -1.;
    }
 };
+
+/// Scale variation: an odd integer n (n factors from 1/2 to 2, equidistant in
+/// ln mu; 1: no variation) or a list of factors, e.g. "1/2, 1, 2" (brackets
+/// around it are optional; needed for a list of one factor). Returns the
+/// factors sorted, 1 always included; throws std::invalid_argument with the
+/// reason.
+std::vector<double> parse_scale_factors(std::string const &value);
 
 /// "DR" or "DS"
 std::string to_string(Scheme);

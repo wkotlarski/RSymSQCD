@@ -8,6 +8,7 @@
 
 std::array<double, 3> XSection_Tree::integrate() {
    if (kinematically_closed()) {
+      variations_.assign(n_pdfs() - 1, 0.);
       return {};
    }
    const double alphas = pdf_->alphasQ(muR_);

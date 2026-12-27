@@ -20,7 +20,7 @@ rel_tol = ARGV[3] ? ARGV[3].to_f : 1e-5
 options = ARGV[4..] || []
 
 uuid = SecureRandom.uuid
-system(exe, "--card=#{card}", "--json-outputfile-name=#{uuid}", *options)
+system(exe, card, "--output=#{uuid}", *options)
 exit 1 if $?.exitstatus != 0
 
 content_ref = JSON.parse(File.read(ref_file))

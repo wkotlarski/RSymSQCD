@@ -4,6 +4,7 @@
 #include "XSections/XSection_Virt.hpp"
 #include "card.hpp"
 #include "git_revision.hpp"
+#include "pdf_table.hpp"
 #include "quadrature.hpp"
 #include "splitting_kernels.hpp"
 #include "utils.hpp"
@@ -18,6 +19,7 @@
 #include "models/MSSM_channels.hpp"
 #include "models/Sgluons.hpp"
 #include "nlo_channel.hpp"
+#include "uncertainties.hpp"
 
 #include "LHAPDF/LHAPDF.h"
 #include "spdlog/fmt/fmt.h"
@@ -39,6 +41,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -46,7 +49,6 @@
 using namespace std;
 using namespace std::chrono_literals;
 namespace po = boost::program_options;
-using namespace std::placeholders;
 
 namespace {
 
@@ -56,60 +58,59 @@ int run(int argc, char *argv[]) {
    p.add("card", -1);
 
    // program options
-   boost::program_options::options_description desc("Allowed options");
+   boost::program_options::options_description desc("Options");
    desc.add_options()("help,h", "produce help message")(
       "version,v",
-      "display the version number")("json-outputfile-name", po::value<string>(),
-                                    "name of output file in JSON format")(
-      "precision-born", po::value<int>()->default_value(6),
-      "relative accuracy 10^-n of the Born part")(
-      "precision-virt", po::value<int>()->default_value(4),
-      "relative accuracy 10^-n of the virtual part")
-      // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
-      // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7
-      // fb, below the errors of the virtual and hard parts. 7 takes 10 times
-      // longer.
-      ("precision-sc", po::value<int>()->default_value(6),
-       "relative accuracy 10^-n of the soft + collinear part")(
-         "precision-hard", po::value<int>()->default_value(4),
-         "accuracy 10^-n of the hard real emission (relative; with scheme = DS "
-         "relative to the soft + collinear part)")(
-         "enable-born", po::value<bool>()->default_value(true),
-         "calculate the Born part (0 or 1)")(
-         "enable-virt", po::value<bool>()->default_value(true),
-         "calculate the virtual part (0 or 1)")(
-         "enable-sc", po::value<bool>()->default_value(true),
-         "calculate the soft + collinear part (0 or 1)")(
-         "enable-hard", po::value<bool>()->default_value(true),
-         "calculate the hard real emission (0 or 1)")(
-         "card,f", po::value<string>()->required(), "path to a run card")(
-         "set", po::value<std::vector<string>>()->composing(),
-         "override a run-card entry, \"section.key=value\" (e.g. --set "
-         "masses.gluino=2500 or "
-         "--set collider.sqrt_s=13.6e3); can be repeated, a later "
-         "one wins")(
-         "subprocess", po::value<string>()->default_value(""),
-         "compute only this partonic channel (names: --list-subprocesses)")(
-         "list-subprocesses", po::bool_switch(),
-         "list the partonic channels of the card's process and order, and "
-         "exit")("log-level", po::value<string>()->default_value("info"),
-                 "trace, info, warn, error, critical or off");
+      "display the version number")("output,o", po::value<string>(),
+                                    "name of the JSON file with the results, "
+                                    "with or without .json (default: the name "
+                                    "of the run card)")(
+      "precision", po::value<std::vector<string>>()->composing(),
+      "relative accuracy 10^-n of the parts of the cross section, "
+      "\"part=n,...\" (default: born=6,virt=4,sc=6,hard=4; sc: soft + "
+      "collinear; hard: hard real emission, with scheme = DS relative to "
+      "sc)")("set", po::value<std::vector<string>>()->composing(),
+             "override a run-card entry, \"section.key=value\" (e.g. --set "
+             "masses.gluino=2500 or "
+             "--set collider.sqrt_s=13.6e3); can be repeated, a later "
+             "one wins")(
+      "subprocess", po::value<string>()->default_value(""),
+      "compute only this partonic channel (names: --list-subprocesses)")(
+      "list-subprocesses", po::bool_switch(),
+      "list the partonic channels of the card's process and order, and "
+      "exit")("log-level", po::value<string>()->default_value("info"),
+              "trace, info, warn, error, critical or off")(
+      "verbosity", po::value<std::vector<string>>()->composing(),
+      "messages of the integration of the parts, \"part=n,...\" (default 0; "
+      "hard, from Vegas: up to 3)");
 
-   // verbosity of the integration routines
-   boost::program_options::options_description verbosity("Integration verbosity");
-   verbosity.add_options()
-      ("verbosity-born", po::value<int>() -> default_value(0), "")
-      ("verbosity-virt", po::value<int>() -> default_value(0), "")
-      ("verbosity-sc",   po::value<int>() -> default_value(0), "")
-      ("verbosity-hard", po::value<int>() -> default_value(0), "verbosity of hard collinear integration (Vegas: 0 to 3)")
-   ;
-   desc.add(verbosity);
+   // not in --help: the positional argument, and options for development only
+   // (without one of the parts the sum isn't a physical cross section)
+   boost::program_options::options_description all_options;
+   all_options.add(desc).add_options()("card",
+                                       po::value<std::vector<string>>())(
+      "enable-born", po::value<bool>()->default_value(true))(
+      "enable-virt", po::value<bool>()->default_value(true))(
+      "enable-sc", po::value<bool>()->default_value(true))(
+      "enable-hard", po::value<bool>()->default_value(true));
 
    boost::program_options::variables_map vm;
-   boost::program_options::store(boost::program_options::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
+   const auto parsed = boost::program_options::command_line_parser(argc, argv)
+                          .options(all_options)
+                          .positional(p)
+                          .run();
+   for (auto const &option : parsed.options) {
+      // only as a positional argument
+      if (option.string_key == "card" && option.position_key < 0) {
+         throw po::unknown_option("--card");
+      }
+   }
+   boost::program_options::store(parsed, vm);
 
    if (vm.count("help")) {
-      cout << desc << '\n';
+      cout << "Usage: RSymSQCD <run card> [options]\n"
+              "(- reads the run card from the standard input)\n\n"
+           << desc << '\n';
       return 0;
    }
    if (vm.count("version")) {
@@ -119,13 +120,30 @@ int run(int argc, char *argv[]) {
 
    boost::program_options::notify(vm);
 
-   for (auto const *option :
-        {"precision-born", "precision-virt", "precision-sc", "precision-hard"}) {
-      if (vm[option].as<int>() < 1) {
-         throw po::error(std::string("the option '--") + option +
-                         "' must be at least 1");
-      }
+   if (const auto n =
+          vm.count("card") ? vm["card"].as<std::vector<string>>().size() : 0;
+       n != 1) {
+      throw po::error(n == 0 ? "no run card given"
+                             : "more than one run card given");
    }
+
+   auto part_values = [&vm](const char *option, PartValues const &defaults,
+                            int minimum) {
+      try {
+         return vm.count(option) ? parse_part_values(
+                                      vm[option].as<std::vector<std::string>>(),
+                                      defaults, minimum)
+                                 : defaults;
+      } catch (std::invalid_argument const &e) {
+         throw po::error(std::string("--") + option + ": " + e.what());
+      }
+   };
+   // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
+   // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7
+   // fb, below the errors of the virtual and hard parts. 7 takes 10 times
+   // longer.
+   const PartValues precision = part_values("precision", {6, 4, 6, 4}, 1);
+   const PartValues verbosity = part_values("verbosity", {0, 0, 0, 0}, 0);
 
    spdlog::set_pattern("[%H:%M:%S] [%^%l%$] : %v");
    auto console = spdlog::stdout_color_mt("console");
@@ -158,7 +176,7 @@ int run(int argc, char *argv[]) {
    bool enable_sc = vm["enable-sc"].as<bool>();
    bool enable_hard = vm["enable-hard"].as<bool>();
 
-   string card = vm["card"].as<string>();
+   string card = vm["card"].as<std::vector<string>>().front();
    string subprocess = vm["subprocess"].as<string>();
    const bool list_subprocesses = vm["list-subprocesses"].as<bool>();
 
@@ -226,6 +244,12 @@ int run(int argc, char *argv[]) {
    const int n_squark_flavours =
       rc.squark_flavours; ///< MSSM squark pairs: final-state squark flavours
                           ///< (d, u, s, c, b)
+   if (n_squark_flavours != RunCard{}.squark_flavours &&
+       rc.process != "pp_sqsq+cc" && rc.process != "pp_sqsqdagger") {
+      console->warn("process.squark_flavours has no effect for {} (only for "
+                    "pp_sqsq+cc and pp_sqsqdagger)",
+                    rc.process);
+   }
    MRSSMParameters mrssm_params{};
    SgluonParameters sgluon_params{};
    Model model{};
@@ -354,15 +378,71 @@ int run(int argc, char *argv[]) {
    parameters.muR =  muR;
    parameters.muF =  muF;
    parameters.pdf = pdf.get();
-
-   const int born_verbosity = vm["verbosity-born"].as<int>();
-   const int born_precision = vm["precision-born"].as<int>();
-   const int virt_verbosity = vm["verbosity-virt"].as<int>();
-   const int virt_precision = vm["precision-virt"].as<int>();
-   const int sc_verbosity = vm["verbosity-sc"].as<int>();
-   const int sc_precision = vm["precision-sc"].as<int>();
-   const int hard_verbosity = vm["verbosity-hard"].as<int>();
-   const int hard_precision = vm["precision-hard"].as<int>();
+   // scale variation: the PDFs at muF, then at its variations
+   const bool vary_scales =
+      rc.mu_r_factors.size() > 1 || rc.mu_f_factors.size() > 1;
+   if (vary_scales) {
+      for (auto const &[name, mu, factors] :
+           {std::tuple{"mu_r", muR, &rc.mu_r_factors},
+            {"mu_f", muF, &rc.mu_f_factors}}) {
+         for (double factor : *factors) {
+            if (factor != 1. && !pdf->inRangeQ(factor * mu)) {
+               console->error("{}: uncertainties.{}: the scale {} GeV is "
+                              "outside of the PDF set's range ({} to {} GeV)",
+                              card, name, factor * mu, pdf->qMin(),
+                              pdf->qMax());
+               return 1;
+            }
+         }
+      }
+   }
+   // of the cross section at the order of the card (--enable-...)
+   const bool all_parts =
+      enable_born &&
+      (order == Order::LO || (enable_virt && enable_sc && enable_hard));
+   if (!all_parts) {
+      console->warn("Not all parts of the cross section are calculated "
+                    "(--enable-...): the sums aren't physical cross sections, "
+                    "{} left out",
+                    enable_born ? "NLO and NLO/LO are" : "the totals are");
+   }
+   if ((vary_scales || rc.pdf_uncertainty) && !all_parts) {
+      console->error("The uncertainties ([uncertainties]) need all parts of "
+                     "the cross section (--enable-...)");
+      return 1;
+   }
+   // the other members of the PDF set
+   std::vector<std::unique_ptr<LHAPDF::PDF>> pdf_members;
+   if (rc.pdf_uncertainty) {
+      if (pdf->memberID() != 0) {
+         console->error("{}: uncertainties.pdf = yes needs the central member "
+                        "of the PDF set, collider.pdf = {}",
+                        card, pdf->set().name());
+         return 1;
+      }
+      try {
+         check_pdf_uncertainty(pdf->set());
+         for (std::size_t m = 1; m < pdf->set().size(); ++m) {
+            pdf_members.emplace_back(pdf->set().mkPDF(static_cast<int>(m)));
+         }
+      } catch (std::exception const &e) {
+         console->error("{}: uncertainties.pdf: no uncertainty from the PDF "
+                        "set {} ({})",
+                        card, pdf->set().name(), e.what());
+         return 1;
+      }
+   }
+   std::vector<PDFTable> pdf_tables;
+   pdf_tables.emplace_back(*pdf, muF);
+   for (double factor : rc.mu_f_factors) {
+      if (factor != 1.) {
+         pdf_tables.emplace_back(*pdf, factor * muF);
+      }
+   }
+   for (auto const &member : pdf_members) {
+      pdf_tables.emplace_back(*member, muF);
+   }
+   parameters.pdf_tables = pdf_tables;
 
    auto start = chrono::steady_clock::now();
 
@@ -380,14 +460,14 @@ int run(int argc, char *argv[]) {
                                      dS,
                                      dC,
                                      dS0,
-                                     born_precision,
-                                     virt_precision,
-                                     sc_precision,
-                                     hard_precision,
-                                     born_verbosity,
-                                     virt_verbosity,
-                                     sc_verbosity,
-                                     hard_verbosity,
+                                     precision.born,
+                                     precision.virt,
+                                     precision.sc,
+                                     precision.hard,
+                                     verbosity.born,
+                                     verbosity.virt,
+                                     verbosity.sc,
+                                     verbosity.hard,
                                      enable_born,
                                      enable_virt,
                                      enable_sc,
@@ -612,8 +692,9 @@ int run(int argc, char *argv[]) {
                case Process::pp_OO:
                   sgluon_pair(
                      mrssm, mrssm_params.MasssigmaO,
-                     SgluonPairMEs<MRSSM>{&MRSSM::matrixTree_uubar_sigmaOsigmaO,
-                                          &MRSSM::matrixTree_gg_sigmaOsigmaO},
+                     SgluonPairMEs<MRSSM>{
+                        .born_qqbar = &MRSSM::matrixTree_uubar_sigmaOsigmaO,
+                        .born_gg = &MRSSM::matrixTree_gg_sigmaOsigmaO},
                      false, 0., 0., 0.);
                   break;
                case Process::pp_sqgl_w_cc:
@@ -659,8 +740,9 @@ int run(int argc, char *argv[]) {
             const Sgluons sgluons(sgluon_params);
             if (channel == Process::pp_OO) {
                sgluon_pair(sgluons, sgluon_params.mO,
-                           SgluonPairMEs<Sgluons>{&Sgluons::matrixTree_uubar_OO,
-                                                  &Sgluons::matrixTree_gg_OO},
+                           SgluonPairMEs<Sgluons>{
+                              .born_qqbar = &Sgluons::matrixTree_uubar_OO,
+                              .born_gg = &Sgluons::matrixTree_gg_OO},
                            false, 0., 0., 0.);
             } else {
                console->error("Process {} isn't implemented for Sgluons",
@@ -704,19 +786,22 @@ int run(int argc, char *argv[]) {
                   break;
                // the pseudoscalar sgluon sigma_O (mass m_O)
                case Process::pp_OO:
-                  sgluon_pair(mrssm, mrssm_params.MasssigmaO,
-                              SgluonPairMEs<MRSSM>{
-                                 &MRSSM::matrixTree_uubar_sigmaOsigmaO,
-                                 &MRSSM::matrixTree_gg_sigmaOsigmaO,
-                                 &MRSSM::matrixVirt_uubar_sigmaOsigmaO,
-                                 &MRSSM::matrixVirt_gg_sigmaOsigmaO,
-                                 &MRSSM::matrixSoft_uubar_sigmaOsigmaOg_finite,
-                                 &MRSSM::matrixSoft_gg_sigmaOsigmaOg_finite,
-                                 &MRSSM::matrixHard_uubar_sigmaOsigmaOg,
-                                 &MRSSM::matrixHard_gg_sigmaOsigmaOg,
-                                 &MRSSM::matrixHard_gu_sigmaOsigmaOu,
-                                 &MRSSM::matrixHard_gubar_sigmaOsigmaOubar},
-                              true, dS, dC, dS0);
+                  sgluon_pair(
+                     mrssm, mrssm_params.MasssigmaO,
+                     SgluonPairMEs<MRSSM>{
+                        .born_qqbar = &MRSSM::matrixTree_uubar_sigmaOsigmaO,
+                        .born_gg = &MRSSM::matrixTree_gg_sigmaOsigmaO,
+                        .virt_qqbar = &MRSSM::matrixVirt_uubar_sigmaOsigmaO,
+                        .virt_gg = &MRSSM::matrixVirt_gg_sigmaOsigmaO,
+                        .soft_qqbar =
+                           &MRSSM::matrixSoft_uubar_sigmaOsigmaOg_finite,
+                        .soft_gg = &MRSSM::matrixSoft_gg_sigmaOsigmaOg_finite,
+                        .hard_qqbar = &MRSSM::matrixHard_uubar_sigmaOsigmaOg,
+                        .hard_gg = &MRSSM::matrixHard_gg_sigmaOsigmaOg,
+                        .hard_gq = &MRSSM::matrixHard_gu_sigmaOsigmaOu,
+                        .hard_gqbar =
+                           &MRSSM::matrixHard_gubar_sigmaOsigmaOubar},
+                     true, dS, dC, dS0);
                   break;
                case Process::pp_sqgl_w_cc:
                   squark_gluino(mrssm, mrssm_params, mrssm_squark_gluino_mes(),
@@ -761,13 +846,16 @@ int run(int argc, char *argv[]) {
                sgluon_pair(
                   sgluons, sgluon_params.mO,
                   SgluonPairMEs<Sgluons>{
-                     &Sgluons::matrixTree_uubar_OO, &Sgluons::matrixTree_gg_OO,
-                     &Sgluons::matrixVirt_uubar_OO, &Sgluons::matrixVirt_gg_OO,
-                     &Sgluons::matrixSoft_uubar_OOg_finite,
-                     &Sgluons::matrixSoft_gg_OOg_finite,
-                     &Sgluons::matrixHard_uubar_OOg,
-                     &Sgluons::matrixHard_gg_OOg, &Sgluons::matrixHard_gu_OOu,
-                     &Sgluons::matrixHard_gubar_OOubar},
+                     .born_qqbar = &Sgluons::matrixTree_uubar_OO,
+                     .born_gg = &Sgluons::matrixTree_gg_OO,
+                     .virt_qqbar = &Sgluons::matrixVirt_uubar_OO,
+                     .virt_gg = &Sgluons::matrixVirt_gg_OO,
+                     .soft_qqbar = &Sgluons::matrixSoft_uubar_OOg_finite,
+                     .soft_gg = &Sgluons::matrixSoft_gg_OOg_finite,
+                     .hard_qqbar = &Sgluons::matrixHard_uubar_OOg,
+                     .hard_gg = &Sgluons::matrixHard_gg_OOg,
+                     .hard_gq = &Sgluons::matrixHard_gu_OOu,
+                     .hard_gqbar = &Sgluons::matrixHard_gubar_OOubar},
                   true, dS, dC, dS0);
             } else {
                console->error("Process {} isn't implemented for Sgluons",
@@ -818,9 +906,29 @@ int run(int argc, char *argv[]) {
    if (allChannels.size() > 1) {
       print_sum_to_terminal(total);
    }
-   const Totals tot = totals(allChannels, order == Order::NLO);
-   print_to_terminal(tot);
-   totals_to_json(j, tot);
+   if (enable_born) {
+      const Totals tot = totals(allChannels, order == Order::NLO && all_parts);
+      print_to_terminal(tot);
+      totals_to_json(j, tot);
+   }
+   if (vary_scales) {
+      const auto variation = scale_variation(
+         allChannels, order == Order::NLO, rc.mu_r_factors, rc.mu_f_factors,
+         [&](double factor) { return pdf->alphasQ(factor * muR); });
+      print_to_terminal(variation);
+      scale_variation_to_json(j, variation);
+   }
+   if (rc.pdf_uncertainty) {
+      std::vector<double> alphas_ratios;
+      for (auto const &member : pdf_members) {
+         alphas_ratios.push_back(member->alphasQ(muR) / pdf->alphasQ(muR));
+      }
+      const auto variation =
+         pdf_variation(allChannels, order == Order::NLO, pdf->set(),
+                       rc.mu_f_factors.size() - 1, alphas_ratios);
+      print_to_terminal(variation);
+      pdf_variation_to_json(j, variation);
+   }
    std::cout << std::endl;
 
    // print out time statistics
@@ -851,10 +959,10 @@ int run(int argc, char *argv[]) {
    }
    j["units"] = "fb";
    j["settings"] = {{"precision",
-                     {{"born", born_precision},
-                      {"virt", virt_precision},
-                      {"sc", sc_precision},
-                      {"hard", hard_precision}}},
+                     {{"born", precision.born},
+                      {"virt", precision.virt},
+                      {"sc", precision.sc},
+                      {"hard", precision.hard}}},
                     {"enabled",
                      {{"born", enable_born},
                       {"virt", enable_virt},
@@ -872,10 +980,12 @@ int run(int argc, char *argv[]) {
    // write results to JSON file (an existing file is overwritten)
    std::filesystem::path path(card);
    path.replace_extension();
-   const string fileName = (vm.count("json-outputfile-name")
-                               ? vm["json-outputfile-name"].as<string>()
-                               : path.filename().string()) +
-                           ".json";
+   string fileName = vm.count("output")
+                        ? vm["output"].as<string>()
+                        : (card == "-" ? "stdin" : path.filename().string());
+   if (!fileName.ends_with(".json")) {
+      fileName += ".json";
+   }
    std::ofstream o(fileName);
    o << std::setw(3) << j << std::endl;
    if (!o) {

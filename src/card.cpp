@@ -80,6 +80,108 @@ std::string to_string(IRMethod method) {
    return method == IRMethod::Slicing ? "slicing" : "dipoles";
 }
 
+PartValues parse_part_values(std::vector<std::string> const &args,
+                             PartValues values, int minimum) {
+   const std::map<std::string, int *> parts{{"born", &values.born},
+                                            {"virt", &values.virt},
+                                            {"sc", &values.sc},
+                                            {"hard", &values.hard}};
+   for (std::string const &arg : args) {
+      for (std::size_t begin = 0; begin <= arg.size();) {
+         const std::size_t end = std::min(arg.find(',', begin), arg.size());
+         const std::string item =
+            trim(std::string_view(arg).substr(begin, end - begin));
+         const std::size_t equal = std::min(item.find('='), item.size());
+         const auto part = parts.find(trim(item.substr(0, equal)));
+         if (part == parts.end() || equal == item.size()) {
+            throw std::invalid_argument(
+               "\"" + item +
+               "\" isn't part=n with part = born, virt, sc or hard");
+         }
+         const std::string number = trim(item.substr(equal + 1));
+         std::size_t pos = 0;
+         int n = 0;
+         try {
+            n = std::stoi(number, &pos);
+         } catch (std::exception const &) {
+            pos = 0;
+         }
+         if (pos == 0 || pos != number.size() || n < minimum) {
+            throw std::invalid_argument("\"" + item +
+                                        "\" needs an integer of at least " +
+                                        std::to_string(minimum));
+         }
+         *part->second = n;
+         begin = end + 1;
+      }
+   }
+   return values;
+}
+
+std::vector<double> parse_scale_factors(std::string const &value) {
+   auto number = [](std::string const &s) {
+      std::size_t pos = 0;
+      double x = 0.;
+      try {
+         x = std::stod(s, &pos);
+      } catch (std::exception const &) {
+         pos = 0;
+      }
+      if (pos == 0 || pos != s.size() || !std::isfinite(x)) {
+         throw std::invalid_argument("\"" + s + "\" isn't a number");
+      }
+      return x;
+   };
+
+   std::string list = trim(value);
+   const bool brackets = !list.empty() && list.front() == '[';
+   if (brackets) {
+      if (list.back() != ']') {
+         throw std::invalid_argument("no closing ]");
+      }
+      list = trim(std::string_view(list).substr(1, list.size() - 2));
+   }
+
+   if (!brackets && list.find_first_of(",/") == std::string::npos) {
+      const double n = number(list);
+      constexpr int max_points = 99;
+      if (n != std::round(n) || n < 1. || n > max_points ||
+          static_cast<int>(n) % 2 == 0) {
+         throw std::invalid_argument(
+            "an odd number of points (1 to 99) or a list of factors, "
+            "e.g. 1/2, 1, 2");
+      }
+      const int half = static_cast<int>(n) / 2;
+      std::vector<double> factors;
+      for (int i = -half; i <= half; ++i) {
+         factors.push_back(i == 0 ? 1.
+                                  : std::exp2(static_cast<double>(i) / half));
+      }
+      return factors;
+   }
+
+   std::vector<double> factors{1.};
+   for (std::size_t begin = 0; begin <= list.size();) {
+      const std::size_t end = std::min(list.find(',', begin), list.size());
+      const std::string item =
+         trim(std::string_view(list).substr(begin, end - begin));
+      const auto slash = item.find('/');
+      const double factor =
+         slash == std::string::npos
+            ? number(item)
+            : number(trim(std::string_view(item).substr(0, slash))) /
+                 number(trim(std::string_view(item).substr(slash + 1)));
+      if (!(factor > 0.) || !std::isfinite(factor)) {
+         throw std::invalid_argument("the factor " + item + " isn't positive");
+      }
+      factors.push_back(factor);
+      begin = end + 1;
+   }
+   std::sort(factors.begin(), factors.end());
+   factors.erase(std::unique(factors.begin(), factors.end()), factors.end());
+   return factors;
+}
+
 std::string to_string(Scheme scheme) {
    return scheme == Scheme::DS ? "DS" : "DR";
 }
@@ -162,6 +264,7 @@ const std::map<std::string, std::set<std::string>> card_keys{
    {"technical",
     {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library",
      "ir_method"}},
+   {"uncertainties", {"mu_r", "mu_f", "pdf"}},
    {"developer", {"eta_sign", "delta"}}};
 
 /// the masses each model needs (and allows)
@@ -293,6 +396,30 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
          r.error("technical.loop_library = " + *library +
                  ": LoopTools or Collier");
       }
+   }
+
+   for (auto [key, factors] : {std::pair{"uncertainties.mu_r", &c.mu_r_factors},
+                               {"uncertainties.mu_f", &c.mu_f_factors}}) {
+      if (const auto value = r.string(key, false)) {
+         try {
+            *factors = parse_scale_factors(*value);
+         } catch (std::invalid_argument const &e) {
+            r.error(std::string(key) + " = " + *value + ": " + e.what());
+         }
+      }
+   }
+
+   if (const auto value = r.string("uncertainties.pdf", false)) {
+      if (*value != "yes" && *value != "no") {
+         r.error("uncertainties.pdf must be yes or no");
+      }
+      c.pdf_uncertainty = *value == "yes";
+   }
+   if (c.ir_method == IRMethod::Dipoles &&
+       (c.pdf_uncertainty || c.mu_r_factors.size() > 1 ||
+        c.mu_f_factors.size() > 1)) {
+      r.error("[uncertainties] aren't implemented for technical.ir_method = "
+              "dipoles: use slicing");
    }
 
    if (const auto eta = r.integer("developer.eta_sign", false)) {

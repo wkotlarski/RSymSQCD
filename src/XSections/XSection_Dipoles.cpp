@@ -125,7 +125,7 @@ std::array<double, 3> XSection_Dipoles::integrate_virtual() {
 
 double XSection_Dipoles::collinear_sigmahat(double alphas, double s,
                                             double rel_tol) const {
-   const double muF2 = Sqr(muF_);
+   const double muF2 = Sqr(parameters_.muF);
    const double x0 = s_threshold() / s;
    double sum = 0.;
    for (int leg : {0, 1}) {
@@ -194,7 +194,7 @@ double XSection_Dipoles::collinear_sigmahat(double alphas, double s,
    return sum * alphas / two_pi;
 }
 
-std::array<double, 3> XSection_Dipoles::integrate_collinear() const {
+std::array<double, 3> XSection_Dipoles::integrate_collinear() {
    if (kinematically_closed()) {
       return {};
    }

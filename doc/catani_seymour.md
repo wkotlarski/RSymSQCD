@@ -6,7 +6,7 @@ slicing (below). The library has unit tests.
 ## Check: p p → O O at NLO
 
 `ancillary/catani_seymour/pp_OO.cpp` calculates NLO − LO of each channel with the existing Born, virtual and real matrix elements. In fb, 13.6 TeV, MSHT20nlo_as118,
-m_t = 172.5 GeV; slicing with δ_S = 1e-5, δ_C = 1e-7, `--precision-hard=4`:
+m_t = 172.5 GeV; slicing with δ_S = 1e-5, δ_C = 1e-7, `--precision hard=4`:
 
 | m_O, μ_R, μ_F [GeV] | channel | slicing | Catani-Seymour |
 | --- | --- | --- | --- |
@@ -155,8 +155,11 @@ matrix elements. Without the flags, or with the wrong sign of A, it fails.
 | `SC` | K + P | B⊗(K + P) with the PDF counterterms | adaptive in τ and x, fixed Gauss rule in rapidity |
 | `HnonC` | Real - dipoles | R − ΣD, and the DS term | `XSection_HnonC` with the dipoles as a function and another map of phase space; points with 2 p_a·p_5/ŝ < 1e-10 are left out |
 
-The accuracy `--precision-hard` is relative to the largest part of the channel, as R − ΣD can be close to 0; without the other parts (`--enable-virt=0` etc.) it is relative to
+The accuracy `--precision hard=n` is relative to the largest part of the channel, as R − ΣD can be close to 0; without the other parts (`--enable-virt=0` etc.) it is relative to
 R − ΣD itself, which takes much longer. The entry `technical parameters/ir_method` of the JSON file tells the method.
+
+The scale and PDF uncertainties (`[uncertainties]` of the run card) aren't implemented with dipoles yet; the program refuses the combination. The virtual and the real part would
+need nothing new, as only their luminosities depend on μ_F and the PDFs, but K + P contains ln μ_F.
 
 ### Squarks and gluinos compared with slicing (2026-12-26)
 
@@ -188,7 +191,7 @@ compared with the numbers above plus 0.043 fb for its reshuffling frame.
 ### Time and accuracy compared with slicing (2026-12-26)
 
 p p → O O, simplified model, all channels, setup of the table above (δ_S = 1e-5, δ_C = 1e-7), Collier, 16 cores, on a busy machine (use the ratios only). The last column is the
-deviation from a run with dipoles and `--precision-hard=5`, 64.23165(52) fb.
+deviation from a run with dipoles and `--precision hard=5`, 64.23165(52) fb.
 
 | m_O = μ_R = μ_F = 1000 GeV | NLO [fb] | quoted error | CPU [s] | wall time [s] | deviation |
 | --- | --- | --- | --- | --- | --- |
@@ -203,7 +206,7 @@ With the default accuracy (hard 4) at the four points of the first table dipoles
 Slicing doesn't reach the quoted error of dipoles in a reasonable time, but its real errors are much smaller than the quoted ones (last column): for a real accuracy of a few 1e-4 the advantage is
 a factor of about 13 in CPU time. Two reasons:
 
-- S+HC costs about 10 s of CPU time per channel, which `--precision-sc=4` instead of 6 hardly changes; K + P costs 0.3-0.7 s. The luminosities with two momentum fractions of S+HC could probably be made
+- S+HC costs about 10 s of CPU time per channel, which `--precision sc=4` instead of 6 hardly changes; K + P costs 0.3-0.7 s. The luminosities with two momentum fractions of S+HC could probably be made
   faster; this part of the advantage isn't one of the method.
 - The hard part of slicing is large and cancels S+HC: 896 fb against a correction of 26 fb for g g, R − ΣD is 1.2 fb.
 

@@ -72,7 +72,7 @@ class XSection_Dipoles : public XSection {
    /// virtual corrections and the operator I
    std::array<double, 3> integrate_virtual();
    /// the operators K and P
-   std::array<double, 3> integrate_collinear() const;
+   std::array<double, 3> integrate_collinear();
    /// real emission minus dipoles; relative accuracy with respect to reference
    /// (fb), as the integral itself can be close to 0
    std::array<double, 3> integrate_real(double reference) const;
