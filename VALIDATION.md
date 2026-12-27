@@ -1,6 +1,6 @@
 # Validation of RSymSQCD: comparison data
 
-As of 2026-12-25. All three models (MRSSM, MSSM, sgluon simplified model) agree with independent codes: matrix
+As of 2026-12-27. All three models (MRSSM, MSSM, sgluon simplified model) agree with independent codes: matrix
 elements to 3e-11 or better, cross sections within the statistical errors. The open deviations are listed at the end.
 
 Cross sections are in fb. Unless stated otherwise: 13 TeV, MMHT2014nlo68cl, two-cutoff slicing with δS = 1e-4 to 1e-5
@@ -53,6 +53,8 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 | MRSSM | gg → ũL ũL* (finite and poles) | MadLoop / GoSam | 1e-13 / 6e-13 |
 | MRSSM | u ū → g̃ g̃̄, finite and single pole (HV-like virtual) | GoSam, derivative step → 0 | 7e-13 / 3e-12 (with the step h = 1e-3 of the two-point derivative in the hand-written chiral counterterm: 3e-6, scaling as h²) |
 | MRSSM | u g → ũL g̃̄ (finite and poles) | GoSam | 5e-11 at (m_q̃, m_g̃, m_O) = (1500, 1000, 5000), (1000, 1500, 5000), (1200, 1250, 600) GeV; 2e-10 at (800, 1700, 1e5) |
+| MRSSM | gg → g̃ g̃̄, finite and single pole | GoSam | 3e-11 / 3e-12 |
+| MRSSM | gg, u ū → σ_O σ_O, finite and single pole (9 points, 2 mass sets) | GoSam | 1.1e-10 / 2.2e-11 |
 | MRSSM | gg → g̃ g̃̄ | MadLoop, integrated virtual (m_g̃ 500) | 8048.8(3.1) vs 8046.3 fb |
 | MRSSM | Squark pairs, gluino pair, u g → ũL g̃̄, σ_O pair, u d̄ → ũL d̃L* | Pole cancellation | 2e-11 |
 | MRSSM | σ_O pair, finite part for m_g̃ = m_q̃ = 1e5 GeV | Sgluon model | 1.4e-4 (gg), 3.6e-4 (u ū), falling as 1/M² |
@@ -126,10 +128,12 @@ The full size of the terms, relative to the grid, is above 0.1 % at 85 of the 32
 m_g̃ ≥ 1.4 TeV), above 1 % at 32 (m_q̃ ≤ 0.9 TeV, m_g̃ ≥ 1.9 TeV) and at most 6 % (500, 3000), nearly the same at 13 and 13.6 TeV. The
 grids contain a random part of it. sb is not affected within 0.2 %: its cross section is about 90 times larger there.
 
-DS results depend on the frame of the reshuffling at O(Γ/m): RSymSQCD uses the partonic centre-of-mass frame; in MadGraph's frame
-ss is 0.04 % higher at m_q̃ 1500, m_g̃ 2000 and at BMP2, and 0.01 % lower at 500, 3000 (all at Γ/m = 1e-2).
+The DS results depend on the frame in which the on-shell reshuffling keeps the momentum of the resonance: RSymSQCD uses the partonic
+centre-of-mass frame, MadSTR the frame where the Born-like final state has p_z = 0. The shift stays finite for Γ → 0, i.e. it is part of the
+scheme ambiguity of DS. In MadSTR's frame ss is 0.04 % higher at m_q̃ 1500, m_g̃ 2000 and at BMP2, 0.08 % higher at 1000, 1500 and 0.01 % lower
+at 500, 3000 (all at Γ/m = 1e-2). The section "High-precision comparison" lists it for each process.
 
-MRSSM processes without an external NLO reference are checked by pole cancellation, δS/δC independence and, where
+The MRSSM gluino-pair, squark + gluino and σ_O results are also checked by pole cancellation, δS/δC independence and, where
 possible, a limit:
 
 | Process | Setup | LO | NLO | K | Checks |
@@ -142,6 +146,61 @@ possible, a limit:
 | pp → q̃ q̃* | BMP1 | 3.74682 | 4.44035 | | q q̄′ channel 1.73274(94), δS 1e-4: 1.73225(61) |
 
 With the LO PDF, the σ_O LO cross section equals the sgluon model exactly (36.2079 fb).
+
+## High-precision comparison with MG5_aMC
+
+2026-12-26 and 27, 13 TeV, fixed order. RSymSQCD: δS = 1e-5, δC = 1e-7, precision-hard 5. MadGraph: the mean of two seeds. Masses (m_q̃, m_g̃) in GeV.
+
+**Without on-shell resonances.** MSSM: MG5_aMC 3.8.1 + MSSMatNLO (MadLoop), CTEQ6.6 without b quarks, μ = 1500 GeV. Sgluon model and MRSSM σ_O pair:
+MG5_aMC 2.9.27 with the `fks_Sij.f` fix (the MRSSM with GoSam), MSHT20nlo_as118, m_O 1000, μ 1500.
+
+| Process | RSymSQCD | MG5_aMC | Difference |
+| --- | --- | --- | --- |
+| MSSM ũL ũR (1500, 1000) | 9.59737(68) | 9.59734(56) | 0.0σ |
+| MSSM ũ ũ (1500, 1000) | 21.7013(11) | 21.7023(11) | 0.6σ |
+| MSSM ũL ũL* (1500, 1000) | 0.576211(39) | 0.576279(32) | 1.3σ |
+| MSSM q̃ q̃ + c.c., ũ and d̃ (1500, 1000) | 43.5030(18) | 43.5075(27) | 1.4σ |
+| MSSM q̃ q̃*, ũ and d̃ (1500, 1000) | 5.92663(21) | 5.92710(36) | 1.1σ |
+| MSSM g̃ g̃ (1000, 1500) | 9.1164(11) | 9.11687(49) | 0.4σ |
+| MRSSM σ_O pair, m_q̃ 2000, m_g̃ 1500 | 46.8345(57) | 46.8354(91) | 0.1σ |
+| Sgluon model O pair | 46.7580(57) | 46.7607(30) | 0.4σ |
+
+**With on-shell resonances (DS, Γ/m = 1e-2).** MG5_aMC 2.9.27 + MadSTR istr = 3 (both fixes, see above), MSHT20nlo_as118, μ = 1500 GeV, m_O 5000; the
+MSSM with MadLoop, the MRSSM with GoSam. "Shift" is the change of our result in MadSTR's reshuffling frame; the difference includes it.
+
+| Process | RSymSQCD | Shift | MG5_aMC | Difference |
+| --- | --- | --- | --- | --- |
+| MSSM q̃ q̃ + c.c., ũ and d̃ (1000, 1500) | 244.568(12) | +0.044 | 244.591(41) | 0.5σ |
+| MSSM q̃ q̃*, ũ and d̃ (1000, 1500) | 86.9154(37) | +0.044 | 86.887(17) | 4.1σ, width (below) |
+| MSSM q̃ q̃*, ũ and d̃ (1000, 1500), Γ/m = 1e-3 | 86.8450(37) | +0.043 | 86.870(16) | 1.1σ |
+| MSSM q̃ g̃ + c.c. (1500, 1000) | 231.096(25) | +0.04 | 231.10(14) | 0.3σ |
+| MSSM q̃ g̃ + c.c. (1000, 1500) | 154.030(19) | +0.02 | 154.03(7) | 0.3σ |
+| MSSM g̃ g̃ (1500, 1000) | 193.072(24) | +0.082 | 193.177(37) | 0.5σ |
+| MRSSM ũL ũR (1500, 1000) | 10.0032(7) | none | 9.9985(30) | 1.5σ |
+| MRSSM ũL ũR (1000, 1500) | 26.2095(21) | +0.006 | 26.2178(74) | 0.3σ |
+| MRSSM q̃L q̃R (1500, 1000) | 19.5099(13) | none | 19.5135(80) | 0.4σ |
+| MRSSM q̃L q̃R (1000, 1500) | 57.2976(46) | +0.043 | 57.327(18) | 0.7σ |
+| MRSSM q̃L q̃R + c.c. (1500, 1000) | 19.5540(13) | none | 19.5575(80) | 0.4σ |
+| MRSSM q̃L q̃R + c.c. (1000, 1500) | 57.6799(46) | +0.046 | 57.712(18) | 0.8σ |
+| MRSSM ũL ũL* (1500, 1000) | 0.544052(34) | none | 0.54405(26) | 0.0σ |
+| MRSSM ũL ũL* (1000, 1500) | 6.92840(58) | +0.003 | 6.9380(50) | 1.3σ |
+| MRSSM q̃ q̃* (1500, 1000) | 4.49476(24) | none | 4.4949(11) | 0.1σ |
+| MRSSM q̃ q̃* (1000, 1500) | 64.5930(55) | +0.046 | 64.612(8) | 2.8σ, width (below) |
+| MRSSM q̃ g̃ + c.c. (1500, 1000) | 237.569(25) | +0.013(9) | 237.647(85) | 0.7σ |
+| MRSSM q̃ g̃ + c.c. (1000, 1500) | 158.134(19) | +0.023(6) | 158.216(25) | 1.8σ, 4 seeds |
+| MRSSM g̃ g̃̄ (1500, 1000) | 451.312(49) | +0.08(4) | 451.66(19) | 1.3σ |
+| MRSSM g̃ g̃̄ (1000, 1500) | 17.6449(17) | none | 17.6566(83) | 1.4σ |
+
+- **Width.** The two q̃ q̃* differences at (1000, 1500) come from the term ∝ Γ ln(cut) of our DS cross section (`doc/resonances.md`), +0.10 fb (MSSM) and +0.05 fb
+  (MRSSM) at Γ/m = 1e-2, which MadSTR doesn't show (MSSM: 86.887(17) at 1e-2, 86.870(16) at 1e-3). Our values for Γ → 0, calculated with dipole subtraction, plus the
+  shift are 86.883(5) and 64.600(6) fb: 0.2σ and 1.2σ from MadGraph. The default Γ/m = 1e-3 is within 1.2e-4 of the limit.
+  Checked with slicing at 1e-3 (2026-12-27, MSSM): 86.8450(37) fb, 0.3σ from the dipoles at the same width (86.843(5)) and, with the shift, 1.1σ from MadGraph.
+- MSSM g̃ g̃ (1500, 1000) needs the cutoff correction +0.015 fb as well: in the gg channel σ(δS) = 195.433(23) − 131.6(3.7) δS ln(1/δS). For
+  q q̄ → q̃L q̃R*, σ(δS) = 1.66405 − 0.52 δS ln(1/δS): −3e-4 relative at δS = 1e-4, so comparisons at 1e-4 need δS ≤ 1e-5. No δC dependence.
+- The MRSSM q̃ q̃* number of MadGraph is twice q̃L q̃L* (all flavours; q̃L q̃R* is forbidden by R-symmetry); ũL ũL* is a part of the same run.
+- GoSam's own check of the poles (`PSP_check`) uses C_F for massive octets, so with an external gluino or sgluon it rejects every point and sets the finite part
+  to 0, while MadGraph reports "POLES CANCELLED". It was switched off and replaced by a comparison with MadFKS at each point. The only deviations are a few
+  q q̄ → g̃ g̃̄ points at 1e-5 to 3e-5 and two at 2e-3 and 4e-3 next to the threshold, where V/B ≈ 240.
 
 ## Published tables in the test suite
 
@@ -225,7 +284,8 @@ req_acc_FO 3e-4; ours dS 1e-5, dC 1e-7, precision-hard 5, 4432 s (2026-12-21).
 
 Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP INUM=5)
 with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %
-offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % (1.5σ) below.
+offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % below;
+with the precise results (RSymSQCD 9.1164(11), MG5_aMC 9.11687(49)) this is 9σ. The cause of the rest is not known.
 Where an intermediate particle goes on shell in the q g channel, Prospino's on-shell subtraction and our DS differ by
 about 3 fb (a scheme difference); our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
 
@@ -275,5 +335,5 @@ relative, all in gq channels) were regenerated with the new code.
 - gg → q̃ g̃ with DR isn't generated (FORM runs out of memory); DS is available for that channel.
 - φ_O (scalar sgluon) pair production isn't implemented. Its mass counterterm, δm_O² + 8 m_g̃ δm_g̃, is checked only
   for its UV divergence (equal to that of the on-shell δm_φ²).
-- No external NLO reference exists for the Dirac gluino pair, MRSSM squark + gluino or the σ_O pair; they rest on the
-  matrix-element, pole, cutoff and decoupling checks above.
+- No published NLO cross sections exist for the Dirac gluino pair, MRSSM squark + gluino or the σ_O pair. The reference is MG5_aMC + GoSam with our
+  own counterterms, a separate implementation of the same renormalisation conditions.

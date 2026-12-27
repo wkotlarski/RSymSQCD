@@ -149,7 +149,11 @@ See `doc/integration.md` and `doc/matrix_elements.md` (Loop integrals). In addit
   comparing sgluon or gluino pairs. 3.x tests the PDG code in `fks_Sij` (but not in `fks_Hij`, MC@NLO).
 - MadLoop's counterterms with the Dirac gluino (MRSSM NLO UFO) are wrong: use it only for channels
   without gluino counterterms (gg, d d̄ -> ũ ũ*). GoSam with hand-written counterterms is the reference
-  for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets.
+  for gluino-exchange channels; GoSam's `ir_subtraction` uses C_F for massive octets, and so does
+  its pole check: with an external gluino or sgluon every point fails it and the finite part is set to 0, while MadGraph says
+  "POLES CANCELLED". Switch `PSP_check` off in each subprocess' `config.f90` and compare the poles with MadFKS instead.
+- MRSSM NLO UFO in MadGraph: the gluino mass in the matrix elements is `MSOFT` entry 1 (MD3), not `MASS` 1000021. Set both, and check
+  `mdl_MD3` in a run's `log.txt`: with only the second one changed the cross section was off by a factor of 2.3.
 - Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
 - Prospino evaluates the derivative of the top-stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP
   INUM=5) with made-up widths (gluino, squark 0.2 m, top 1.5 m): this shifts gluino-pair NLO by -0.4 % at
