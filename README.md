@@ -18,8 +18,9 @@ If you use it, please cite:
 * [boost](http://www.boost.org)
 * [cmake](https://cmake.org)
 * [Cuba](http://www.feynarts.de/cuba)
-* [LoopTools](http://www.feynarts.de/looptools)
-* optionally [Collier](https://collier.hepforge.org) and a Fortran compiler, as an alternative to LoopTools for the one-loop integrals
+* for the one-loop integrals, at least one of
+  * [Collier](https://collier.hepforge.org) and a Fortran compiler (**recommended**, see [below](#collier-or-looptools))
+  * [LoopTools](http://www.feynarts.de/looptools)
 * [LHAPDF](https://lhapdf.hepforge.org)
 * Threading Building Blocks
 * [nlohmann_json](https://github.com/nlohmann/json), [spdlog](https://github.com/gabime/spdlog) and [fmt](https://fmt.dev)
@@ -30,7 +31,7 @@ On Ubuntu, they can be installed as
 ```console
 sudo apt install -y nlohmann-json3-dev libspdlog-dev libboost-program-options-dev libtbb-dev
 ```
-LoopTools has to be compiled in position independent mode
+LoopTools, if you use it, has to be compiled in position independent mode
 ```console
 FFLAGS="-O3 -fPIC" ./configure
 ```
@@ -40,9 +41,14 @@ FFLAGS="-O3 -fPIC" ./configure
 To compile RSymSQCD you need a C++20 compiler: g++ >= 10 or clang >= 10.
 With g++ or libstdc++ 9 and 10 use Threading Building Blocks 2020, newer versions don't work with their parallel algorithms.
 
-For example:
+For example, with Collier:
 ```console
-cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLT_PREFIX=YOUR_LT_LOCATION/LoopTools-2.16 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF
+cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF -DENABLE_COLLIER=On -DCOLLIER_PREFIX=YOUR_COLLIER_LOCATION/COLLIER-1.2.10 -DENABLE_LOOPTOOLS=Off
+cmake --build build
+```
+or with LoopTools:
+```console
+cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF -DLT_PREFIX=YOUR_LT_LOCATION/LoopTools-2.16
 cmake --build build
 ```
 
@@ -51,10 +57,11 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `CUBA_PREFIX` | | installation directory of Cuba |
-| `LT_PREFIX` | | installation directory of LoopTools |
 | `LHAPDF6_ROOT_DIR` | | installation directory of LHAPDF; can also be an environment variable |
-| `ENABLE_COLLIER` | `OFF` | build in Collier as an alternative to LoopTools (needs a Fortran compiler) |
+| `ENABLE_COLLIER` | `OFF` | build in Collier (recommended; needs a Fortran compiler) |
 | `COLLIER_PREFIX` | | installation directory of Collier |
+| `ENABLE_LOOPTOOLS` | `ON` | build in LoopTools; can be switched off if Collier is built in |
+| `LT_PREFIX` | | installation directory of LoopTools |
 | `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
 | `ENABLE_IPO` | `ON` | interprocedural (link-time) optimization (only in `Release` builds) |
@@ -64,8 +71,14 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 
 The directories are needed only for libraries that aren't in a standard location.
 
-Collier has to be compiled with `-fPIC`, as its own CMake build does. If it is built in, it is the default for the one-loop integrals; `loop_library = LoopTools` or `Collier` in the `[technical]` section of the run card selects one of them. Collier is faster and stable for very heavy sgluons (gluino pairs at m_O of 100 gluino masses and more), where LoopTools fails.
-Both give the same results.
+#### Collier or LoopTools?
+
+We recommend Collier for the one-loop integrals:
+* it is faster: the virtual part takes 15 to 40 % less CPU time than with LoopTools;
+* it is stable for very heavy sgluons: for MRSSM gluino pairs with m_O above about 30 gluino masses LoopTools' integrals lose their accuracy and the integration doesn't finish.
+
+Otherwise both give the same results. Collier has to be compiled with `-fPIC`, as its own CMake build does.
+If both libraries are built in, Collier is the default, and `loop_library = LoopTools` or `Collier` in the `[technical]` section of the run card selects one of them, e.g. to compare them.
 
 The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs that generated the matrix elements (`ancillary`) are in the git repository only, not in the release tarballs.
 
@@ -145,7 +158,7 @@ muF times 0.5, 1, 2
         muF:  +24.03  -17.97    +8.02   -7.66
 muR and muF:  +43.09  -28.19   +14.06  -15.73
 ```
-where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 15 % more CPU time for `run_card.ini`. The central results don't change.
+where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 13 % more CPU time for `run_card.ini`. The central results don't change.
 
 `pdf = yes` in the same section calculates the PDF uncertainty from all members of the PDF set, with the prescription of the set (LHAPDF: Hessian, symmetric Hessian or replicas; also with a separate α_s uncertainty for sets that have members for it), for a confidence level of 68 %. It is printed separately; how to combine it with the scale uncertainty is up to you. The 65 members of MSHT20 take about 4 times the CPU time of the plain run for `run_card.ini`.
 

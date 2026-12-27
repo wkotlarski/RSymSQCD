@@ -476,8 +476,8 @@ target_include_directories(Sgluons_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/
 target_link_libraries(Sgluons_matrix_elements GTest::gtest GTest::gtest_main Sgluons)
 add_test("Sgluons matrix elements" Sgluons_matrix_elements)
 
-# the tests with virtual matrix elements again with Collier as the loop library
-if(ENABLE_COLLIER)
+# with both loop libraries: the tests with virtual matrix elements above use LoopTools, here again with Collier
+if(ENABLE_COLLIER AND ENABLE_LOOPTOOLS)
    foreach(t
          "MRSSM virtual matrix elements:MRSSM_virtual_matrix_elements"
          "MRSSM matrix elements:MRSSM_matrix_elements"
@@ -510,6 +510,15 @@ add_test(NAME "default loop library"
       --output=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
+
+# LoopTools loses its accuracy for sgluons much heavier than the gluino
+if(ENABLE_LOOPTOOLS)
+   add_test(NAME "warning about LoopTools for heavy sgluons"
+      COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DR.ini --set=technical.loop_library=LoopTools
+         --set=masses.pseudoscalar_sgluon=1e6 --list-subprocesses)
+   set_tests_properties("warning about LoopTools for heavy sgluons" PROPERTIES
+      PASS_REGULAR_EXPRESSION "LoopTools isn't accurate for sgluons")
+endif()
 
 # at the end, for all tests above. Clang coverage: every process (RSymSQCD forks) writes its own profile into <build>/profiles
 if(ENABLE_COVERAGE AND "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")

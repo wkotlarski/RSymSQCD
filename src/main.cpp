@@ -264,6 +264,19 @@ int run(int argc, char *argv[]) {
       mrssm_params.WidthGlu =
          rc.signed_width_over_mass() * mrssm_params.MassGlu;
       mrssm_params.WidthSq = rc.signed_width_over_mass() * mrssm_params.MassSq;
+      // measured: LoopTools' integrals are fine at 30 gluino masses, and the
+      // integration of g g -> gluino pair doesn't finish from 35 on
+      if (order == Order::NLO && rc.process == "pp_glglbar" &&
+          loop_functions::get_library() == loop_functions::Library::LoopTools &&
+          mrssm_params.MasssigmaO > 30. * mrssm_params.MassGlu) {
+         console->warn(
+            "LoopTools isn't accurate for sgluons heavier than about 30 "
+            "gluino masses: the virtual part may be wrong or not finish. Use "
+            "Collier ({})",
+            loop_functions::collier_available()
+               ? "loop_library = Collier in the run card"
+               : "build with ENABLE_COLLIER=On");
+      }
    } else if (rc.model == "MSSM") {
       model = Model::MSSM;
       mssm_params.MassTop = *rc.top;

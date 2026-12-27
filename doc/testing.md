@@ -14,7 +14,7 @@ Configure with `-DENABLE_TESTS=On`, then
 ## Unit tests
 
 `test/{MRSSM,MSSM,Sgluons}_matrix_elements.cpp` cover every matrix-element function: values from MadGraph and MadLoop, pole cancellation, limits of diagram
-subtraction, and stored values. With Collier built in, the tests with virtual matrix elements run with both loop libraries. Some compare to the last
+subtraction, and stored values. With both loop libraries built in, the tests with virtual matrix elements run with each of them. Some compare to the last
 digits and can fail with other compilers or flags without anything being wrong.
 
 ## Cross sections

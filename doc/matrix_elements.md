@@ -29,13 +29,15 @@ A_q = C_F (2 ln δ_S + 3/2) and A_g = 2 C_A ln δ_S + (11 C_A − 2 n_f)/6 for t
 ## Loop integrals
 
 The matrix elements call the functions of `include/loop_functions.hpp`, which have the names and conventions of LoopTools and are calculated by LoopTools
-or Collier (`loop_library` in the card). Only `src/loop_functions/looptools_backend.cpp` includes LoopTools' header, which defines macros such as `Re`.
+or Collier (`loop_library` in the card; `ENABLE_LOOPTOOLS`, `ENABLE_COLLIER` in CMake, at least one is needed). Only `src/loop_functions/looptools_backend.cpp` includes LoopTools' header, which defines macros such as `Re`.
 
 Collier normalises the integrals differently. The finite parts differ by π²/6 times the coefficient of 1/ε², which is absorbed in Collier's
 parameter Δ_IR2. The poles are obtained from evaluations with different Δ. Collier's separate UV coefficients are not used: version 1.2.10
 returns 0 for the derivative of B₀₀ at p² = m₁ = m₂ = 0, where (Δ_IR − Δ_UV)/12 is right.
 
-Collier is the default if it is built in. It is faster, and it stays stable for sgluons a hundred times heavier than the gluino, where LoopTools fails.
+Collier is the default if it is built in, and recommended. It is faster (15 to 40 % less CPU time for the virtual part), and it stays stable for very
+heavy sgluons: with LoopTools the integration of g g → gluino pair doesn't finish for m_O above about 30 m_g̃ (fine at 30, not at 35; the program
+warns), and that of the squark-antisquark pairs for m_O of about 700 m_q̃ (fine at 470).
 
 ## Renormalisation
 

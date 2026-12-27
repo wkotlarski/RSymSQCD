@@ -16,6 +16,10 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#if !defined(RSYMSQCD_WITH_COLLIER) && !defined(RSYMSQCD_WITH_LOOPTOOLS)
+#error "No library for the one-loop integrals"
+#endif
+
 namespace loop_functions {
 
 namespace {
@@ -47,7 +51,12 @@ class SilencedStdout {
    int saved_; ///< duplicate of the standard output, < 0 if that failed
 };
 
+// without set_library: LoopTools if it is built in (the unit tests' reference)
+#ifdef RSYMSQCD_WITH_LOOPTOOLS
 Library library = Library::LoopTools;
+#else
+Library library = Library::Collier;
+#endif
 bool library_chosen = false;
 bool initialized = false;
 
@@ -284,19 +293,40 @@ void set_mudim(double m2) {
    }
 }
 
+void set_lambda(int l) { lambda = l; }
+
+std::complex<double> b0i(int i, double p, double m1, double m2) {
+   const auto [offset, derivative] = b_offset[i];
+   return derivative ? db_cache.get({p, m1, m2}, offset)
+                     : b_cache.get({p, m1, m2}, offset);
+}
+
 } // namespace collier
 
-bool collier_available() { return true; }
-
-#else
-
-bool collier_available() { return false; }
-
 #endif // RSYMSQCD_WITH_COLLIER
+
+bool collier_available() {
+#ifdef RSYMSQCD_WITH_COLLIER
+   return true;
+#else
+   return false;
+#endif
+}
+
+bool looptools_available() {
+#ifdef RSYMSQCD_WITH_LOOPTOOLS
+   return true;
+#else
+   return false;
+#endif
+}
 
 void set_library(Library l) {
    if (l == Library::Collier && !collier_available()) {
       throw std::runtime_error("RSymSQCD was compiled without Collier");
+   }
+   if (l == Library::LoopTools && !looptools_available()) {
+      throw std::runtime_error("RSymSQCD was compiled without LoopTools");
    }
    if (initialized && l != library) {
       throw std::logic_error(
@@ -309,7 +339,7 @@ void set_library(Library l) {
 Library get_library() { return library; }
 
 // Collier is faster and stays stable for very heavy sgluons, where LoopTools'
-// integrals lose all digits (gluino pairs at m_O >~ 100 m_gluino)
+// integrals lose all digits (gluino pairs at m_O >~ 30 m_gluino)
 Library default_library() {
    return collier_available() ? Library::Collier : Library::LoopTools;
 }
@@ -336,6 +366,17 @@ const char *library_credits(Library l) {
                "G. J. van Oldenborgh";
 }
 
+// returns the result of the first expression if Collier is selected, else of
+// the second; compiles only the ones whose library is built in
+#if defined(RSYMSQCD_WITH_COLLIER) && defined(RSYMSQCD_WITH_LOOPTOOLS)
+#define RSYM_CALL(with_collier, with_looptools)                                \
+   return library == Library::Collier ? with_collier : with_looptools
+#elif defined(RSYMSQCD_WITH_COLLIER)
+#define RSYM_CALL(with_collier, with_looptools) return with_collier
+#else
+#define RSYM_CALL(with_collier, with_looptools) return with_looptools
+#endif
+
 void initialize() {
    if (initialized) {
       return;
@@ -349,84 +390,58 @@ void initialize() {
    }
    initialized = true;
    const SilencedStdout silenced;
-#ifdef RSYMSQCD_WITH_COLLIER
-   if (library == Library::Collier) {
-      collier::init();
-      return;
-   }
-#endif
-   looptools::init();
+   RSYM_CALL(collier::init(), looptools::init());
 }
-
-// RSYM_IF_COLLIER(statements): run statements if Collier is selected; compiled
-// only with Collier
-#ifdef RSYMSQCD_WITH_COLLIER
-#define RSYM_IF_COLLIER(...)                                                   \
-   if (library == Library::Collier) {                                          \
-      __VA_ARGS__                                                              \
-   }
-#else
-#define RSYM_IF_COLLIER(...)
-#endif
 
 void setmudim(double mu2) {
    initialize();
-   RSYM_IF_COLLIER(collier::set_mudim(mu2); return;)
-   looptools::set_mudim(mu2);
+   RSYM_CALL(collier::set_mudim(mu2), looptools::set_mudim(mu2));
 }
 
 void setlambda(int lambda) {
    initialize();
-   RSYM_IF_COLLIER(collier::lambda = lambda; return;)
-   looptools::set_lambda(lambda);
+   RSYM_CALL(collier::set_lambda(lambda), looptools::set_lambda(lambda));
 }
 
 void finish() {
    if (!initialized) {
       return;
    }
-   RSYM_IF_COLLIER(return;)
-   looptools::finish();
+   RSYM_CALL(void(), looptools::finish());
 }
 
 void clearcache() {
    initialize();
-   RSYM_IF_COLLIER(collier::clear_cache(); return;)
-   looptools::clear_cache();
+   RSYM_CALL(collier::clear_cache(), looptools::clear_cache());
 }
 
 std::complex<double> A0(double m2) {
    initialize();
-   RSYM_IF_COLLIER(return collier::a_cache.get({m2}, 0);)
-   return looptools::a0(m2);
+   RSYM_CALL(collier::a_cache.get({m2}, 0), looptools::a0(m2));
 }
 
 std::complex<double> B0i(Bcoeff i, double p, double m1, double m2) {
    initialize();
-   RSYM_IF_COLLIER(const auto [offset, derivative] = collier::b_offset[i];
-                   return derivative
-                             ? collier::db_cache.get({p, m1, m2}, offset)
-                             : collier::b_cache.get({p, m1, m2}, offset);)
-   return looptools::b0i(i, p, m1, m2);
+   RSYM_CALL(collier::b0i(i, p, m1, m2), looptools::b0i(i, p, m1, m2));
 }
 
 std::complex<double> C0i(Ccoeff i, double p1, double p2, double p1p2, double m1,
                          double m2, double m3) {
    initialize();
-   RSYM_IF_COLLIER(return collier::c_cache.get({p1, p2, p1p2, m1, m2, m3},
-                                               collier::c_offset[i]);)
-   return looptools::c0i(i, p1, p2, p1p2, m1, m2, m3);
+   RSYM_CALL(collier::c_cache.get({p1, p2, p1p2, m1, m2, m3},
+                                  collier::c_offset[i]),
+             looptools::c0i(i, p1, p2, p1p2, m1, m2, m3));
 }
 
 std::complex<double> D0i(Dcoeff i, double p1, double p2, double p3, double p4,
                          double p1p2, double p2p3, double m1, double m2,
                          double m3, double m4) {
    initialize();
-   RSYM_IF_COLLIER(return collier::d_cache.get(
-      {p1, p2, p3, p4, p1p2, p2p3, m1, m2, m3, m4}, collier::d_offset[i]);)
-   return looptools::d0i(i, p1, p2, p3, p4, p1p2, p2p3, m1, m2, m3, m4);
+   RSYM_CALL(collier::d_cache.get({p1, p2, p3, p4, p1p2, p2p3, m1, m2, m3, m4},
+                                  collier::d_offset[i]),
+             looptools::d0i(i, p1, p2, p3, p4, p1p2, p2p3, m1, m2, m3, m4));
 }
 
-#undef RSYM_IF_COLLIER
+#undef RSYM_CALL
 
 } // namespace loop_functions

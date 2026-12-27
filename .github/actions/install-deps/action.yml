@@ -20,7 +20,8 @@ runs:
         tar -xf LoopTools-2.16.tar.gz
         cd LoopTools-2.16
         FFLAGS="-O3 -fPIC" ./configure --prefix=/home/runner/work/LoopTools
-        make -j2 install
+        # not in parallel: its makefile can link the library while it is written
+        make install
         cd ..
         rm -r LoopTools-2.16
 
