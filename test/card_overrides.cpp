@@ -249,6 +249,13 @@ TEST(ScaleFactors, InTheRunCard) {
       parse(card + "\n[uncertainties]\nmu_r = 3\nmu_f = [1/2, 4]\n"));
    EXPECT_EQ(c.mu_r_factors, (std::vector<double>{0.5, 1., 2.}));
    EXPECT_EQ(c.mu_f_factors, (std::vector<double>{0.5, 1., 4.}));
+   EXPECT_FALSE(read_run_card(parse(card + "\n[uncertainties]\nmu_r = 3\n"))
+                   .pdf_uncertainty);
+   EXPECT_TRUE(read_run_card(parse(card + "\n[uncertainties]\npdf = yes\n"))
+                  .pdf_uncertainty);
+   EXPECT_NE(error_of(card + "\n[uncertainties]\npdf = 3\n")
+                .find("uncertainties.pdf must be yes or no"),
+             std::string::npos);
    EXPECT_NE(error_of(card + "\n[uncertainties]\nmu_r = 4\n")
                 .find("uncertainties.mu_r = 4"),
              std::string::npos);

@@ -34,7 +34,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DS
   (default) or DR, width_over_mass (Γ/m, only with DS, default 1e-3),
   loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[uncertainties]` (optional)
-  mu_r, mu_f = odd n or list of factors (scale variation in one run, `src/uncertainties.cpp`; it must leave the central results bitwise the same); `[developer]` (optional) eta_sign, delta: the
+  mu_r, mu_f = odd n or list of factors, pdf = yes/no (scale variation, PDF members in one run, `src/uncertainties.cpp`; they must leave the central results bitwise the same); `[developer]` (optional) eta_sign, delta: the
   gauge vector η = (sqrt(1+δ²), 0, δ, eta_sign) of the DR real emission. Internally the models still get a negative
   width for DR (`RunCard::signed_width_over_mass`). Cards of the format before 1.0.0 (`[collider setup]`,
   `[technical parameters]`, WidthOverMass) are refused; `utils/convert_run_card.py` converts them.

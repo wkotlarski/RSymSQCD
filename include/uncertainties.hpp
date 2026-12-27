@@ -5,9 +5,15 @@
 
 #include <nlohmann/json_fwd.hpp>
 
+#include <cstddef>
 #include <functional>
 #include <optional>
+#include <string>
 #include <vector>
+
+namespace LHAPDF {
+class PDFSet;
+}
 
 /// Total cross sections for factors of the renormalisation and factorisation
 /// scale
@@ -39,5 +45,40 @@ Envelope envelope(ScaleVariation const &, bool nlo, bool vary_r, bool vary_f);
 
 void print_to_terminal(ScaleVariation const &);
 void scale_variation_to_json(nlohmann::json &, ScaleVariation const &);
+
+/// Total cross sections for the members of a PDF set
+struct PDFVariation {
+   /// deviations from the central member relative to its cross section, for a
+   /// confidence level of 68.27 % (1 sigma)
+   struct Uncertainty {
+      Envelope total;
+      /// sets with members for other values of alpha_s: the two parts
+      std::optional<Envelope> pdf, alphas;
+   };
+   struct Order {
+      std::vector<double> cross_sections; ///< of the members, in fb
+      Uncertainty uncertainty;
+   };
+   std::string set, error_type; ///< names of LHAPDF
+   double conf_level; ///< of the set's members in %, -1 for replicas
+   Order lo;
+   std::optional<Order> nlo;
+};
+
+/// From ChannelResult's variations, those of member 1, 2, ... from index first
+/// on. alphas_ratios: alpha_s(muR) of these members divided by that of the
+/// central one, which rescales the Born with its square and the corrections
+/// with its cube. The uncertainty is that of LHAPDF (Hessian, symmetric
+/// Hessian, replicas; also combined with alpha_s).
+PDFVariation pdf_variation(std::vector<ChannelResult> const &channels, bool nlo,
+                           LHAPDF::PDFSet const &set, std::size_t first,
+                           std::vector<double> const &alphas_ratios);
+
+/// throws std::invalid_argument if the set has no uncertainty: one member or an
+/// error type that LHAPDF doesn't know
+void check_pdf_uncertainty(LHAPDF::PDFSet const &set);
+
+void print_to_terminal(PDFVariation const &);
+void pdf_variation_to_json(nlohmann::json &, PDFVariation const &);
 
 #endif // UNCERTAINTIES_H_

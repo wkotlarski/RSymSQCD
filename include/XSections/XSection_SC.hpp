@@ -37,22 +37,28 @@ private:
   /// d sigma/d tau of the soft and collinear parts in GeV^-2, for every PDF
   /// table
   std::vector<double> dsigma_dtau(double tau) const;
-  double dsigma_dtau(PDFTable const &pdf, double tau, Partonic const &) const;
+  std::vector<double> dsigma_dtau(Tables, double tau, Partonic const &,
+                                  Rule) const;
   /// soft partonic cross section at s
   double sigmahat_soft(double s) const;
   /// Born of the splitting on leg 0 or 1 at O(eps^order), integrated over T
   double sigmahat_born(int leg, double s, int order) const;
-  /// end-point (z = 1 - dS) collinear part of leg 0 or 1 (diagonal kernels
-  /// only)
-  double collinear_endpoint(PDFTable const &pdf, int leg, double tau,
-                            double lumi, Partonic const &) const;
+  /// The parts below are for each of the PDF tables; log_a = ln(dC s/(2 muF^2))
+  /// of each. End-point (z = 1 - dS) terms of the collinear splitting on leg 0
+  /// or 1, times 2 pi/alpha_s; lumi: the luminosities
+  std::vector<double> collinear_endpoint(Tables, int leg, double tau,
+                                         std::vector<double> const &lumi,
+                                         std::vector<double> const &log_a,
+                                         Partonic const &, Rule) const;
   /// luminosity weighted with the x-dependent end-point terms of leg 0 or 1
-  double luminosity_endpoint(PDFTable const &pdf, int leg, double tau,
-                             double log_a) const;
+  std::vector<double> luminosity_endpoint(Tables, int leg, double tau,
+                                          std::vector<double> const &log_a,
+                                          Rule) const;
   /// int dx/x int dz/z (PDFs x splitting kernel) of leg 0 or 1 (the
   /// hard-collinear part)
-  double luminosity_collinear(PDFTable const &pdf, int leg, double tau,
-                              double log_a) const;
+  std::vector<double> luminosity_collinear(Tables, int leg, double tau,
+                                           std::vector<double> const &log_a,
+                                           Rule) const;
 
   double alphas_{}; ///< alpha_s(muR), set in integrate()
   std::optional<std::function<double(double, double, double, double, double)>>

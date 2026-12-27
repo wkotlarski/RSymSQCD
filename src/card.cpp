@@ -221,7 +221,7 @@ const std::map<std::string, std::set<std::string>> card_keys{
    {"masses", {"squarks", "gluino", "top", "pseudoscalar_sgluon", "sgluon"}},
    {"technical",
     {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library"}},
-   {"uncertainties", {"mu_r", "mu_f"}},
+   {"uncertainties", {"mu_r", "mu_f", "pdf"}},
    {"developer", {"eta_sign", "delta"}}};
 
 /// the masses each model needs (and allows)
@@ -356,6 +356,13 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
             r.error(std::string(key) + " = " + *value + ": " + e.what());
          }
       }
+   }
+
+   if (const auto value = r.string("uncertainties.pdf", false)) {
+      if (*value != "yes" && *value != "no") {
+         r.error("uncertainties.pdf must be yes or no");
+      }
+      c.pdf_uncertainty = *value == "yes";
    }
 
    if (const auto eta = r.integer("developer.eta_sign", false)) {

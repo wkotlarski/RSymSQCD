@@ -50,7 +50,8 @@ enum class Scheme {
 ///                loop_library (LoopTools or Collier; default: Collier if built
 ///                in)
 ///   [uncertainties] optional: mu_r, mu_f (scale variation, see
-///                parse_scale_factors; default: none)
+///                parse_scale_factors), pdf (yes or no: the members of the PDF
+///                set); default: none
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]
@@ -79,6 +80,7 @@ struct RunCard {
    // [uncertainties]: factors of the central scales, sorted, with 1
    std::vector<double> mu_r_factors{1.};
    std::vector<double> mu_f_factors{1.};
+   bool pdf_uncertainty = false;
    // [developer]
    int eta_sign = -1;
    double delta = 0.;

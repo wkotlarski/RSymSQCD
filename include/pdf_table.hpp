@@ -20,7 +20,17 @@ class PDFTable {
  public:
    PDFTable(LHAPDF::PDF const &pdf, double muF);
 
-   PartonDensities operator()(double x) const;
+   PartonDensities operator()(double x) const { return at(locate(x)); }
+
+   /// Position in the grid, the same for all tables with the same knots (of one
+   /// PDF set): locate it once to evaluate many of them at the same x
+   struct Position {
+      double x;
+      int interval; ///< -1: outside of the grid
+      double u;     ///< in the interval, in [0, 1]
+   };
+   Position locate(double x) const;
+   PartonDensities at(Position const &) const;
 
    double muF() const { return muF_; }
 

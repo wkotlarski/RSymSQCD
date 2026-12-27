@@ -60,7 +60,7 @@ then miss a part of it.
 and two angles: the cuts are edges of the unit cube, and the soft and collinear singularities are flat. L(τ) is interpolated from a table, built
 once per channel: ln L where the neighbouring nodes are positive and of similar size, else L itself.
 
-## Scale variation
+## Scale variation and PDF members
 
 The scales can be varied in one run (`[uncertainties]` of the run card), as the partonic cross sections are needed only once:
 
@@ -75,7 +75,14 @@ $$\sigma(\xi\mu_R) = K^2 B + K^3 \left[ C + \frac{\alpha_s(\mu_R)}{2\pi} \beta_0
   accuracy; `XSection::variations` returns the results of the others. For the hard part they are summed next to Vegas, with Vegas' own weights of the
   points and iterations, and not as further components, which would change its grid. The same sum for the central integrand has to reproduce Vegas' result (checked in every run).
 
-So the central cross section doesn't depend on whether scales are varied, and most of the statistical error of the hard part cancels in the ratios. Separate runs at the
+- **PDF members** are further tables. If α_s(μ_R) of a member differs from that of the central one by a factor k, the Born is rescaled with k² and the other parts with k³
+  (`pdf_variation`); LHAPDF's `PDFSet::uncertainty` then calculates the uncertainty.
+
+The tables after the first need only the difference to the central result (`XSection::for_all_pdfs`): both are calculated with 3-point Gauss rules between the PDF
+knots, instead of the 7 or 15 points of the central result, and the difference is added to that. All members share the x knots, so a point is located once
+(`PDFTable::locate`) and the splitting kernels, logarithms and matrix elements are calculated once for all of them.
+
+So the central cross section doesn't depend on whether uncertainties are calculated, and most of the statistical error of the hard part cancels in the ratios. Separate runs at the
 varied scales agree within ~10⁻⁵, much less than their error: they use the same random numbers, but adapt the grid to a different integrand.
 
 ## Accuracy

@@ -118,10 +118,7 @@ std::array<double, 3> XSection_HnonC::integrate(
    cubacores(&nn, &pn);
 
    alphas_ = pdf_->alphasQ(muR_);
-   lumi_.clear();
-   for (auto const &pdf : pdf_tables_) {
-      lumi_.push_back(build_luminosity_table(pdf));
-   }
+   lumi_ = build_luminosity_tables();
    log_tau_min_ = std::log(s_threshold() / Sqr(sqrtS_));
    log_dC_ = std::log(dC_);
    if (ds_) {
@@ -541,23 +538,36 @@ XSection_HnonC::subtraction_term(PhaseSpacePoint const &ps,
    const double resc_x = E/std::sqrt(ps.shat);
    const double tau = ps.tau * Sqr(resc_x);
    if (tau >= 1.) {
-      return {0., tau, resc_x};
+      return {};
    }
-   return {r.numerator(alphas_, q) * breit_wigner(p, i) / Sqr(E), tau, resc_x};
+   SubtractionTerm term;
+   term.partonic = r.numerator(alphas_, q) * breit_wigner(p, i) / Sqr(E);
+   term.tau = lumi_.front().locate(tau);
+   if (resc_x < 1.) {
+      // int_{resc_x}^1 dx/x sum_flav weight [f_i(x) f_j(tau/x) + f_i(tau/x)
+      // f_j(x)] at the single point ln x = v ln resc_x (jacobian -ln resc_x)
+      const double log_x_min = std::log(resc_x);
+      const double x = std::exp(ps.v_tail * log_x_min);
+      term.tail = -log_x_min / tau;
+      term.x1 = pdf_tables_.front().locate(x);
+      term.x2 = pdf_tables_.front().locate(tau / x);
+   }
+   return term;
 }
 
-double XSection_HnonC::subtraction_luminosity(LuminosityTable const &table,
-                                              SubtractionTerm const &term,
-                                              double v_tail) const {
-   if (term.tau >= 1.) {
-      return 0.;
+double XSection_HnonC::subtraction_luminosity(SubtractionTerm const &term,
+                                              std::size_t k) const {
+   const double lumi = lumi_[k].at(term.tau);
+   if (term.tail == 0.) {
+      return lumi;
    }
-   double lumi = table(term.tau);
-   if (term.resc_x < 1.) {
-      lumi -=
-         luminosity_tails_sample(*table.pdf, term.tau, term.resc_x, v_tail);
+   const auto f1 = pdf_tables_[k].at(term.x1), f2 = pdf_tables_[k].at(term.x2);
+   double sum = 0.;
+   for (auto const &fl : flav_) {
+      const int i = pdf_index(fl.at(0)), j = pdf_index(fl.at(1));
+      sum += fl.at(2) * (f1[i] * f2[j] + f2[i] * f1[j]);
    }
-   return lumi;
+   return lumi - term.tail * sum;
 }
 
 double XSection_HnonC::weight(PhaseSpacePoint const &ps, double scale,
@@ -575,18 +585,21 @@ double XSection_HnonC::weight(PhaseSpacePoint const &ps, double scale,
    for (std::size_t r = 0; r < n_subtractions; ++r) {
       subtractions[r] = subtraction_term(ps, ds_->resonances[r]);
    }
-   auto result = [&](LuminosityTable const &table) {
-      double res = ME2 * table(ps.tau) / ps.shat;
+   const auto tau = lumi_.front().locate(ps.tau);
+   auto result = [&](std::size_t k) {
+      double res = ME2 * lumi_[k].at(tau) / ps.shat;
       for (std::size_t r = 0; r < n_subtractions; ++r) {
-         res -= subtractions[r].partonic *
-                subtraction_luminosity(table, subtractions[r], ps.v_tail);
+         if (subtractions[r].partonic != 0.) {
+            res -= subtractions[r].partonic *
+                   subtraction_luminosity(subtractions[r], k);
+         }
       }
       return res * to_fb / (128. * pi_sqr);
    };
    for (std::size_t k = 0; k < extra.size(); ++k) {
-      extra[k] += scale * result(lumi_[k + 1]);
+      extra[k] += scale * result(k + 1);
    }
-   return result(lumi_.front());
+   return result(0);
 }
 
 double XSection_HnonC::integrand(Point xx, std::span<double> extra) const {
@@ -631,41 +644,57 @@ double XSection_HnonC::integrand(Point xx, std::span<double> extra) const {
    return contribution(ps, 1.);
 }
 
-XSection_HnonC::LuminosityTable
-XSection_HnonC::build_luminosity_table(PDFTable const &pdf) const {
+std::vector<XSection_HnonC::LuminosityTable>
+XSection_HnonC::build_luminosity_tables() const {
    // from the threshold (with diagram subtraction the subtraction terms need
    // only tau above it, as the resonance is heavier than its decay product) to
    // tau = 1 - 1e-8. L can be negative (PDFs beyond LO needn't be positive),
    // also at the threshold.
    constexpr int n = 1000;
-   LuminosityTable table;
-   table.pdf = &pdf;
    const double tau_min = s_threshold() / Sqr(sqrtS_);
-   table.logit_min = std::log(tau_min / (1. - tau_min));
+   const double logit_min = std::log(tau_min / (1. - tau_min));
    const double logit_max = std::log((1. - 1e-8) / 1e-8);
-   table.logit_step = (logit_max - table.logit_min) / (n - 1);
+   const double logit_step = (logit_max - logit_min) / (n - 1);
+   // tau at t steps from the first node
+   auto tau_at = [&](double t) {
+      return 1. / (1. + std::exp(-(logit_min + t * logit_step)));
+   };
    std::vector<int> nodes(n);
    std::iota(nodes.begin(), nodes.end(), 0);
-   table.lumi.assign(n, 0.);
+   std::vector<std::vector<double>> lumi(n); // [node][PDF table]
    std::for_each(std::execution::par, nodes.begin(), nodes.end(), [&](int i) {
-      const double tau =
-         1. / (1. + std::exp(-(table.logit_min + i * table.logit_step)));
-      table.lumi[i] = luminosity(pdf, tau);
+      lumi[i] = for_all_pdfs([&](Tables pdfs, Rule rule) {
+         return luminosity(pdfs, tau_at(i), rule);
+      });
    });
-   // ln L is much smoother than L, but only where L is positive and not close
-   // to a zero: there the 4 nodes of a cell differ by less than a factor of ~3
-   table.log_lumi.assign(n, 0.);
-   std::transform(table.lumi.begin(), table.lumi.end(), table.log_lumi.begin(),
-                  [](double l) { return l > 0. ? std::log(l) : 0.; });
-   table.interpolate_log.assign(n, 0);
-   for (int i = 1; i <= n - 3; ++i) {
-      const auto [lo, hi] = std::minmax_element(table.lumi.begin() + i - 1,
-                                                table.lumi.begin() + i + 3);
-      table.interpolate_log[i] = *lo > 0. && *hi < 10. * *lo;
+
+   std::vector<LuminosityTable> tables(n_pdfs());
+   for (std::size_t k = 0; k < tables.size(); ++k) {
+      LuminosityTable &table = tables[k];
+      table.logit_min = logit_min;
+      table.logit_step = logit_step;
+      table.lumi.reserve(n);
+      for (auto const &l : lumi) {
+         table.lumi.push_back(l[k]);
+      }
+      // ln L is much smoother than L, but only where L is positive and not
+      // close to a zero: there the 4 nodes of a cell differ by less than a
+      // factor of ~3
+      table.log_lumi.assign(n, 0.);
+      std::transform(table.lumi.begin(), table.lumi.end(),
+                     table.log_lumi.begin(),
+                     [](double l) { return l > 0. ? std::log(l) : 0.; });
+      table.interpolate_log.assign(n, 0);
+      for (int i = 1; i <= n - 3; ++i) {
+         const auto [lo, hi] = std::minmax_element(table.lumi.begin() + i - 1,
+                                                   table.lumi.begin() + i + 3);
+         table.interpolate_log[i] = *lo > 0. && *hi < 10. * *lo;
+      }
    }
    if (integration_verbosity_ > 0) {
       // accuracy of the interpolation between the nodes, relative to the
       // largest |L| of the cell, where |L| > 1e-6 of its maximum
+      auto const &table = tables.front();
       auto abs_less = [](double a, double b) {
          return std::abs(a) < std::abs(b);
       };
@@ -677,11 +706,11 @@ XSection_HnonC::build_luminosity_table(PDFTable const &pdf) const {
          const double scale = std::abs(*std::max_element(
             table.lumi.begin() + i - 1, table.lumi.begin() + i + 3, abs_less));
          if (scale > relevant) {
-            const double tau =
-               1. / (1. + std::exp(-(table.logit_min +
-                                     (i + 0.5) * table.logit_step)));
+            const double tau = tau_at(i + 0.5);
+            const double exact =
+               luminosity(pdf_tables_.first(1), tau, Rule::full).front();
             max_dev = std::max(
-               max_dev, std::abs(table(tau) - luminosity(pdf, tau)) / scale);
+               max_dev, std::abs(table.at(table.locate(tau)) - exact) / scale);
          }
       }
       spdlog::get("console")->info(
@@ -692,39 +721,34 @@ XSection_HnonC::build_luminosity_table(PDFTable const &pdf) const {
                        [](double l) { return l < 0.; }),
          max_dev);
    }
-   return table;
+   return tables;
 }
 
-double XSection_HnonC::LuminosityTable::operator()(double tau) const {
+XSection_HnonC::LuminosityTable::Position
+XSection_HnonC::LuminosityTable::locate(double tau) const {
    // cubic Lagrange interpolation in logit(tau) through the 4 nodes around tau
-   // (one-sided at the ends), of ln L where possible and of L elsewhere
+   // (one-sided at the ends)
    const int n = static_cast<int>(lumi.size());
    const double t = (std::log(tau / (1. - tau)) - logit_min) / logit_step;
    if (t >= n - 1) {
-      return 0.;
+      return {};
    }
    const int i = std::clamp(static_cast<int>(std::floor(t)), 1, n - 3);
    const double u = t - i;
-   const bool use_log = interpolate_log[i] != 0;
-   auto const &y = use_log ? log_lumi : lumi;
-   const double value = -u * (u - 1.) * (u - 2.) / 6. * y[i - 1] +
-                        (u + 1.) * (u - 1.) * (u - 2.) / 2. * y[i] -
-                        (u + 1.) * u * (u - 2.) / 2. * y[i + 1] +
-                        (u + 1.) * u * (u - 1.) / 6. * y[i + 2];
-   return use_log ? std::exp(value) : value;
+   return {i,
+           {-u * (u - 1.) * (u - 2.) / 6., (u + 1.) * (u - 1.) * (u - 2.) / 2.,
+            -(u + 1.) * u * (u - 2.) / 2., (u + 1.) * u * (u - 1.) / 6.}};
 }
 
-double XSection_HnonC::luminosity_tails_sample(PDFTable const &pdf, double tau,
-                                               double x_min, double v) const {
-   // int_{x_min}^1 dx/x sum_flav weight [f_i(x) f_j(tau/x) + f_i(tau/x) f_j(x)]
-   // at the single point ln x = v ln x_min (jacobian -ln x_min)
-   const double log_x_min = std::log(x_min);
-   const double x = std::exp(v * log_x_min);
-   const auto f1 = pdf(x), f2 = pdf(tau / x);
-   double sum = 0.;
-   for (auto const &fl : flav_) {
-      const int i = pdf_index(fl.at(0)), j = pdf_index(fl.at(1));
-      sum += fl.at(2) * (f1[i] * f2[j] + f2[i] * f1[j]);
+double XSection_HnonC::LuminosityTable::at(Position const &position) const {
+   auto const &[i, c] = position;
+   if (i == 0) {
+      return 0.;
    }
-   return -log_x_min * sum / tau;
+   // of ln L where possible and of L elsewhere
+   const bool use_log = interpolate_log[i] != 0;
+   auto const &y = use_log ? log_lumi : lumi;
+   const double value =
+      c[0] * y[i - 1] + c[1] * y[i] + c[2] * y[i + 1] + c[3] * y[i + 2];
+   return use_log ? std::exp(value) : value;
 }

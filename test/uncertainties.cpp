@@ -1,11 +1,14 @@
 #include "uncertainties.hpp"
 #include "quadrature.hpp"
 
+#include "LHAPDF/LHAPDF.h"
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <string>
 #include <vector>
 
 // the components after the first are integrated with its nodes
@@ -82,4 +85,39 @@ TEST(ScaleVariation, Envelopes) {
    check(false, true, 0.05, -0.1);
    check(true, true, 0.3, -0.3);
    check(false, false, 0., 0.);
+}
+
+// Hessian members: the same Born and corrections for all but two members
+TEST(PDFVariation, Hessian) {
+   LHAPDF::setVerbosity(0);
+   const std::string name = "MMHT2014nlo68cl";
+   LHAPDF::PDFSet const &set = LHAPDF::getPDFSet(name);
+   const std::size_t n = set.size() - 1;
+   ChannelResult c;
+   c.b = {10., 0., 0.};
+   c.h = {4., 0., 0.};
+   // a factorisation scale, then the members
+   c.b_variations.assign(1 + n, 10.);
+   c.corrections_variations.assign(1 + n, 4.);
+   c.b_variations[0] = 100.;
+   c.b_variations[1] = 11.;
+   c.corrections_variations[1] = 5.;
+   c.b_variations[2] = 9.;
+   std::vector<double> alphas_ratios(n, 1.);
+   const auto p = pdf_variation({c}, true, set, 1, alphas_ratios);
+   ASSERT_EQ(p.lo.cross_sections.size(), n + 1);
+   EXPECT_EQ(p.lo.cross_sections[0], 10.);
+   EXPECT_EQ(p.lo.cross_sections[1], 11.);
+   EXPECT_EQ(p.nlo->cross_sections[1], 16.);
+   EXPECT_NEAR(p.lo.uncertainty.total.up, 0.1, 1e-12);
+   EXPECT_NEAR(p.lo.uncertainty.total.down, -0.1, 1e-12);
+   EXPECT_NEAR(p.nlo->uncertainty.total.up, 2. / 14., 1e-12);
+   EXPECT_NEAR(p.nlo->uncertainty.total.down, -1. / 14., 1e-12);
+   EXPECT_FALSE(p.lo.uncertainty.alphas);
+
+   // another alpha_s of a member
+   alphas_ratios[0] = 1.1;
+   const auto a = pdf_variation({c}, true, set, 1, alphas_ratios);
+   EXPECT_DOUBLE_EQ(a.lo.cross_sections[1], 1.21 * 11.);
+   EXPECT_DOUBLE_EQ(a.nlo->cross_sections[1], 1.21 * 11. + 1.331 * 5.);
 }

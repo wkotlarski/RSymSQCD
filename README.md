@@ -115,7 +115,7 @@ NLO/LO:  1.6361813e+00 ± 4.9e-03
 ```
 The parts are the Born cross section, the virtual corrections, the real emission in the soft and collinear regions (with the counterterms of the PDFs) and the hard, non-collinear rest of it. The last two depend on the cuts `delta_s` and `delta_c` and largely cancel; only their sum is meaningful. Every value in a block has the same number of digits; the error (of the numerical integration only) tells how many of them are significant.
 
-### Scale uncertainties
+### Scale and PDF uncertainties
 
 The renormalisation and the factorisation scale can be varied in the same run, separately, in the optional section `[uncertainties]` of the run card (by default nothing is varied):
 ```
@@ -134,13 +134,15 @@ muF times 0.5, 1, 2
         muF:  +17.49  -14.00    +6.60   -5.96
 muR and muF:  +35.53  -24.72   +14.07  -14.27
 ```
-where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 60 % longer for `run_card.ini`. The central results don't change.
+where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 15 % more CPU time for `run_card.ini`. The central results don't change.
+
+`pdf = yes` in the same section calculates the PDF uncertainty from all members of the PDF set, with the prescription of the set (LHAPDF: Hessian, symmetric Hessian or replicas; also with a separate α_s uncertainty for sets that have members for it), for a confidence level of 68 %. It is printed separately; how to combine it with the scale uncertainty is up to you. The 65 members of MSHT20 take about 4 times the CPU time of the plain run for `run_card.ini`.
 
 The JSON file has the same numbers in full precision and what is needed to repeat the run:
 
 * `totals`: `LO`, `NLO` and `K` = NLO/LO, each with `res` (the value) and `err` (its error)
 * `cross sections`: the same for `tree` (Born), `virtual`, `SC` (soft + collinear) and `HnonC` (hard, non-collinear) of every channel
-* `uncertainties` (with a scale variation): the factors, and at LO and NLO the cross section for each pair of them (rows: `mu_r`, columns: `mu_f`), from which other prescriptions, such as the 7-point one, can be calculated, and the relative envelopes
+* `uncertainties` (if asked for): under `pdf` the cross sections for all members of the PDF set (the central one first) and the relative uncertainty; under `scale` the factors, and at LO and NLO the cross section for each pair of them (rows: `mu_r`, columns: `mu_f`), from which other prescriptions, such as the 7-point one, can be calculated, and the relative envelopes
 * `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
 * `units`: the unit of the cross sections, fb
 

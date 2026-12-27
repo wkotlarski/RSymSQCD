@@ -103,36 +103,45 @@ public:
    /// don't depend on the boost of the partonic system, so the integral over
    /// its rapidity is done in the luminosity
    struct LuminosityTable {
-      PDFTable const *pdf;
       std::vector<double> lumi, log_lumi; ///< L and ln L (0 where L <= 0)
       /// whether ln L is interpolated between nodes i and i + 1 (all 4 nodes
       /// around positive and of similar size), otherwise L
       std::vector<char> interpolate_log;
       double logit_min, logit_step;
 
-      double operator()(double tau) const;
+      /// position of tau, the same for all tables: the node i below tau and the
+      /// coefficients of the nodes i - 1 to i + 2; i = 0: L = 0 (above the
+      /// last)
+      struct Position {
+         int i{};
+         std::array<double, 4> coefficients{};
+      };
+      Position locate(double tau) const;
+      double at(Position const &) const;
    };
-   LuminosityTable build_luminosity_table(PDFTable const &pdf) const;
+   /// for all PDF tables
+   std::vector<LuminosityTable> build_luminosity_tables() const;
    /// the integrand at one phase-space point, without the jacobian; adds those
    /// for the further PDF tables times scale to extra
    double weight(PhaseSpacePoint const &, double scale,
                  std::span<double> extra) const;
    /// 1/((s - m^2)^2 + m^2 Gamma^2) of the resonance in p[squark] + p[4]
    double breit_wigner(Momenta const&, int squark) const;
-   /// DS subtraction term of one resonance, without the jacobian: partonic part
-   /// times the luminosity (see subtraction_luminosity) at the rescaled tau
+   /// DS subtraction term of one resonance, without the jacobian: the partonic
+   /// part times L(tau) at the rescaled tau. For resc_x < 1 without the two
+   /// tails x > resc_x of L, for which there is a one-point estimate
    struct SubtractionTerm {
-      double partonic, tau, resc_x;
+      double partonic{};
+      LuminosityTable::Position tau;
+      /// weight and momentum fractions of the tail's point; 0: no tails
+      double tail{};
+      PDFTable::Position x1, x2;
    };
    SubtractionTerm
    subtraction_term(PhaseSpacePoint const &,
                     DiagramSubtraction::Resonance const &) const;
-   double subtraction_luminosity(LuminosityTable const &,
-                                 SubtractionTerm const &, double v_tail) const;
-   /// one-point estimate of the two tails x > x_min of L(tau), with ln x = v ln
-   /// x_min
-   double luminosity_tails_sample(PDFTable const &pdf, double tau, double x_min,
-                                  double v) const;
+   /// the luminosity of a subtraction term for PDF table k
+   double subtraction_luminosity(SubtractionTerm const &, std::size_t k) const;
 
    const double dS_;
    const double dC_;

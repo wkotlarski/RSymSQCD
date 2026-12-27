@@ -5,7 +5,9 @@
 #include <boost/math/quadrature/gauss_kronrod.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <type_traits>
 #include <vector>
 
 namespace quadrature {
@@ -78,23 +80,29 @@ std::vector<double> breakpoints(double a, double b,
    return p;
 }
 
-/// sum of the integrals of f over the intervals between consecutive points p,
-/// with an N-point Gauss rule (N < 10) or the 15-point Gauss-Kronrod rule (N =
-/// 15) on each: for integrands that are smooth only piecewise (PDFs between
-/// their grid knots)
+/// node(x, weight) for all nodes of a piecewise rule: an N-point Gauss rule (N
+/// < 10) or the 15-point Gauss-Kronrod rule (N = 15) on each interval between
+/// consecutive points p. For integrands that are smooth only piecewise (PDFs
+/// between their grid knots)
 template <int N, class F>
-double integrate_pieces(F const &f, std::vector<double> const &p) {
-   double sum = 0.;
+void for_each_node(std::vector<double> const &p, F const &node) {
+   using boost::math::quadrature::gauss;
+   using boost::math::quadrature::gauss_kronrod;
+   using Rule = std::conditional_t<N == 15, gauss_kronrod<double, 15>,
+                                   gauss<double, N == 15 ? 7 : N>>;
+   // the non-negative nodes on [-1, 1]
+   auto const &t = Rule::abscissa();
+   auto const &w = Rule::weights();
    for (std::size_t i = 0; i + 1 < p.size(); ++i) {
-      if constexpr (N == 15) {
-         sum += boost::math::quadrature::gauss_kronrod<double, 15>::integrate(
-            f, p[i], p[i + 1], 0, 0.);
-      } else {
-         sum += boost::math::quadrature::gauss<double, N>::integrate(f, p[i],
-                                                                     p[i + 1]);
+      const double mid = 0.5 * (p[i] + p[i + 1]),
+                   half = 0.5 * (p[i + 1] - p[i]);
+      for (std::size_t k = 0; k < t.size(); ++k) {
+         node(mid + half * t[k], half * w[k]);
+         if (t[k] != 0.) {
+            node(mid - half * t[k], half * w[k]);
+         }
       }
    }
-   return sum;
 }
 
 } // namespace quadrature

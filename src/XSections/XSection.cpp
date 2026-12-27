@@ -3,31 +3,43 @@
 
 #include "quadrature.hpp"
 #include "spdlog/spdlog.h"
-#include <boost/math/quadrature/gauss_kronrod.hpp>
 
 #include <algorithm>
 
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <vector>
 
-using boost::math::quadrature::gauss_kronrod;
-
-double XSection::luminosity(PDFTable const &pdf, double tau) const {
+std::vector<double> XSection::luminosity(Tables pdfs, double tau,
+                                         Rule rule) const {
    // x = tau^u, u in [0, 1]: dx/x = -ln(tau) du; f(x) has knots at u = ln k/ln
    // tau and f(tau/x) at u = 1 - ln k/ln tau
    const double log_tau = -std::log(tau);
-   auto integrand = [&](double u) {
+   auto const &grid = pdfs.front();
+   std::vector<double> result(pdfs.size(), 0.);
+   auto node = [&](double u, double weight) {
       const double x = std::exp(-log_tau * u);
-      const auto f1 = pdf(x), f2 = pdf(tau / x);
-      double sum = 0.;
-      for (auto const &fl : flav_) {
-         sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];
+      const auto x1 = grid.locate(x), x2 = grid.locate(tau / x);
+      for (std::size_t k = 0; k < pdfs.size(); ++k) {
+         const auto f1 = pdfs[k].at(x1), f2 = pdfs[k].at(x2);
+         double sum = 0.;
+         for (auto const &fl : flav_) {
+            sum += fl.at(2) * f1[pdf_index(fl.at(0))] * f2[pdf_index(fl.at(1))];
+         }
+         result[k] += weight * sum;
       }
-      return sum;
    };
-   const auto p = luminosity_breakpoints(pdf, tau, 0.);
-   return quadrature::integrate_pieces<15>(integrand, p) * log_tau / tau;
+   const auto p = luminosity_breakpoints(grid, tau, 0.);
+   if (rule == Rule::full) {
+      quadrature::for_each_node<15>(p, node);
+   } else {
+      quadrature::for_each_node<3>(p, node);
+   }
+   for (double &r : result) {
+      r *= log_tau / tau;
+   }
+   return result;
 }
 
 std::vector<double> XSection::luminosity_breakpoints(PDFTable const &pdf,
@@ -100,10 +112,11 @@ std::array<double, 3> XSection::convolve_with_luminosity(
    return integrate_tau(
       [&](double tau) {
          const double partonic = sigmahat(tau * S);
-         std::vector<double> values;
-         values.reserve(n_pdfs());
-         for (auto const &pdf : pdf_tables_) {
-            values.push_back(luminosity(pdf, tau) * partonic);
+         auto values = for_all_pdfs([&](Tables pdfs, Rule rule) {
+            return luminosity(pdfs, tau, rule);
+         });
+         for (double &v : values) {
+            v *= partonic;
          }
          return values;
       },

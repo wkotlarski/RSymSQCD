@@ -20,8 +20,9 @@ struct XSectionParameters {
    double muF;
    LHAPDF::PDF *pdf;
    /// the PDFs of the cross section (pdf at muF), then variations of them
-   /// (other factorisation scales): only the luminosities and ln(muF) terms are
-   /// computed again for them, see XSection::variations
+   /// (other factorisation scales, members of the PDF set): only the
+   /// luminosities and ln(muF) terms are computed again for them, see
+   /// XSection::variations
    std::span<const PDFTable> pdf_tables;
 };
 
@@ -41,6 +42,28 @@ class XSection {
 
  protected:
    std::size_t n_pdfs() const { return pdf_tables_.size(); }
+
+   /// PDF tables of one set, evaluated at the same points
+   using Tables = std::span<const PDFTable>;
+   /// Gauss rules between the PDF knots for integrals over momentum fractions:
+   /// full for the central PDFs. Variations need only the difference to them,
+   /// with an accuracy relative to that difference: coarse, ~5-10 times fewer
+   /// points in the double integrals
+   enum class Rule { full, coarse };
+   /// integral(tables, rule) returns the integrals for some PDF tables. For all
+   /// tables: with the full rule for the first, for the others this plus the
+   /// difference with the coarse rule
+   template <class F>
+   std::vector<double> for_all_pdfs(F const &integral) const {
+      std::vector<double> values = integral(pdf_tables_.first(1), Rule::full);
+      if (n_pdfs() > 1) {
+         const auto coarse = integral(pdf_tables_, Rule::coarse);
+         for (std::size_t k = 1; k < coarse.size(); ++k) {
+            values.push_back(values.front() + (coarse[k] - coarse.front()));
+         }
+      }
+      return values;
+   }
 
    // 2 -> 2 kinematics of the final-state particles with masses m1_ and m2_
    // (p[2] and p[3] of the 2 -> 3 momenta)
@@ -81,7 +104,8 @@ class XSection {
    // in the 1-dimensional luminosity (all integrals adaptive Gauss-Kronrod).
 
    // L(tau) = 1/tau int_tau^1 dx/x sum_flav weight x f_i(x) (tau/x) f_j(tau/x)
-   double luminosity(PDFTable const &pdf, double tau) const;
+   // for each of the PDF tables
+   std::vector<double> luminosity(Tables, double tau, Rule) const;
    // points in u in [u_min, 1] (x = tau^u, tau/x = tau^(1 - u)) at which x or
    // tau/x is a PDF knot, with u_min and 1: the PDFs are smooth only between
    // the knots, so integrals over momentum fractions are split there

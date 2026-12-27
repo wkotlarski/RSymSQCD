@@ -89,21 +89,25 @@ PDFTable::Interval PDFTable::tabulate(double log_x_lo, double log_x_hi) const {
    return result;
 }
 
-PartonDensities PDFTable::operator()(double x) const {
+PDFTable::Position PDFTable::locate(double x) const {
    if (!(x >= x_knots_.front() && x <= x_knots_.back())) {
-      return lhapdf(x);
+      return {x, -1, 0.};
    }
    const double log_x = std::log(x);
    // the interval that contains x (the last one for x = its upper end)
    const auto upper =
       std::upper_bound(log_x_knots_.begin() + 1, log_x_knots_.end() - 1, log_x);
    const auto i = static_cast<std::size_t>(upper - log_x_knots_.begin()) - 1;
-   auto const &[c, is_cubic] = intervals_[i];
-   if (!is_cubic) {
-      return lhapdf(x);
+   return {x, static_cast<int>(i),
+           (log_x - log_x_knots_[i]) / (log_x_knots_[i + 1] - log_x_knots_[i])};
+}
+
+PartonDensities PDFTable::at(Position const &position) const {
+   if (position.interval < 0 || !intervals_[position.interval].is_cubic) {
+      return lhapdf(position.x);
    }
-   const double u =
-      (log_x - log_x_knots_[i]) / (log_x_knots_[i + 1] - log_x_knots_[i]);
+   auto const &c = intervals_[position.interval].c;
+   const double u = position.u;
    PartonDensities result;
    for (std::size_t p = 0; p < result.size(); ++p) {
       result[p] = c[0][p] + u * (c[1][p] + u * (c[2][p] + u * c[3][p]));

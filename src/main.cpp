@@ -379,10 +379,31 @@ int run(int argc, char *argv[]) {
             }
          }
       }
-      if (order == Order::NLO &&
-          !(enable_born && enable_virt && enable_sc && enable_hard)) {
-         console->error("The scale variation ([uncertainties]) needs all parts "
-                        "of the NLO cross section (--enable-...)");
+   }
+   if ((vary_scales || rc.pdf_uncertainty) && order == Order::NLO &&
+       !(enable_born && enable_virt && enable_sc && enable_hard)) {
+      console->error("The uncertainties ([uncertainties]) need all parts of "
+                     "the NLO cross section (--enable-...)");
+      return 1;
+   }
+   // the other members of the PDF set
+   std::vector<std::unique_ptr<LHAPDF::PDF>> pdf_members;
+   if (rc.pdf_uncertainty) {
+      if (pdf->memberID() != 0) {
+         console->error("{}: uncertainties.pdf = yes needs the central member "
+                        "of the PDF set, collider.pdf = {}",
+                        card, pdf->set().name());
+         return 1;
+      }
+      try {
+         check_pdf_uncertainty(pdf->set());
+         for (std::size_t m = 1; m < pdf->set().size(); ++m) {
+            pdf_members.emplace_back(pdf->set().mkPDF(static_cast<int>(m)));
+         }
+      } catch (std::exception const &e) {
+         console->error("{}: uncertainties.pdf: no uncertainty from the PDF "
+                        "set {} ({})",
+                        card, pdf->set().name(), e.what());
          return 1;
       }
    }
@@ -392,6 +413,9 @@ int run(int argc, char *argv[]) {
       if (factor != 1.) {
          pdf_tables.emplace_back(*pdf, factor * muF);
       }
+   }
+   for (auto const &member : pdf_members) {
+      pdf_tables.emplace_back(*member, muF);
    }
    parameters.pdf_tables = pdf_tables;
 
@@ -957,6 +981,17 @@ int run(int argc, char *argv[]) {
          [&](double factor) { return pdf->alphasQ(factor * muR); });
       print_to_terminal(variation);
       scale_variation_to_json(j, variation);
+   }
+   if (rc.pdf_uncertainty) {
+      std::vector<double> alphas_ratios;
+      for (auto const &member : pdf_members) {
+         alphas_ratios.push_back(member->alphasQ(muR) / pdf->alphasQ(muR));
+      }
+      const auto variation =
+         pdf_variation(allChannels, order == Order::NLO, pdf->set(),
+                       rc.mu_f_factors.size() - 1, alphas_ratios);
+      print_to_terminal(variation);
+      pdf_variation_to_json(j, variation);
    }
    std::cout << std::endl;
 
