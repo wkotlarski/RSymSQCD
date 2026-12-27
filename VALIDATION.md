@@ -324,6 +324,20 @@ pp_sqsqdagger BMP2 DR and pp_sqgl+cc 1500/1000 DS, every channel and part:
 The 11 NLO test references whose S+HC parts moved by more than 2σ of their old errors (2.5·10⁻⁷ to 5.5·10⁻⁶
 relative, all in gq channels) were regenerated with the new code.
 
+## Renormalisation-scale dependence
+
+The scale variation (`[uncertainties] mu_r`) computes the cross section at ξ μ_R from the central one:
+σ(ξ μ_R) = K² B + K³ [V + S+HC + H + α_s/(2π) β₀ ln ξ² B], with K = α_s(ξ μ_R)/α_s(μ_R) and β₀ = 23/3. It is right only if all
+other explicit logarithms of μ_R cancel between the virtual and the S+HC part. Checked (2026-12-27) against separate
+runs at μ_R/2 and 2 μ_R with μ_F fixed, in every partonic channel:
+
+- processes: all of the MRSSM (pp_sqLsqR as part of pp_sqLsqR+cc), of the MSSM and the sgluon pair of the simplified model, 15 in total;
+- setup: 13.6 TeV, MSHT20nlo_as118, central μ_R = μ_F = 1.5 TeV, (m_q̃, m_g̃) = (1.5, 2) and (2, 1.5) TeV, m_O = 1.2 TeV
+  (simplified model: 1.5 TeV);
+- result: V + S+HC agrees in all 296 comparisons; largest deviation 3.4·10⁻⁷ of the larger of |B| and |V + S+HC|.
+
+The hard part wasn't run: `XSection_HnonC` uses μ_R only in α_s, so it scales with K³.
+
 ## Open deviations and what isn't covered
 
 - Tab. 5 of 1707.04557 (ũL ũL*, MMHT2014nlo, 13 TeV) gives 0.512 / 0.301 / 502 fb at BM1-3, against 0.5145 / 0.3011 /
