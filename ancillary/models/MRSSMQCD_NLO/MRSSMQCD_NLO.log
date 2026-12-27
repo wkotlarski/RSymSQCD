@@ -1,0 +1,135 @@
+# This file was automatically created by FeynRules 2.3.15
+# Mathematica version: 9.0 for Linux x86 (64-bit) (February 7, 2013)
+# Date: Wed 17 Feb 2016 19:29:44
+
+
+# 
+# This is the logfile for the model MRSSMQCD
+
+# Authors: Wojciech Kotlarski
+# Model version: 1.0.0
+# Checking the Quantum numbers
+   * Electric charge defined.
+# Checking the Lagrangians
+   * All Lagrangians are ok.
+#
+# Particle definitions
+#
+
+   * No particles removed. All particles correspond to GenInt setup.
+
+# Automatically assigned PDG numbers
+   * Assigned PDG number 9000001 to particle ghA
+   * Assigned PDG number 9000002 to particle ghZ
+   * Assigned PDG number 9000003 to particle ghWp
+   * Assigned PDG number 9000004 to particle ghWm
+
+
+# Compulsory PDG codes:
+   * Class SM leptons complete.
+   * Class SM neutrinos complete.
+   * Class SM quarks complete.
+   * Class SM gauge bosons complete.
+#
+# Parameter definitions
+#
+
+   * All parameters are ok.
+
+
+# Vertices
+   * Calling FeynmanRules for 1 Lagrangians.
+   * Number of classes vertices: 391
+   * Number of flavored vertices: 445
+   * Saved vertices in InterfaceRun[ 1 ].
+   * Checked QNumber conservation.
+      - Quantum number GhostNumber conserved in all vertices.
+      - Quantum number LeptonNumber conserved in all vertices.
+      - Quantum number Q conserved in all vertices.
+      - Quantum number Y conserved in all vertices.
+   * particles.py written.
+   * parameters.py written.
+#
+# Vertex definitions
+#
+
+   * 277 vertices written.
+   * vertices.py written.
+#
+# Lorentz structure definitions
+#
+
+   * 44 lorentz structures written.
+   * lorentz.py written.
+#
+# Coupling definitions
+#
+
+   * 81 couplings written.
+   * couplings.py written.
+#
+# Coupling order definitions
+#
+
+   * 0 couplings orders written.
+   * coupling_orders.py written.
+#
+# CTCoupling definitions
+#
+
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_908.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_909.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_910.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_911.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_912.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_913.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_914.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_915.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_916.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_917.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_918.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_508_919.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_920.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_921.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_922.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_923.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_924.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_925.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_926.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_927.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_928.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_929.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_930.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_509_931.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_932.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_933.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_934.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_935.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_936.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_937.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_938.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_939.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_940.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_941.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_942.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[3]]]] found for coupling UVGC_510_943.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_945.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_946.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_947.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_948.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_949.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_950.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_951.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_952.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_953.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_954.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_955.
+   >>>> Non positive interaction order PRIVATE`GetIntOrder[C$IndexDelta[Index[Gluon, Ext[1]], Index[Gluon, Ext[2]]]] found for coupling UVGC_512_956.
+   * 1144 CTcouplings written.
+   * CT_couplings.py written.
+#
+# CTVertex definitions
+#
+
+   * 504 CTvertices written.
+   * CT_vertices.py written.
