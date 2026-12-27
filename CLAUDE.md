@@ -163,7 +163,8 @@ See `doc/integration.md` and `doc/matrix_elements.md` (Loop integrals). In addit
   the MSSM: use `restrict_default` (distinct masses), widths 0. MadLoop normalises the poles to the 4-dimensional
   Born: where our Born has an O(D-4) part (u ū → g̃ g̃) the single poles differ by (16/3) B₁/B₀ and the finite
   parts aren't comparable. MG names: MSSM `go ul ur dl ... b1 b2 t1 t2`; MRSSM UFO `go xglu~ sig8p`; sgluon UFO
-  `sig8p`. The NLO generation of all squark pairs (190 FKS processes) needs more than 21 GB.
+  `sig8p`. The NLO generation of all squark pairs (190 FKS processes) needs more than 21 GB in one process: `set low_mem_multicore_nlo_generation True`
+  and `set nb_core 4` (2.5 GB per process), with `TMPDIR` on a disk (11 GB of temporary files) and the model directory in `PYTHONPATH`.
 - MadLoop standalone as a reference: its first evaluations in a run (`CHECKCYCLE`) are a check phase without stability
   test or quad precision (return code 1x3), and CutTools results there were off by up to 1e-5 (units α_s/2π Born).
   Evaluate each point several times and keep the last result, use IREGI (`MLReductionLib` 3) as a cross-check,

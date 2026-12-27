@@ -1,8 +1,10 @@
 #!/usr/bin/env ruby
 # Runs RSymSQCD on a run card and compares every part (tree, virtual, SC, HnonC)
-# of every channel with a reference JSON output.
+# of every channel with a reference JSON output, or compares two existing JSON
+# outputs.
 #
 # usage: compare_json_outputs.rb <RSymSQCD> <card> <reference JSON> [<relative tolerance> [<RSymSQCD options>...]]
+#        compare_json_outputs.rb <new JSON> <reference JSON> [<relative tolerance>]
 #
 # A part passes if it agrees within 3.5 sigma (combined errors) or within the
 # relative tolerance (default 1e-5). 3.5 sigma: the test suite compares a few
@@ -15,18 +17,26 @@
 require 'json'
 require 'securerandom'
 
-exe, card, ref_file = ARGV[0], ARGV[1], ARGV[2]
-rel_tol = ARGV[3] ? ARGV[3].to_f : 1e-5
-options = ARGV[4..] || []
+run = !ARGV[0].to_s.end_with?('.json')
+abort 'usage: see the top of this script' if ARGV.size < (run ? 3 : 2)
 
-uuid = SecureRandom.uuid
-system(exe, card, "--output=#{uuid}", *options)
-exit 1 if $?.exitstatus != 0
+if run
+  exe, card, ref_file, tolerance, *options = ARGV
+  new_file = "#{SecureRandom.uuid}.json"
+  system(exe, card, "--output=#{new_file}", *options)
+  exit 1 if $?.exitstatus != 0
+else
+  new_file, ref_file, tolerance = ARGV
+end
+rel_tol = tolerance ? tolerance.to_f : 1e-5
 
 content_ref = JSON.parse(File.read(ref_file))
-content_new = JSON.parse(File.read("#{uuid}.json"))
+content_new = JSON.parse(File.read(new_file))
 
 failed = false
+(content_new["cross sections"].keys - content_ref["cross sections"].keys).each do |channel|
+  puts "#{channel}: only in the new output, not compared"
+end
 content_ref["cross sections"].each do |channel, parts|
   unless content_new["cross sections"].key?(channel)
     puts "#{channel}: missing in the new output"
@@ -35,6 +45,11 @@ content_ref["cross sections"].each do |channel, parts|
   end
   parts.each do |part, ref|
     new = content_new["cross sections"][channel][part]
+    if new.nil?
+      puts "#{channel} #{part}: missing in the new output"
+      failed = true
+      next
+    end
     xsec_ref, err_ref = ref["res"], ref["err"]
     xsec_new, err_new = new["res"], new["err"]
 
@@ -57,5 +72,5 @@ end
 
 exit 1 if failed
 
-# if the test passed, delete the output
-File.delete("#{uuid}.json") if File.exist?("#{uuid}.json")
+# if the test passed, delete the output of the run
+File.delete(new_file) if run

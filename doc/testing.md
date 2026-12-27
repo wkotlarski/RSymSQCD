@@ -19,7 +19,7 @@ digits and can fail with other compilers or flags without anything being wrong.
 
 ## Cross sections
 
-The cards are in `test/run_cards`, the results in `test/ref_outputs`. `test/compare_json_outputs.rb` compares each part of each channel; they must agree within 3.5 standard
+The cards are in `test/run_cards`, the results in `test/ref_outputs`. `test/compare_json_outputs.rb` compares each part of each channel (called with two JSON files, it compares these without running the program); they must agree within 3.5 standard
 deviations or 10⁻⁵. Together the cards cover every process and every treatment of resonances.
 
 To replace a reference, run the card with `--output` and copy the file. Say in the commit message why it changed, and by how much.
