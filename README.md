@@ -40,18 +40,31 @@ FFLAGS="-O3 -fPIC" ./configure
 To compile RSymSQCD you need a C++20 compiler: g++ >= 10 or clang >= 10.
 With g++ or libstdc++ 9 and 10 use Threading Building Blocks 2020, newer versions don't work with their parallel algorithms.
 
-Location of `LoopTools`, `Cuba` and `LHAPDF` can be passed to cmake via `LT_PREFIX`, `CUBA_PREFIX` and `LHAPDF6_ROOT_DIR` variables
-
-Example:
+For example:
 ```console
 cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLT_PREFIX=YOUR_LT_LOCATION/LoopTools-2.16 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF
 cmake --build build
 ```
 
-There is one project specific CMake variable: `OPTIMIZE_FOR_NATIVE` which adds `-march=native` (default: `OFF`; 4 to 14 % faster in our tests).
-Use it if you plan to run the code on the same (or reasonably similar) machine as the one you are compiling it on.
+The following CMake variables can be set with `-D<variable>=<value>`, in addition to the standard ones such as `CMAKE_CXX_COMPILER`:
 
-`-DENABLE_COLLIER=On -DCOLLIER_PREFIX=YOUR_COLLIER_LOCATION/COLLIER-1.2.10` builds in Collier (compiled with `-fPIC`, as by its own CMake build) as an alternative to LoopTools: it is then the default; `loop_library = LoopTools` or `Collier` in the `[technical]` section of the run card selects one of them. Collier is faster and stable for very heavy sgluons (gluino pairs at m_O of 100 gluino masses and more), where LoopTools fails.
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CUBA_PREFIX` | | installation directory of Cuba |
+| `LT_PREFIX` | | installation directory of LoopTools |
+| `LHAPDF6_ROOT_DIR` | | installation directory of LHAPDF; can also be an environment variable |
+| `ENABLE_COLLIER` | `OFF` | build in Collier as an alternative to LoopTools (needs a Fortran compiler) |
+| `COLLIER_PREFIX` | | installation directory of Collier |
+| `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
+| `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
+| `ENABLE_IPO` | `ON` | interprocedural (link-time) optimization (only in `Release` builds) |
+| `ENABLE_TESTS` | `OFF` | build the tests |
+| `ENABLE_COVERAGE` | `OFF` | for developers: measure the test coverage (Clang or GCC) |
+| `ENABLE_WERROR` | `OFF` | for developers: more warnings, treated as errors |
+
+The directories are needed only for libraries that aren't in a standard location.
+
+Collier has to be compiled with `-fPIC`, as its own CMake build does. If it is built in, it is the default for the one-loop integrals; `loop_library = LoopTools` or `Collier` in the `[technical]` section of the run card selects one of them. Collier is faster and stable for very heavy sgluons (gluino pairs at m_O of 100 gluino masses and more), where LoopTools fails.
 Both give the same results.
 
 The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs that generated the matrix elements (`ancillary`) are in the git repository only, not in the release tarballs.
