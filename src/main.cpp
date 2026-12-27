@@ -76,14 +76,6 @@ int run(int argc, char *argv[]) {
          "precision-hard", po::value<int>()->default_value(4),
          "accuracy 10^-n of the hard real emission (relative; with scheme = DS "
          "relative to the soft + collinear part)")(
-         "enable-born", po::value<bool>()->default_value(true),
-         "calculate the Born part (0 or 1)")(
-         "enable-virt", po::value<bool>()->default_value(true),
-         "calculate the virtual part (0 or 1)")(
-         "enable-sc", po::value<bool>()->default_value(true),
-         "calculate the soft + collinear part (0 or 1)")(
-         "enable-hard", po::value<bool>()->default_value(true),
-         "calculate the hard real emission (0 or 1)")(
          "card,f", po::value<string>()->required(), "path to a run card")(
          "set", po::value<std::vector<string>>()->composing(),
          "override a run-card entry, \"section.key=value\" (e.g. --set "
@@ -107,8 +99,22 @@ int run(int argc, char *argv[]) {
    ;
    desc.add(verbosity);
 
+   // for development only and not in --help: without one of the parts the sum
+   // isn't a physical cross section
+   boost::program_options::options_description all_options;
+   all_options.add(desc).add_options()("enable-born",
+                                       po::value<bool>()->default_value(true))(
+      "enable-virt", po::value<bool>()->default_value(true))(
+      "enable-sc", po::value<bool>()->default_value(true))(
+      "enable-hard", po::value<bool>()->default_value(true));
+
    boost::program_options::variables_map vm;
-   boost::program_options::store(boost::program_options::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
+   boost::program_options::store(
+      boost::program_options::command_line_parser(argc, argv)
+         .options(all_options)
+         .positional(p)
+         .run(),
+      vm);
 
    if (vm.count("help")) {
       cout << desc << '\n';
@@ -380,10 +386,19 @@ int run(int argc, char *argv[]) {
          }
       }
    }
-   if ((vary_scales || rc.pdf_uncertainty) && order == Order::NLO &&
-       !(enable_born && enable_virt && enable_sc && enable_hard)) {
+   // of the cross section at the order of the card (--enable-...)
+   const bool all_parts =
+      enable_born &&
+      (order == Order::LO || (enable_virt && enable_sc && enable_hard));
+   if (!all_parts) {
+      console->warn("Not all parts of the cross section are calculated "
+                    "(--enable-...): the sums aren't physical cross sections, "
+                    "{} left out",
+                    enable_born ? "NLO and NLO/LO are" : "the totals are");
+   }
+   if ((vary_scales || rc.pdf_uncertainty) && !all_parts) {
       console->error("The uncertainties ([uncertainties]) need all parts of "
-                     "the NLO cross section (--enable-...)");
+                     "the cross section (--enable-...)");
       return 1;
    }
    // the other members of the PDF set
@@ -972,9 +987,11 @@ int run(int argc, char *argv[]) {
    if (allChannels.size() > 1) {
       print_sum_to_terminal(total);
    }
-   const Totals tot = totals(allChannels, order == Order::NLO);
-   print_to_terminal(tot);
-   totals_to_json(j, tot);
+   if (enable_born) {
+      const Totals tot = totals(allChannels, order == Order::NLO && all_parts);
+      print_to_terminal(tot);
+      totals_to_json(j, tot);
+   }
    if (vary_scales) {
       const auto variation = scale_variation(
          allChannels, order == Order::NLO, rc.mu_r_factors, rc.mu_f_factors,

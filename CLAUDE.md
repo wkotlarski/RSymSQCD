@@ -18,7 +18,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=<Collier>` adds Collier (needs a Fortran compiler), selected per run.
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision-{born,virt,sc,hard}`
-  (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1`,
+  (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1` (for development, not in `--help`: single parts are unphysical),
   `--subprocess=<name>` (one partonic channel; `--list-subprocesses` prints the names for the card's process and order),
   `--json-outputfile-name=<name>` (writes `<name>.json`, overwriting it), `--log-level`, `--verbosity-*` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
