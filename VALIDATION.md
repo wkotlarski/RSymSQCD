@@ -264,6 +264,21 @@ pp_sqsqdagger BMP2 DR and pp_sqgl+cc 1500/1000 DS, every channel and part:
 The 11 NLO test references whose S+HC parts moved by more than 2σ of their old errors (2.5·10⁻⁷ to 5.5·10⁻⁶
 relative, all in gq channels) were regenerated with the new code.
 
+## Catani-Seymour dipoles (`ir_method = dipoles`)
+
+As of 2026-12-27. The numbers are in `doc/catani_seymour.md`.
+
+- **Limits and poles.** ΣD/R → 1 in the soft and collinear limits of every channel, with spin correlations (`test/dipole_limits.cpp`); the poles of V + I cancel to 1e-14.
+  The library is tested against numerical integrals of the dipoles and, for e⁺e⁻ → Q Q̄, against the closed NLO formula.
+- **Against slicing.** σ_O pairs at 4 points; 12 squark and gluino processes at (m_q̃, m_g̃) = (1000, 1500) and (1500, 1000) GeV, DS with Γ/m = 1e-3: every channel within 1.6σ, the totals
+  within 1.2e-4. The 52 NLO test cards agree as well, except for the finite-width term of DS at Γ/m ≥ 1e-2 (up to 5e-4 of the total).
+  In MSSM g q → q̃L q̃R* q, (1000, 1500), slicing − dipoles is −0.0097(3) fb at Γ/m = 1e-2 and −0.00083(6) fb at 1e-3, i.e. proportional to Γ.
+- **Against MG5_aMC** (DS, Γ/m = 1e-2, 13 TeV, MSHT20nlo_as118, μ = 1500 GeV). MRSSM g̃ g̃̄: (1500, 1000) 451.3412(34) fb, plus 0.08(4) for MadSTR's reshuffling frame, vs 451.66(19), 1.2σ;
+  (1000, 1500) 17.64625(13) vs 17.6566(83), 1.2σ. q̃ q̃* at (1000, 1500) for Γ → 0 plus the frame shift: MSSM 86.883(5) vs 86.887(17), MRSSM 64.600(6) vs 64.612(8).
+- **Scale and PDF uncertainties.** One run reproduces separate runs with varied μ_R, μ_F and PDF members to 2e-5 or better (Sgluons O O, MSSM q̃ q̃ + c.c., MRSSM q̃ g̃ + c.c.). In the MRSSM
+  q̃ g̃ + c.c. the relative scale variation agrees with slicing within 2.2e-4, the PDF uncertainty within 2e-5.
+- **Compilers.** The code passes the syntax check of g++ 10 and clang 10 (2026-12-27); it wasn't linked and run with them.
+
 ## Open deviations and what isn't covered
 
 - Tab. 5 of 1707.04557 (ũL ũL*, MMHT2014nlo, 13 TeV) gives 0.512 / 0.301 / 502 fb at BM1-3, against 0.5145 / 0.3011 /
