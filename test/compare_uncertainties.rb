@@ -51,4 +51,21 @@ members = varied['uncertainties']['pdf']
     puts format('PDF member %d, %s: relative deviation %.1e %s', m, order, deviation, ok ? '' : 'FAILED')
   end
 end
+
+# the 7-point envelope and its linear sum with the PDF uncertainty
+total = varied['uncertainties']['scale and pdf']
+%w[LO NLO].each do |order|
+  next unless result[order]
+
+  sigma = result[order]['cross sections']
+  shifts = [0, 1, 2].product([0, 1, 2]).reject { |i, j| (i - j).abs == 2 }.map { |i, j| sigma[i][j] / sigma[1][1] - 1 }
+  { 'up' => shifts.max, 'down' => shifts.min }.each do |side, scale_part|
+    seven_point = result[order]['relative envelope']['mu_r and mu_f, ratio at most 2'][side]
+    pdf_part = members[order]['relative uncertainty']['pdf'][side]
+    ok = (seven_point - scale_part).abs < 1e-12 &&
+         (total[order]['relative uncertainty'][side] - scale_part - pdf_part).abs < 1e-12
+    failed ||= !ok
+    puts format('%s, 7-point + PDF %s: %+.4f %s', order, side, total[order]['relative uncertainty'][side], ok ? '' : 'FAILED')
+  end
+end
 exit(failed ? 1 : 0)

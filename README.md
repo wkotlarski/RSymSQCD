@@ -152,15 +152,37 @@ Each entry is an odd number n of factors between 1/2 and 2 (3: 1/2, 1, 2; 5: als
 Scale uncertainty of the total cross section [%]
 muR times 0.5, 1, 2
 muF times 0.5, 1, 2
+9-point: all combinations of muR and muF
+7-point: only those whose factors differ by at most 2
 ---------------------------------------------
-                          LO              NLO
+                    LO              NLO
         muR:  +15.36  -12.46    +7.96   -7.56
         muF:  +24.03  -17.97    +8.02   -7.66
-muR and muF:  +43.09  -28.19   +14.06  -15.73
+    9-point:  +43.09  -28.19   +14.06  -15.73
+    7-point:  +43.09  -28.19   +14.06  -15.73
 ```
-where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 13 % more CPU time for `run_card.ini`. The central results don't change.
+The last two lines are printed if both scales are varied:
+* `9-point` takes all combinations of the factors;
+* `7-point` leaves out those where the factors of μ_R and μ_F differ by more than 2, here (1/2, 2) and (2, 1/2), as they would bring in large logarithms of μ_R/μ_F that say little about the missing higher orders ([arXiv:0804.2800](https://arxiv.org/abs/0804.2800)). For other factors than 1/2, 1, 2 the numbers of points are different, e.g. 25 and 19 for 5 factors of each scale.
 
-`pdf = yes` in the same section calculates the PDF uncertainty from all members of the PDF set, with the prescription of the set (LHAPDF: Hessian, symmetric Hessian or replicas; also with a separate α_s uncertainty for sets that have members for it), for a confidence level of 68 %. It is printed separately; how to combine it with the scale uncertainty is up to you. The 65 members of MSHT20 take about 4 times the CPU time of the plain run for `run_card.ini`.
+The variation of `mu_r` costs no time; two more values of `mu_f` take about 13 % more CPU time for `run_card.ini`. The central results don't change.
+
+`pdf = yes` in the same section calculates the PDF uncertainty from all members of the PDF set, with the prescription of the set (LHAPDF: Hessian, symmetric Hessian or replicas; also with a separate α_s uncertainty for sets that have members for it), for a confidence level of 68 %. The 65 members of MSHT20 take about 4 times the CPU time of the plain run for `run_card.ini`.
+
+If scales are varied too, the sum of both uncertainties follows:
+```
+PDF uncertainty of the total cross section [%]
+MSHT20nlo_as118, 65 members (hessian), 68% CL
+---------------------------------------------
+                    LO              NLO
+        PDF:  +16.95  -12.39   +17.62  -12.87
+
+Scale (7-point) and PDF uncertainty added linearly [%]
+---------------------------------------------
+                    LO              NLO
+scale + PDF:  +60.03  -40.58   +31.68  -28.60
+```
+The scale uncertainty (7-point, or that of the only scale varied) and the PDF uncertainty (with α_s, if the set has it) are added linearly, separately for the upper and the lower one. This is the prescription of NNLL-fast ([arXiv:1607.07741](https://arxiv.org/abs/1607.07741)). It doesn't treat the scale uncertainty as a statistical error, and is more conservative than a sum in quadrature, which is also used ([arXiv:1407.5066](https://arxiv.org/abs/1407.5066)). The PDF uncertainty is that at the central scales. As the parts are always printed too, they can be combined in another way.
 
 The JSON file has the same numbers in full precision and what is needed to repeat the run:
 

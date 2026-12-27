@@ -1018,12 +1018,13 @@ int run(int argc, char *argv[]) {
       print_to_terminal(tot);
       totals_to_json(j, tot);
    }
+   std::optional<ScaleVariation> scales;
    if (vary_scales) {
-      const auto variation = scale_variation(
+      scales = scale_variation(
          allChannels, order == Order::NLO, rc.mu_r_factors, rc.mu_f_factors,
          [&](double factor) { return pdf->alphasQ(factor * muR); });
-      print_to_terminal(variation);
-      scale_variation_to_json(j, variation);
+      print_to_terminal(*scales);
+      scale_variation_to_json(j, *scales);
    }
    if (rc.pdf_uncertainty) {
       std::vector<double> alphas_ratios;
@@ -1035,6 +1036,11 @@ int run(int argc, char *argv[]) {
                        rc.mu_f_factors.size() - 1, alphas_ratios);
       print_to_terminal(variation);
       pdf_variation_to_json(j, variation);
+      if (scales) {
+         const auto total = total_uncertainty(*scales, variation);
+         print_to_terminal(total, *scales);
+         total_uncertainty_to_json(j, total);
+      }
    }
    std::cout << std::endl;
 

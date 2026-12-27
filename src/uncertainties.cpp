@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <exception>
 #include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -21,25 +22,79 @@ std::size_t central_index(std::vector<double> const &factors) {
    return std::find(factors.begin(), factors.end(), 1.) - factors.begin();
 }
 
-/// muR, muF or both: what is varied, for the output
-struct Variation {
-   const char *label, *key;
-   bool r, f;
-};
-
-std::vector<Variation> variations(ScaleVariation const &s) {
+/// the envelopes to give, the one for the total uncertainty last
+std::vector<ScaleChoice> choices(ScaleVariation const &s) {
    const bool r = s.mu_r_factors.size() > 1, f = s.mu_f_factors.size() > 1;
-   std::vector<Variation> result;
+   std::vector<ScaleChoice> result;
    if (r) {
-      result.push_back({"muR", "mu_r", true, false});
+      result.push_back(ScaleChoice::mu_r);
    }
    if (f) {
-      result.push_back({"muF", "mu_f", false, true});
+      result.push_back(ScaleChoice::mu_f);
    }
    if (r && f) {
-      result.push_back({"muR and muF", "mu_r and mu_f", true, true});
+      result.push_back(ScaleChoice::all);
+      result.push_back(ScaleChoice::restricted);
    }
    return result;
+}
+
+/// key in the JSON output
+const char *key(ScaleChoice c) {
+   switch (c) {
+   case ScaleChoice::mu_r:
+      return "mu_r";
+   case ScaleChoice::mu_f:
+      return "mu_f";
+   case ScaleChoice::all:
+      return "mu_r and mu_f";
+   case ScaleChoice::restricted:
+      return "mu_r and mu_f, ratio at most 2";
+   }
+   throw std::invalid_argument("unknown ScaleChoice");
+}
+
+/// ratio: of the factors of muR and muF
+bool is_in(ScaleChoice c, bool central_r, bool central_f, double ratio) {
+   switch (c) {
+   case ScaleChoice::mu_r:
+      return central_f;
+   case ScaleChoice::mu_f:
+      return central_r;
+   case ScaleChoice::all:
+      return true;
+   case ScaleChoice::restricted: {
+      constexpr double max = 2. * (1. + 1e-9); // rounding, e.g. of sqrt(2)
+      return ratio <= max && 1. / ratio <= max;
+   }
+   }
+   throw std::invalid_argument("unknown ScaleChoice");
+}
+
+/// number of combinations of the factors, with the central one
+std::size_t points(ScaleChoice c, ScaleVariation const &s) {
+   std::size_t n = 0;
+   for (double r : s.mu_r_factors) {
+      for (double f : s.mu_f_factors) {
+         n += is_in(c, r == 1., f == 1., r / f) ? 1 : 0;
+      }
+   }
+   return n;
+}
+
+/// for the terminal: muR, muF or the number of points if both are varied, e.g.
+/// 9-point (all) and 7-point (restricted)
+std::string label(ScaleChoice c, ScaleVariation const &s) {
+   switch (c) {
+   case ScaleChoice::mu_r:
+      return "muR";
+   case ScaleChoice::mu_f:
+      return "muF";
+   case ScaleChoice::all:
+   case ScaleChoice::restricted:
+      return fmt::format("{}-point", points(c, s));
+   }
+   throw std::invalid_argument("unknown ScaleChoice");
 }
 
 /// the Born cross section and the sum of the other parts (virtual, S+HC, hard)
@@ -69,8 +124,29 @@ Parts varied_parts(std::vector<ChannelResult> const &channels, std::size_t k) {
    return sum;
 }
 
-std::string columns(Envelope const &e) {
-   return fmt::format("  {:>+7.2f} {:>+7.2f}", 100. * e.up, 100. * e.down);
+struct Row {
+   std::string label;
+   Envelope lo;
+   std::optional<Envelope> nlo;
+};
+
+/// in %, LO and NLO centred above their two columns; the tables of all
+/// uncertainties have the same columns
+void print_table(std::vector<Row> const &rows) {
+   constexpr std::size_t label_width = 11;
+   const bool nlo = rows.at(0).nlo.has_value();
+   fmt::print("{}\n{:>{}}", std::string(nlo ? 45 : 28, '-'), "LO",
+              label_width + 11);
+   fmt::print("{}\n", nlo ? fmt::format("{:>17}", "NLO") : "");
+   for (Row const &row : rows) {
+      fmt::print("{:>{}}: {:>+7.2f} {:>+7.2f}", row.label, label_width,
+                 100. * row.lo.up, 100. * row.lo.down);
+      if (row.nlo) {
+         fmt::print("  {:>+7.2f} {:>+7.2f}", 100. * row.nlo->up,
+                    100. * row.nlo->down);
+      }
+      fmt::print("\n");
+   }
 }
 
 } // namespace
@@ -118,7 +194,7 @@ ScaleVariation scale_variation(std::vector<ChannelResult> const &channels,
    return result;
 }
 
-Envelope envelope(ScaleVariation const &s, bool nlo, bool vary_r, bool vary_f) {
+Envelope envelope(ScaleVariation const &s, bool nlo, ScaleChoice choice) {
    auto const &sigma = nlo ? s.nlo.value() : s.lo;
    const std::size_t i0 = central_index(s.mu_r_factors),
                      j0 = central_index(s.mu_f_factors);
@@ -129,7 +205,8 @@ Envelope envelope(ScaleVariation const &s, bool nlo, bool vary_r, bool vary_f) {
    }
    for (std::size_t i = 0; i < sigma.size(); ++i) {
       for (std::size_t j = 0; j < sigma[i].size(); ++j) {
-         if ((i == i0 || vary_r) && (j == j0 || vary_f)) {
+         if (is_in(choice, i == i0, j == j0,
+                   s.mu_r_factors[i] / s.mu_f_factors[j])) {
             const double shift = (sigma[i][j] - central) / std::abs(central);
             e.up = std::max(e.up, shift);
             e.down = std::min(e.down, shift);
@@ -147,17 +224,19 @@ void print_to_terminal(ScaleVariation const &s) {
       }
       return list;
    };
-   std::vector<std::string> lines{fmt::format("{:>11}  {:>15}", "", "LO")};
-   if (s.nlo) {
-      lines[0] += fmt::format("  {:>15}", "NLO");
-   }
-   for (auto const &v : variations(s)) {
-      std::string line = fmt::format("{:>11}:", v.label) +
-                         columns(envelope(s, false, v.r, v.f)).substr(1);
-      if (s.nlo) {
-         line += columns(envelope(s, true, v.r, v.f));
+   std::vector<Row> rows;
+   // both scales varied
+   const std::size_t n_all = points(ScaleChoice::all, s),
+                     n_restricted = points(ScaleChoice::restricted, s);
+   const bool both = choices(s).back() == ScaleChoice::restricted;
+   for (ScaleChoice c : choices(s)) {
+      if (c == ScaleChoice::all && n_all == n_restricted) {
+         continue; // the same envelope
       }
-      lines.push_back(line);
+      rows.push_back({label(c, s), envelope(s, false, c), {}});
+      if (s.nlo) {
+         rows.back().nlo = envelope(s, true, c);
+      }
    }
    fmt::print("\nScale uncertainty of the total cross section [%]\n");
    if (s.mu_r_factors.size() > 1) {
@@ -166,10 +245,14 @@ void print_to_terminal(ScaleVariation const &s) {
    if (s.mu_f_factors.size() > 1) {
       fmt::print("muF times {}\n", factors(s.mu_f_factors));
    }
-   fmt::print("{}\n", std::string(lines[0].size(), '-'));
-   for (auto const &line : lines) {
-      fmt::print("{}\n", line);
+   if (both && n_all != n_restricted) {
+      fmt::print("{}-point: all combinations of muR and muF\n"
+                 "{}-point: only those whose factors differ by at most 2\n",
+                 n_all, n_restricted);
+   } else if (both) {
+      fmt::print("{}-point: all combinations of muR and muF\n", n_all);
    }
+   print_table(rows);
 }
 
 void scale_variation_to_json(nlohmann::json &j, ScaleVariation const &s) {
@@ -183,9 +266,9 @@ void scale_variation_to_json(nlohmann::json &j, ScaleVariation const &s) {
       auto &o = out[nlo ? "NLO" : "LO"];
       // rows: factors of mu_r, columns: factors of mu_f
       o["cross sections"] = nlo ? *s.nlo : s.lo;
-      for (auto const &v : variations(s)) {
-         const auto e = envelope(s, nlo, v.r, v.f);
-         o["relative envelope"][v.key] = {{"up", e.up}, {"down", e.down}};
+      for (ScaleChoice c : choices(s)) {
+         const auto e = envelope(s, nlo, c);
+         o["relative envelope"][key(c)] = {{"up", e.up}, {"down", e.down}};
       }
    }
 }
@@ -238,25 +321,20 @@ PDFVariation pdf_variation(std::vector<ChannelResult> const &channels, bool nlo,
 }
 
 void print_to_terminal(PDFVariation const &p) {
-   std::vector<std::string> lines{fmt::format("{:>12}  {:>15}", "", "LO")};
-   if (p.nlo) {
-      lines[0] += fmt::format("  {:>15}", "NLO");
-   }
-   auto add_line = [&](const char *label, auto const &get) {
-      std::string line =
-         fmt::format("{:>12}:", label) + columns(get(p.lo.uncertainty)).substr(1);
+   std::vector<Row> rows;
+   auto add_row = [&](const char *label, auto const &get) {
+      rows.push_back({label, get(p.lo.uncertainty), {}});
       if (p.nlo) {
-         line += columns(get(p.nlo->uncertainty));
+         rows.back().nlo = get(p.nlo->uncertainty);
       }
-      lines.push_back(line);
    };
    using U = PDFVariation::Uncertainty;
    if (p.lo.uncertainty.pdf) {
-      add_line("PDF", [](U const &u) { return *u.pdf; });
-      add_line("alpha_s", [](U const &u) { return *u.alphas; });
-      add_line("PDF+alpha_s", [](U const &u) { return u.total; });
+      add_row("PDF", [](U const &u) { return *u.pdf; });
+      add_row("alpha_s", [](U const &u) { return *u.alphas; });
+      add_row("PDF+alpha_s", [](U const &u) { return u.total; });
    } else {
-      add_line("PDF", [](U const &u) { return u.total; });
+      add_row("PDF", [](U const &u) { return u.total; });
    }
    fmt::print("\nPDF uncertainty of the total cross section [%]\n"
               "{}, {} members ({}), 68% CL{}\n",
@@ -264,10 +342,7 @@ void print_to_terminal(PDFVariation const &p) {
               p.conf_level > 69.
                  ? fmt::format(" (rescaled from {:g}%)", p.conf_level)
                  : "");
-   fmt::print("{}\n", std::string(lines[0].size(), '-'));
-   for (auto const &line : lines) {
-      fmt::print("{}\n", line);
-   }
+   print_table(rows);
 }
 
 void pdf_variation_to_json(nlohmann::json &j, PDFVariation const &p) {
@@ -294,5 +369,39 @@ void pdf_variation_to_json(nlohmann::json &j, PDFVariation const &p) {
    add("LO", p.lo);
    if (p.nlo) {
       add("NLO", *p.nlo);
+   }
+}
+
+TotalUncertainty total_uncertainty(ScaleVariation const &s,
+                                   PDFVariation const &p) {
+   if (choices(s).empty()) {
+      throw std::invalid_argument("total_uncertainty: no scale is varied");
+   }
+   auto sum = [](Envelope const &a, Envelope const &b) {
+      return Envelope{a.up + b.up, a.down + b.down};
+   };
+   const ScaleChoice c = choices(s).back();
+   TotalUncertainty result{
+      c, sum(envelope(s, false, c), p.lo.uncertainty.total), {}};
+   if (s.nlo && p.nlo) {
+      result.nlo = sum(envelope(s, true, c), p.nlo->uncertainty.total);
+   }
+   return result;
+}
+
+void print_to_terminal(TotalUncertainty const &t, ScaleVariation const &s) {
+   fmt::print("\nScale ({}) and PDF uncertainty added linearly [%]\n",
+              label(t.scale, s));
+   print_table({{"scale + PDF", t.lo, t.nlo}});
+}
+
+void total_uncertainty_to_json(nlohmann::json &j, TotalUncertainty const &t) {
+   auto &out = j["uncertainties"]["scale and pdf"];
+   out["combination"] = "linear sum";
+   out["scale"] = key(t.scale);
+   out["LO"]["relative uncertainty"] = {{"up", t.lo.up}, {"down", t.lo.down}};
+   if (t.nlo) {
+      out["NLO"]["relative uncertainty"] = {{"up", t.nlo->up},
+                                            {"down", t.nlo->down}};
    }
 }

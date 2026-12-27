@@ -40,8 +40,15 @@ ScaleVariation scale_variation(std::vector<ChannelResult> const &channels,
 struct Envelope {
    double up, down; ///< up >= 0, down <= 0
 };
-/// over the factors of muR (vary_r) and of muF (vary_f)
-Envelope envelope(ScaleVariation const &, bool nlo, bool vary_r, bool vary_f);
+/// which of the cross sections of a ScaleVariation go into an envelope
+enum class ScaleChoice {
+   mu_r,      ///< all factors of muR, central muF
+   mu_f,      ///< all factors of muF, central muR
+   all,       ///< all combinations of the factors
+   restricted ///< those whose factors differ by at most 2: the 7-point
+              ///< variation (arXiv:0804.2800) if the factors are 1/2, 1, 2
+};
+Envelope envelope(ScaleVariation const &, bool nlo, ScaleChoice);
 
 void print_to_terminal(ScaleVariation const &);
 void scale_variation_to_json(nlohmann::json &, ScaleVariation const &);
@@ -80,5 +87,20 @@ void check_pdf_uncertainty(LHAPDF::PDFSet const &set);
 
 void print_to_terminal(PDFVariation const &);
 void pdf_variation_to_json(nlohmann::json &, PDFVariation const &);
+
+/// The scale and the PDF (and alpha_s) uncertainty added linearly, up and down
+/// separately, as in NNLL-fast (arXiv:1607.07741). Scale uncertainty: the
+/// restricted envelope, or that of the only scale varied
+struct TotalUncertainty {
+   ScaleChoice scale;
+   Envelope lo;
+   std::optional<Envelope> nlo;
+};
+TotalUncertainty total_uncertainty(ScaleVariation const &,
+                                   PDFVariation const &);
+
+/// ScaleVariation: for the name of the scale uncertainty
+void print_to_terminal(TotalUncertainty const &, ScaleVariation const &);
+void total_uncertainty_to_json(nlohmann::json &, TotalUncertainty const &);
 
 #endif // UNCERTAINTIES_H_

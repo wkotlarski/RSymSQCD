@@ -78,6 +78,11 @@ $$\sigma(\xi\mu_R) = K^2 B + K^3 \left[ C + \frac{\alpha_s(\mu_R)}{2\pi} \beta_0
 - **PDF members** are further tables. If α_s(μ_R) of a member differs from that of the central one by a factor k, the Born is rescaled with k² and the other parts with k³
   (`pdf_variation`); LHAPDF's `PDFSet::uncertainty` then calculates the uncertainty.
 
+The envelopes are taken over the factors of one scale, over all combinations, and over those with 1/2 ≤ ξ_R/ξ_F ≤ 2 (`ScaleChoice::restricted`), the region of
+[arXiv:0804.2800](https://arxiv.org/abs/0804.2800); for the factors 1/2, 1, 2 that is the 7-point variation. `total_uncertainty` adds the last one (or that of the only
+scale varied) and the PDF uncertainty at the central scales linearly, as NNLL-fast does ([arXiv:1607.07741](https://arxiv.org/abs/1607.07741)). In the JSON output they are
+`uncertainties/scale/<order>/relative envelope/mu_r and mu_f, ratio at most 2` and `uncertainties/scale and pdf`.
+
 The tables after the first need only the difference to the central result (`XSection::for_all_pdfs`): both are calculated with 3-point Gauss rules between the PDF
 knots, instead of the 7 or 15 points of the central result, and the difference is added to that. All members share the x knots, so a point is located once
 (`PDFTable::locate`) and the splitting kernels, logarithms and matrix elements are calculated once for all of them.

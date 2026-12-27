@@ -76,15 +76,56 @@ TEST(ScaleVariation, CrossSections) {
 TEST(ScaleVariation, Envelopes) {
    ScaleVariation s{{0.5, 1., 2.}, {0.5, 1., 2.}, {}, {}};
    s.lo = {{13., 12., 11.}, {9., 10., 10.5}, {7., 8., 10.}};
-   auto check = [&](bool r, bool f, double up, double down) {
-      const auto e = envelope(s, false, r, f);
+   auto check = [&](ScaleChoice c, double up, double down) {
+      const auto e = envelope(s, false, c);
       EXPECT_NEAR(e.up, up, 1e-14);
       EXPECT_NEAR(e.down, down, 1e-14);
    };
-   check(true, false, 0.2, -0.2);
-   check(false, true, 0.05, -0.1);
-   check(true, true, 0.3, -0.3);
-   check(false, false, 0., 0.);
+   check(ScaleChoice::mu_r, 0.2, -0.2);
+   check(ScaleChoice::mu_f, 0.05, -0.1);
+   check(ScaleChoice::all, 0.3, -0.3);
+   // without (1/2, 2) and (2, 1/2): here the same maximum, another minimum
+   check(ScaleChoice::restricted, 0.3, -0.2);
+}
+
+// sqrt(2) and 1/sqrt(2) differ by 2, up to rounding: they are kept
+TEST(ScaleVariation, RestrictedEnvelopeOfFivePoints) {
+   const double r = std::sqrt(2.);
+   const std::vector<double> factors{0.5, 1. / r, 1., r, 2.};
+   ScaleVariation s{factors, factors, {}, {}};
+   for (std::size_t kept : {0, 1}) {
+      s.lo.assign(5, std::vector<double>(5, 10.));
+      // a ratio of 2, then of 2 sqrt(2)
+      s.lo[1][3 + (1 - kept)] = 11.;
+      s.lo[3][1 - (1 - kept)] = 8.;
+      const auto e = envelope(s, false, ScaleChoice::restricted);
+      EXPECT_NEAR(e.up, kept ? 0.1 : 0., 1e-14);
+      EXPECT_NEAR(e.down, kept ? -0.2 : 0., 1e-14);
+   }
+}
+
+TEST(TotalUncertainty, LinearSum) {
+   ScaleVariation s{{0.5, 1., 2.}, {0.5, 1., 2.}, {}, {}};
+   s.lo = {{13., 12., 11.}, {9., 10., 10.5}, {7., 8., 10.}};
+   s.nlo = {{{11., 10., 10.}, {10., 10., 10.}, {10., 10., 9.5}}};
+   PDFVariation p;
+   p.lo.uncertainty.total = {0.02, -0.03};
+   p.nlo.emplace().uncertainty.total = {0.04, -0.01};
+   auto t = total_uncertainty(s, p);
+   EXPECT_EQ(t.scale, ScaleChoice::restricted);
+   EXPECT_NEAR(t.lo.up, 0.32, 1e-14);
+   EXPECT_NEAR(t.lo.down, -0.23, 1e-14);
+   EXPECT_NEAR(t.nlo->up, 0.14, 1e-14);
+   EXPECT_NEAR(t.nlo->down, -0.06, 1e-14);
+
+   // only one scale varied
+   const ScaleVariation f{{1.}, {0.5, 1., 2.}, {{9., 10., 10.5}}, {}};
+   p.nlo.reset();
+   t = total_uncertainty(f, p);
+   EXPECT_EQ(t.scale, ScaleChoice::mu_f);
+   EXPECT_NEAR(t.lo.up, 0.07, 1e-14);
+   EXPECT_NEAR(t.lo.down, -0.13, 1e-14);
+   EXPECT_FALSE(t.nlo);
 }
 
 // Hessian members: the same Born and corrections for all but two members
