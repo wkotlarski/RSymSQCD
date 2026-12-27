@@ -100,8 +100,8 @@ If a channel is calculated alone (`--subprocess`), the second rule can't apply, 
 ## Parallelism
 
 - Virtual and soft + collinear: the τ nodes are evaluated in forked processes (`quadrature::map_in_processes`), because LoopTools has global state.
-  `CUBACORES` sets their number, by default all cores.
-- Hard part: the integrand is evaluated in threads (`std::execution::par`, oneTBB); Cuba's own forking is switched off.
+  `CUBACORES` sets their number, by default all cores. The nodes are dealt out in turn, as the cost of a node grows with ŝ.
+- Hard part: the integrand is evaluated in threads (`std::execution::par`, oneTBB), in batches of 10⁵ points; Cuba's own forking is switched off.
 
 A fork after the thread pool has been created can hang in rare cases: rerun, or set `CUBACORES=0`.
 

@@ -18,8 +18,8 @@
 namespace {
 
 // number of points Vegas passes to the integrand in one call; they are
-// evaluated in parallel
-constexpr int nvec_ {10'000};
+// evaluated in parallel (with 10^4 the threads spend much of their time waiting)
+constexpr int nvec_ {100'000};
 
 // xx[*nvec][*ndim] and ff[*nvec][*ncomp]
 int forwarder(const int *, const double xx[][7], const int *, double ff[],

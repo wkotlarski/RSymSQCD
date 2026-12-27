@@ -226,33 +226,35 @@ std::vector<double>
 map_in_processes(std::vector<double> const &xs,
                  std::function<std::vector<double>(double)> const &f, int nproc,
                  std::size_t components) {
-   std::vector<double> result(xs.size() * components);
-   // f at the points begin, ..., end - 1, written to out
-   auto evaluate = [&](std::size_t begin, std::size_t end, double *out) {
-      for (std::size_t i = begin; i < end; ++i) {
+   nproc = std::clamp<int>(nproc, 1, std::max<int>(1, static_cast<int>(xs.size())));
+   // Process p evaluates the points p, p + nproc, p + 2 nproc, ...: the cost of
+   // f varies smoothly along xs (it grows with s), so contiguous blocks would
+   // keep some processes busy much longer than the others.
+   auto n_points = [&](int p) { return (xs.size() - p + nproc - 1) / nproc; };
+   // values of f at the points of process p, one after another
+   auto evaluate = [&](int p) {
+      std::vector<double> values;
+      values.reserve(n_points(p) * components);
+      for (std::size_t i = p; i < xs.size(); i += nproc) {
          const auto y = f(xs[i]);
          if (y.size() != components) {
             throw std::logic_error(
                "map_in_processes: wrong number of components");
          }
-         out = std::copy(y.begin(), y.end(), out);
+         values.insert(values.end(), y.begin(), y.end());
       }
+      return values;
    };
-   nproc = std::min<int>(nproc, static_cast<int>(xs.size()));
-   if (nproc <= 1) {
-      evaluate(0, xs.size(), result.data());
-      return result;
+   if (nproc == 1) {
+      return evaluate(0);
    }
    struct Child {
       pid_t pid;
       int fd;
-      std::size_t begin, end;
    };
    std::vector<Child> children;
    flush_all_output();
    for (int p = 0; p < nproc; ++p) {
-      const std::size_t begin = xs.size() * p / nproc,
-                        end = xs.size() * (p + 1) / nproc;
       int fds[2];
       if (pipe(fds) != 0) {
          throw std::runtime_error("map_in_processes: pipe failed");
@@ -263,8 +265,7 @@ map_in_processes(std::vector<double> const &xs,
       }
       if (pid == 0) {
          close(fds[0]);
-         std::vector<double> part((end - begin) * components);
-         evaluate(begin, end, part.data());
+         const std::vector<double> part = evaluate(p);
          const char *data = reinterpret_cast<const char *>(part.data());
          std::size_t left = part.size() * sizeof(double);
          while (left > 0) {
@@ -279,13 +280,15 @@ map_in_processes(std::vector<double> const &xs,
          _exit(0);
       }
       close(fds[1]);
-      children.push_back({pid, fds[0], begin, end});
+      children.push_back({pid, fds[0]});
    }
+   std::vector<double> result(xs.size() * components);
    bool ok = true;
-   for (auto const &c : children) {
-      char *data =
-         reinterpret_cast<char *>(result.data() + c.begin * components);
-      std::size_t left = (c.end - c.begin) * components * sizeof(double);
+   for (int p = 0; p < nproc; ++p) {
+      auto const &c = children[p];
+      std::vector<double> part(n_points(p) * components);
+      char *data = reinterpret_cast<char *>(part.data());
+      std::size_t left = part.size() * sizeof(double);
       while (left > 0) {
          const ssize_t r = read(c.fd, data, left);
          if (r <= 0) {
@@ -299,6 +302,10 @@ map_in_processes(std::vector<double> const &xs,
       int status = 0;
       waitpid(c.pid, &status, 0);
       ok = ok && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+      for (std::size_t k = 0; k < n_points(p); ++k) {
+         std::copy_n(part.begin() + k * components, components,
+                     result.begin() + (p + k * nproc) * components);
+      }
    }
    if (!ok) {
       throw std::runtime_error("map_in_processes: a worker process failed");
