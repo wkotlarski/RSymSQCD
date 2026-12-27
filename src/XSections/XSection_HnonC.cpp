@@ -2,8 +2,9 @@
 #include "constants.hpp"
 #include "mathematica_wrapper.hpp"
 
-#include "cuba.h"
 #include "LHAPDF/LHAPDF.h"
+#include "cuba.h"
+#include "spdlog/fmt/fmt.h"
 #include "spdlog/spdlog.h"
 
 #include <algorithm>
@@ -150,9 +151,13 @@ std::array<double, 3> XSection_HnonC::integrate(
    if (accuracy_reference > 0.) {
       accuracy_abs = std::max(accuracy_abs, accuracy_rel * accuracy_reference /
                                                std::sqrt(nchannels));
-      spdlog::get("console")->info(
-         "absolute accuracy of the hard part per channel {:.1e} fb",
-         accuracy_abs);
+      if (integration_verbosity_ > 0) {
+         spdlog::get("console")->info(
+            "Hard part: requested accuracy {:.1e} fb{}", accuracy_abs,
+            nchannels > 1
+               ? fmt::format(" for each of {} integrations", nchannels)
+               : "");
+      }
    }
    std::array<double, 3> result {0., 0., 0.};
    for (channel_ = 0; channel_ < nchannels; ++channel_) {

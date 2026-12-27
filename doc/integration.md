@@ -92,7 +92,11 @@ varied scales agree within ~10⁻⁵, much less than their error: they use the s
 
 ## Accuracy
 
-`--precision born=n,virt=n,sc=n,hard=n` (any of them) asks for the accuracy 10⁻ⁿ of a part, relative to its value. For the hard part that isn't always a sensible
+`--precision born=n,virt=n,sc=n,hard=n` (any of them) asks for the accuracy 10⁻ⁿ of a part, relative to its value, not to the
+cross section. S+HC and the hard part have opposite logarithms of the cutoffs and largely cancel: for `run_card.ini` they are −0.1262 and +0.1300 fb, and the
+NLO cross section is 0.0148 fb, so an error of 10⁻⁴ of the hard part is one of 9·10⁻⁴ of the cross section (reached: 5.5·10⁻⁴). The smaller the cutoffs, the
+larger this factor. S+HC doesn't limit the accuracy: its default is n = 6, and the quadrature reaches ~10⁻⁸. The error of the sum is calculated from the
+absolute errors of the parts, so it is right in any case. For the hard part that isn't always a sensible
 target, and it is then absolute:
 
 - With diagram subtraction the hard part is small, as the resonance is subtracted. The target is 10⁻ⁿ |S+HC|, since it is with S+HC that the
@@ -101,6 +105,8 @@ target, and it is then absolute:
   sum of the channels with a Born. Otherwise most of the run would go into channels that don't matter.
 
 If a channel is calculated alone (`--subprocess`), the second rule can't apply, so it may take longer than within the process.
+`--verbosity hard=1` prints the absolute targets. They are what is asked for; what was reached is the error of the result, and if it's larger because the
+maximum number of evaluations was used, a warning says so.
 
 ## Parallelism
 

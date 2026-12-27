@@ -106,7 +106,7 @@ The processes are:
 `build/RSymSQCD --help` lists all options. The most useful ones:
 
 * `--set section.key=value` overrides an entry of the card, e.g. `--set masses.gluino=2500` (can be repeated)
-* `--precision hard=5` increases the accuracy of the hard real emission, which has the largest error (default 4)
+* `--precision hard=5` increases the accuracy of the hard real emission, which has the largest error (default 4). The number n stands for the accuracy 10⁻ⁿ of this part, not of the cross section: the hard and the soft + collinear part largely cancel, so the accuracy of the cross section is lower (by a factor of about 9 for `run_card.ini`, where the default gives 0.06 %). The errors printed after ± take this into account.
 * `-` in place of the run card reads it from the standard input, e.g. `RSymSQCD - < run_card.ini`; the results then go to `stdin.json` unless `-o NAME` is given
 * `--subprocess=NAME` calculates one partonic channel; `--list-subprocesses` prints their names
 

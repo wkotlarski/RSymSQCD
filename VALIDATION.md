@@ -338,6 +338,19 @@ runs at μ_R/2 and 2 μ_R with μ_F fixed, in every partonic channel:
 
 The hard part wasn't run: `XSection_HnonC` uses μ_R only in α_s, so it scales with K³.
 
+## Scale and PDF uncertainties vs published ones
+
+One run each with `mu_r = 3`, `mu_f = 3`, `pdf = yes` (2026-12-27), with the masses, PDFs and top mass of the reference; pp = percentage points.
+The 7- and the 9-point envelope are the same at all points of the tables and grids below.
+
+| Reference | Compared | Result |
+| --- | --- | --- |
+| 1611.06622 Tab. 7.1 (sgluons, LO, MG5_aMC, MMHT2014lo68cl) | 9-point scale and PDF, m_O = 1-2 TeV, 13 and 14 TeV | all within the digits given (0.1 pp) |
+| 1611.06622 Tab. 7.2 (NLO, MG5_aMC, MMHT2014nlo68cl) | the same | PDF within 0.1 pp; scale up to 1.0 pp larger here (13 TeV, 1 TeV: +15.5 −15.8 vs +14.6 −15.4), as MG's cross sections are too low (h_damp bug) |
+| NNLL-fast-MRSSM grids (2402.10160; MG5_aMC, 13.6 TeV, PDF4LHC21_40_pdfas) | 9-point scale and PDF+α_s at NLO, 6 points of q̃L q̃R + c.c. and 5 of q̃ q̃* (here with `hard=3`) | within 0.2 pp (scale 0.1 pp), e.g. q̃L q̃R (3000, 3000): +17.3 −16.2, +29.5 −28.2 in both |
+| 1707.04557 Tabs. 4, 5 (ũL ũR, ũL ũL*; BM1-3, NLO, 4 PDF sets: Hessian, 90 % CL rescaled, replicas) | PDF uncertainty in all 24 entries | within 0.1 pp (cross sections: see the published tables above) |
+| 1707.04557 Fig. 15 (ũL ũR, ũL ũL*; BM2, m_O = 5 TeV, DR, 13 TeV, LO PDFs at LO) | σ_LO and σ_NLO at μ_R = μ_F = 0.3, 0.75, 1.5, 3, 6 TeV, read off the vector graphics | within 0.3 % |
+
 ## Open deviations and what isn't covered
 
 - Tab. 5 of 1707.04557 (ũL ũL*, MMHT2014nlo, 13 TeV) gives 0.512 / 0.301 / 502 fb at BM1-3, against 0.5145 / 0.3011 /
