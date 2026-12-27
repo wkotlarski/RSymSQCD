@@ -11,7 +11,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
+#include <vector>
 
 namespace cs = catani_seymour;
 using cs::Vec4;
@@ -100,6 +102,7 @@ double XSection_Dipoles::insertion_I(double alphas, double s, double T) const {
 
 std::array<double, 3> XSection_Dipoles::integrate_virtual() {
    if (kinematically_closed() || !process_.born) {
+      variations_.assign(n_pdfs() - 1, 0.);
       return {};
    }
    initialize_loop_library();
@@ -124,8 +127,7 @@ std::array<double, 3> XSection_Dipoles::integrate_virtual() {
 // ---------------------------------------------------------------------------
 
 double XSection_Dipoles::collinear_sigmahat(double alphas, double s,
-                                            double rel_tol) const {
-   const double muF2 = Sqr(parameters_.muF);
+                                            double muF2, double rel_tol) const {
    const double x0 = s_threshold() / s;
    double sum = 0.;
    for (int leg : {0, 1}) {
@@ -196,12 +198,38 @@ double XSection_Dipoles::collinear_sigmahat(double alphas, double s,
 
 std::array<double, 3> XSection_Dipoles::integrate_collinear() {
    if (kinematically_closed()) {
+      variations_.assign(n_pdfs() - 1, 0.);
       return {};
    }
    const double alphas = pdf_->alphasQ(muR_);
    const double rel_tol = std::pow(10., -integration_precision_);
-   return convolve_with_luminosity(
-      [&](double s) { return collinear_sigmahat(alphas, s, 0.1 * rel_tol); },
+   // K + P is linear in ln muF: with other factorisation scales among the PDF
+   // tables, the slope comes from a second scale, 2 muF
+   const double muF = pdf_tables_.front().muF();
+   std::vector<double> log2_muF; // of muF of the tables, relative to the first
+   for (PDFTable const &pdf : pdf_tables_) {
+      log2_muF.push_back(std::log2(pdf.muF() / muF));
+   }
+   const bool vary_muF = std::any_of(log2_muF.begin(), log2_muF.end(),
+                                     [](double l) { return l != 0.; });
+   return integrate_tau(
+      [&](double tau) {
+         const double s = tau * Sqr(sqrtS_);
+         const double central =
+            collinear_sigmahat(alphas, s, Sqr(muF), 0.1 * rel_tol);
+         const double slope =
+            vary_muF
+               ? collinear_sigmahat(alphas, s, Sqr(2. * muF), 0.1 * rel_tol) -
+                    central
+               : 0.;
+         auto values = for_all_pdfs([&](Tables pdfs, Rule rule) {
+            return luminosity(pdfs, tau, rule);
+         });
+         for (std::size_t k = 0; k < values.size(); ++k) {
+            values[k] *= central + log2_muF[k] * slope;
+         }
+         return values;
+      },
       rel_tol);
 }
 
@@ -278,7 +306,7 @@ double XSection_Dipoles::dipoles(double alphas,
    return sum;
 }
 
-std::array<double, 3> XSection_Dipoles::integrate_real(double reference) const {
+std::array<double, 3> XSection_Dipoles::integrate_real(double reference) {
    XSection_HnonC::Dipoles subtraction;
    if (process_.has_dipoles()) {
       subtraction.sum = [this](double alphas,
@@ -289,5 +317,7 @@ std::array<double, 3> XSection_Dipoles::integrate_real(double reference) const {
    XSection_HnonC hard(parameters_, m1_, m2_, process_.real, subtraction, flav_,
                        integration_precision_, integration_verbosity_,
                        process_.diagram_subtraction);
-   return hard.integrate(std::nullopt, reference);
+   const auto result = hard.integrate(std::nullopt, reference);
+   variations_ = hard.variations();
+   return result;
 }

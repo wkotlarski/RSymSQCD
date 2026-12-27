@@ -212,12 +212,14 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
                                  precision, verbosity);
       };
       if (ch.born && s.enable_virt) {
-         chan.v =
-            integrator(s.virt_precision, s.virt_verbosity).integrate_virtual();
+         auto virt = integrator(s.virt_precision, s.virt_verbosity);
+         chan.v = virt.integrate_virtual();
+         add_corrections(virt);
       }
       if (s.enable_sc) {
-         chan.s =
-            integrator(s.sc_precision, s.sc_verbosity).integrate_collinear();
+         auto collinear = integrator(s.sc_precision, s.sc_verbosity);
+         chan.s = collinear.integrate_collinear();
+         add_corrections(collinear);
       }
       if (s.enable_hard) {
          // accuracy relative to the largest part of the channel, or for
@@ -226,8 +228,9 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
          for (auto const &part : {chan.v, chan.s}) {
             reference = std::max(reference, part ? std::abs((*part)[0]) : 0.);
          }
-         chan.h = integrator(s.hard_precision, s.hard_verbosity)
-                     .integrate_real(reference);
+         auto real = integrator(s.hard_precision, s.hard_verbosity);
+         chan.h = real.integrate_real(reference);
+         add_corrections(real);
       }
       return chan;
    }

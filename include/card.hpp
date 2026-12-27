@@ -64,7 +64,7 @@ enum class Scheme {
 ///                slicing)
 ///   [uncertainties] optional: mu_r, mu_f (scale variation, see
 ///                parse_scale_factors), pdf (yes or no: the members of the PDF
-///                set); default: none. Not with ir_method = dipoles yet
+///                set); default: none
 ///   [developer]  optional: eta_sign (-1 or 1, default -1), delta (0)
 struct RunCard {
    // [collider]

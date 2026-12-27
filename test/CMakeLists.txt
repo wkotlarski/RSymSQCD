@@ -40,6 +40,10 @@ add_test(NAME "NLO uncertainties against separate runs"
    COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_uncertainties.rb $<TARGET_FILE:RSymSQCD>
       ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DS.ini 1e-4 --precision=virt=3,hard=2)
 set_tests_properties("NLO uncertainties against separate runs" PROPERTIES LABELS NLO)
+add_test(NAME "NLO uncertainties against separate runs with dipoles"
+   COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_uncertainties.rb $<TARGET_FILE:RSymSQCD>
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS_dipoles.ini 1e-6 --precision=virt=3,hard=3)
+set_tests_properties("NLO uncertainties against separate runs with dipoles" PROPERTIES LABELS NLO)
 
 # choice of the real-emission scheme (all diagrams, DR, DS) from the masses
 # ------------------------------------------------------------------------------------------------------
@@ -282,8 +286,6 @@ set(lo_card ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO
 set(sgluon_card ${CMAKE_SOURCE_DIR}/test/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
 add_refusal_test("no run card" "Error: no run card given")
 add_refusal_test("delta_c above 1" "delta_c must be below 1" ${lo_card} --set technical.delta_c=3)
-add_refusal_test("uncertainties with dipoles" "uncertainties.* aren't implemented for technical.ir_method = dipoles" ${lo_card}
-   --set technical.ir_method=dipoles --set uncertainties.mu_r=3)
 add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
 add_refusal_test("malformed option value" "Error: --precision: .*born=abc.*integer" --precision=born=abc ${lo_card})
 add_refusal_test("precision 0" "Error: --precision: .*hard=0.*at least 1" --precision=hard=0 ${lo_card})

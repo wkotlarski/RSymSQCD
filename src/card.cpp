@@ -415,12 +415,6 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
       }
       c.pdf_uncertainty = *value == "yes";
    }
-   if (c.ir_method == IRMethod::Dipoles &&
-       (c.pdf_uncertainty || c.mu_r_factors.size() > 1 ||
-        c.mu_f_factors.size() > 1)) {
-      r.error("[uncertainties] aren't implemented for technical.ir_method = "
-              "dipoles: use slicing");
-   }
 
    if (const auto eta = r.integer("developer.eta_sign", false)) {
       if (*eta != 1 && *eta != -1) {

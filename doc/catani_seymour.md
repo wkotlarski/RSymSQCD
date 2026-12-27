@@ -158,8 +158,8 @@ matrix elements. Without the flags, or with the wrong sign of A, it fails.
 The accuracy `--precision hard=n` is relative to the largest part of the channel, as R − ΣD can be close to 0; without the other parts (`--enable-virt=0` etc.) it is relative to
 R − ΣD itself, which takes much longer. The entry `technical parameters/ir_method` of the JSON file tells the method.
 
-The scale and PDF uncertainties (`[uncertainties]` of the run card) aren't implemented with dipoles yet; the program refuses the combination. The virtual and the real part would
-need nothing new, as only their luminosities depend on μ_F and the PDFs, but K + P contains ln μ_F.
+Scale and PDF uncertainties (`[uncertainties]` of the run card) work as with slicing ([integration.md](integration.md#scale-variation-and-pdf-members)). V + I and R − ΣD depend on μ_F and the
+PDFs only through the luminosities. K + P is linear in ln μ_F: if μ_F is varied, it is calculated at μ_F and 2 μ_F, which gives all other scales.
 
 ### Squarks and gluinos compared with slicing (2026-12-26)
 

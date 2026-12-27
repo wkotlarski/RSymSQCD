@@ -67,7 +67,8 @@ class XSection_Dipoles : public XSection {
                     std::vector<std::array<int, 3>> const &flav,
                     int integration_precision, int integration_verbosity);
 
-   // each returns {result, error, chi^2 probability} in fb
+   // each returns {result, error, chi^2 probability} in fb and sets
+   // variations()
 
    /// virtual corrections and the operator I
    std::array<double, 3> integrate_virtual();
@@ -75,7 +76,7 @@ class XSection_Dipoles : public XSection {
    std::array<double, 3> integrate_collinear();
    /// real emission minus dipoles; relative accuracy with respect to reference
    /// (fb), as the integral itself can be close to 0
-   std::array<double, 3> integrate_real(double reference) const;
+   std::array<double, 3> integrate_real(double reference);
 
    /// sum of the dipoles
    double dipoles(double alphas, DipoleProcess::RealMomenta const &) const;
@@ -88,7 +89,8 @@ class XSection_Dipoles : public XSection {
    double invariant(double s, double T, int leg, int j) const;
    /// I times the D-dimensional Born, finite part
    double insertion_I(double alphas, double s, double T) const;
-   double collinear_sigmahat(double alphas, double s, double rel_tol) const;
+   double collinear_sigmahat(double alphas, double s, double muF2,
+                             double rel_tol) const;
 
    DipoleProcess process_;
    XSectionParameters parameters_;
