@@ -233,6 +233,13 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
 
+## MRSSM renormalisation constants: 1707.04557 vs the GoSam counterterms
+
+The constants printed in Sec. 4 of 1707.04557 for the gluino fields (δZ_L, δZ_R), the gluino mass and the gluon field agree with separately
+written expressions, the ones of the counterterms used with GoSam, to 1e-14 relative (2026-12-21, repeated 2026-12-28): (m_g̃, m_q̃, m_O) =
+(1000, 1500, 5000), (2000, 1200, 3000), (1500, 1500, 10000) GeV, m_t = 172 GeV, finite parts for two values of the UV pole, and the coefficients
+of the 1/ε poles. Evaluated with LoopTools, in dimensional reduction: the extra terms of the HV scheme aren't covered.
+
 ## MSSM renormalisation constants vs Beenakker et al.
 
 δm_q̃², δm_g̃, δg_s and the SUSY-restoring shift of ĝ_s agree with the formulas of hep-ph/9610490 ("Renormalization of UV Divergences") to
