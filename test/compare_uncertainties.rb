@@ -11,7 +11,7 @@ tolerance = tolerance.to_f
 
 def run(program, card, options)
   Dir.mktmpdir do |dir|
-    output, status = Open3.capture2e(program, card, "--json-outputfile-name=#{dir}/out", *options)
+    output, status = Open3.capture2e(program, card, "--output=#{dir}/out", *options)
     abort "RSymSQCD failed:\n#{output}" unless status.success?
     JSON.parse(File.read("#{dir}/out.json"))
   end

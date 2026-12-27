@@ -87,7 +87,7 @@ varied scales agree within ~10⁻⁵, much less than their error: they use the s
 
 ## Accuracy
 
-`--precision-born`, `-virt`, `-sc` and `-hard` ask for the accuracy 10⁻ⁿ of a part, relative to its value. For the hard part that isn't always a sensible
+`--precision born=n,virt=n,sc=n,hard=n` (any of them) asks for the accuracy 10⁻ⁿ of a part, relative to its value. For the hard part that isn't always a sensible
 target, and it is then absolute:
 
 - With diagram subtraction the hard part is small, as the resonance is subtracted. The target is 10⁻ⁿ |S+HC|, since it is with S+HC that the

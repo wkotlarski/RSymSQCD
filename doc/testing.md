@@ -22,7 +22,7 @@ digits and can fail with other compilers or flags without anything being wrong.
 The cards are in `test/run_cards`, the results in `test/ref_outputs`. `test/compare_json_outputs.rb` compares each part of each channel; they must agree within 3.5 standard
 deviations or 10⁻⁵. Together the cards cover every process and every treatment of resonances.
 
-To replace a reference, run the card with `--json-outputfile-name` and copy the file. Say in the commit message why it changed, and by how much.
+To replace a reference, run the card with `--output` and copy the file. Say in the commit message why it changed, and by how much.
 
 The `published` tests reproduce the tables of arXiv:1707.04557, of the thesis arXiv:1611.06622 and of the RSymSQCD paper. Rows that are known to be different are disabled, with the
 reason given in `test/CMakeLists.txt`.

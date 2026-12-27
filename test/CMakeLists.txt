@@ -38,7 +38,7 @@ add_test(NAME "LO uncertainties against separate runs"
 set_tests_properties("LO uncertainties against separate runs" PROPERTIES LABELS LO)
 add_test(NAME "NLO uncertainties against separate runs"
    COMMAND ${RUBY_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/compare_uncertainties.rb $<TARGET_FILE:RSymSQCD>
-      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DS.ini 1e-4 --precision-virt=3 --precision-hard=2)
+      ${CMAKE_CURRENT_SOURCE_DIR}/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DS.ini 1e-4 --precision=virt=3,hard=2)
 set_tests_properties("NLO uncertainties against separate runs" PROPERTIES LABELS NLO)
 
 # choice of the real-emission scheme (all diagrams, DR, DS) from the masses
@@ -209,26 +209,26 @@ add_xsection_tests(NLO
    # pp -> sigma_O sigma_O
    "MRSSM/pp_OO/pp_OO_BMP1_NLO|pp_OO_BMP1_NLO"
    # MSSM: squark pairs (NoDR, DR, DS), gluino pairs (NoDR, DR, DS), squark + gluino; the DS ones with
-   # --precision-hard=3
+   # --precision=hard=3
    "MSSM/pp_suLsuLdagger/pp_suLsuLdagger_BMP1|MSSM/pp_suLsuLdagger_BMP1"
    "MSSM/pp_suLsuR/pp_suLsuR_1500_1000|MSSM/pp_suLsuR_1500_1000"
    "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DR|MSSM/pp_suLsuR_1500_2000_DR"
-   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DS|MSSM/pp_suLsuR_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_suLsuR/pp_suLsuR_1500_2000_DS|MSSM/pp_suLsuR_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_susu/pp_susu_1500_1000|MSSM/pp_susu_1500_1000"
    "MSSM/pp_susu/pp_susu_1500_2000_DR|MSSM/pp_susu_1500_2000_DR"
-   "MSSM/pp_susu/pp_susu_1500_2000_DS|MSSM/pp_susu_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_susu/pp_susu_1500_2000_DS|MSSM/pp_susu_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_1000|MSSM/pp_sqsqdagger_1500_1000"
    "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DR|MSSM/pp_sqsqdagger_1500_2000_DR"
-   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS|MSSM/pp_sqsqdagger_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsqdagger/pp_sqsqdagger_1500_2000_DS|MSSM/pp_sqsqdagger_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_1000|MSSM/pp_sqsq+cc_1500_1000"
    "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DR|MSSM/pp_sqsq+cc_1500_2000_DR"
-   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DS|MSSM/pp_sqsq+cc_1500_2000_DS|--precision-hard=3"
+   "MSSM/pp_sqsq+cc/pp_sqsq+cc_1500_2000_DS|MSSM/pp_sqsq+cc_1500_2000_DS|--precision=hard=3"
    "MSSM/pp_glgl/pp_glgl_1000_1500|MSSM/pp_glgl_1000_1500"
    "MSSM/pp_glgl/pp_glgl_1500_1000_DR|MSSM/pp_glgl_1500_1000_DR"
-   "MSSM/pp_glgl/pp_glgl_1500_1000_DS|MSSM/pp_glgl_1500_1000_DS|--precision-hard=3"
+   "MSSM/pp_glgl/pp_glgl_1500_1000_DS|MSSM/pp_glgl_1500_1000_DS|--precision=hard=3"
    "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1500|MSSM/pp_sqgl+cc_1500_1500"
-   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1000_DS|MSSM/pp_sqgl+cc_1500_1000_DS|--precision-hard=3"
-   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision-hard=3"
+   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1500_1000_DS|MSSM/pp_sqgl+cc_1500_1000_DS|--precision=hard=3"
+   "MSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DS|MSSM/pp_sqgl+cc_1000_1500_DS|--precision=hard=3"
    # sgluon simplified model
    "Sgluons/pp_OO/pp_OO_1000_NLO|Sgluons/pp_OO_1000_NLO"
 )
@@ -238,7 +238,7 @@ add_xsection_tests(NLO
 add_test(
    NAME "NLO squark-gluino DR is refused"
    COMMAND sh -c "\"$0\" \"$@\" 2>&1; echo \"exit code $?\"" $<TARGET_FILE:RSymSQCD>
-      --card=${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
+      ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_sqgl+cc/pp_sqgl+cc_1000_1500_DR.ini
 )
 set_tests_properties("NLO squark-gluino DR is refused" PROPERTIES
    LABELS NLO PASS_REGULAR_EXPRESSION "diagram removal isn't available.*exit code 1\n"
@@ -262,12 +262,13 @@ endfunction()
 
 set(lo_card ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini)
 set(sgluon_card ${CMAKE_SOURCE_DIR}/test/run_cards/Sgluons/pp_OO/pp_OO_1000_LO.ini)
-add_refusal_test("no run card" "Error: .*card.*required")
+add_refusal_test("no run card" "Error: no run card given")
 add_refusal_test("delta_c above 1" "delta_c must be below 1" ${lo_card} --set technical.delta_c=3)
 add_refusal_test("unknown option" "Error: unrecognised option '--foo'" --foo ${lo_card})
-add_refusal_test("malformed option value" "Error: .*abc.*precision-born" --precision-born=abc ${lo_card})
-add_refusal_test("precision 0" "Error: .*precision-hard.*at least 1" --precision-hard=0 ${lo_card})
-add_refusal_test("two run cards" "Error: .*card" ${lo_card} ${lo_card})
+add_refusal_test("malformed option value" "Error: --precision: .*born=abc.*integer" --precision=born=abc ${lo_card})
+add_refusal_test("precision 0" "Error: --precision: .*hard=0.*at least 1" --precision=hard=0 ${lo_card})
+add_refusal_test("two run cards" "Error: more than one run card" ${lo_card} ${lo_card})
+add_refusal_test("run card as an option" "Error: unrecognised option '--card'" --card=${lo_card})
 add_refusal_test("unknown subprocess" "unknown subprocess foo; those of pp_suLsuR at LO are:\n" --subprocess=foo ${lo_card})
 add_refusal_test("MSSM process in the MRSSM at LO" "pp_glgl isn't implemented in the MRSSM at LO"
    ${lo_card} --set process.process=pp_glgl)
@@ -506,7 +507,7 @@ endif()
 # the default loop library: Collier if it is built in, else LoopTools
 add_test(NAME "default loop library"
    COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
-      --json-outputfile-name=default_loop_library)
+      --output=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
 

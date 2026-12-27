@@ -58,66 +58,59 @@ int run(int argc, char *argv[]) {
    p.add("card", -1);
 
    // program options
-   boost::program_options::options_description desc("Allowed options");
+   boost::program_options::options_description desc("Options");
    desc.add_options()("help,h", "produce help message")(
       "version,v",
-      "display the version number")("json-outputfile-name", po::value<string>(),
-                                    "name of output file in JSON format")(
-      "precision-born", po::value<int>()->default_value(6),
-      "relative accuracy 10^-n of the Born part")(
-      "precision-virt", po::value<int>()->default_value(4),
-      "relative accuracy 10^-n of the virtual part")
-      // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
-      // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7
-      // fb, below the errors of the virtual and hard parts. 7 takes 10 times
-      // longer.
-      ("precision-sc", po::value<int>()->default_value(6),
-       "relative accuracy 10^-n of the soft + collinear part")(
-         "precision-hard", po::value<int>()->default_value(4),
-         "accuracy 10^-n of the hard real emission (relative; with scheme = DS "
-         "relative to the soft + collinear part)")(
-         "card,f", po::value<string>()->required(), "path to a run card")(
-         "set", po::value<std::vector<string>>()->composing(),
-         "override a run-card entry, \"section.key=value\" (e.g. --set "
-         "masses.gluino=2500 or "
-         "--set collider.sqrt_s=13.6e3); can be repeated, a later "
-         "one wins")(
-         "subprocess", po::value<string>()->default_value(""),
-         "compute only this partonic channel (names: --list-subprocesses)")(
-         "list-subprocesses", po::bool_switch(),
-         "list the partonic channels of the card's process and order, and "
-         "exit")("log-level", po::value<string>()->default_value("info"),
-                 "trace, info, warn, error, critical or off");
+      "display the version number")("output,o", po::value<string>(),
+                                    "name of the JSON file with the results, "
+                                    "with or without .json (default: the name "
+                                    "of the run card)")(
+      "precision", po::value<std::vector<string>>()->composing(),
+      "relative accuracy 10^-n of the parts of the cross section, "
+      "\"part=n,...\" (default: born=6,virt=4,sc=6,hard=4; sc: soft + "
+      "collinear; hard: hard real emission, with scheme = DS relative to "
+      "sc)")("set", po::value<std::vector<string>>()->composing(),
+             "override a run-card entry, \"section.key=value\" (e.g. --set "
+             "masses.gluino=2500 or "
+             "--set collider.sqrt_s=13.6e3); can be repeated, a later "
+             "one wins")(
+      "subprocess", po::value<string>()->default_value(""),
+      "compute only this partonic channel (names: --list-subprocesses)")(
+      "list-subprocesses", po::bool_switch(),
+      "list the partonic channels of the card's process and order, and "
+      "exit")("log-level", po::value<string>()->default_value("info"),
+              "trace, info, warn, error, critical or off")(
+      "verbosity", po::value<std::vector<string>>()->composing(),
+      "messages of the integration of the parts, \"part=n,...\" (default 0; "
+      "hard, from Vegas: up to 3)");
 
-   // verbosity of the integration routines
-   boost::program_options::options_description verbosity("Integration verbosity");
-   verbosity.add_options()
-      ("verbosity-born", po::value<int>() -> default_value(0), "")
-      ("verbosity-virt", po::value<int>() -> default_value(0), "")
-      ("verbosity-sc",   po::value<int>() -> default_value(0), "")
-      ("verbosity-hard", po::value<int>() -> default_value(0), "verbosity of hard collinear integration (Vegas: 0 to 3)")
-   ;
-   desc.add(verbosity);
-
-   // for development only and not in --help: without one of the parts the sum
-   // isn't a physical cross section
+   // not in --help: the positional argument, and options for development only
+   // (without one of the parts the sum isn't a physical cross section)
    boost::program_options::options_description all_options;
-   all_options.add(desc).add_options()("enable-born",
-                                       po::value<bool>()->default_value(true))(
+   all_options.add(desc).add_options()("card",
+                                       po::value<std::vector<string>>())(
+      "enable-born", po::value<bool>()->default_value(true))(
       "enable-virt", po::value<bool>()->default_value(true))(
       "enable-sc", po::value<bool>()->default_value(true))(
       "enable-hard", po::value<bool>()->default_value(true));
 
    boost::program_options::variables_map vm;
-   boost::program_options::store(
-      boost::program_options::command_line_parser(argc, argv)
-         .options(all_options)
-         .positional(p)
-         .run(),
-      vm);
+   const auto parsed = boost::program_options::command_line_parser(argc, argv)
+                          .options(all_options)
+                          .positional(p)
+                          .run();
+   for (auto const &option : parsed.options) {
+      // only as a positional argument
+      if (option.string_key == "card" && option.position_key < 0) {
+         throw po::unknown_option("--card");
+      }
+   }
+   boost::program_options::store(parsed, vm);
 
    if (vm.count("help")) {
-      cout << desc << '\n';
+      cout << "Usage: RSymSQCD <run card> [options]\n"
+              "(- reads the run card from the standard input)\n\n"
+           << desc << '\n';
       return 0;
    }
    if (vm.count("version")) {
@@ -127,13 +120,30 @@ int run(int argc, char *argv[]) {
 
    boost::program_options::notify(vm);
 
-   for (auto const *option :
-        {"precision-born", "precision-virt", "precision-sc", "precision-hard"}) {
-      if (vm[option].as<int>() < 1) {
-         throw po::error(std::string("the option '--") + option +
-                         "' must be at least 1");
-      }
+   if (const auto n =
+          vm.count("card") ? vm["card"].as<std::vector<string>>().size() : 0;
+       n != 1) {
+      throw po::error(n == 0 ? "no run card given"
+                             : "more than one run card given");
    }
+
+   auto part_values = [&vm](const char *option, PartValues const &defaults,
+                            int minimum) {
+      try {
+         return vm.count(option) ? parse_part_values(
+                                      vm[option].as<std::vector<std::string>>(),
+                                      defaults, minimum)
+                                 : defaults;
+      } catch (std::invalid_argument const &e) {
+         throw po::error(std::string("--") + option + ": " + e.what());
+      }
+   };
+   // Cuhre's error estimate for S+HC is too small by up to ~10: with 5,
+   // gu_suLsuLdaggeru for BMP2 is off by 4e-6 fb (40 sigma); with 6 by 6e-7
+   // fb, below the errors of the virtual and hard parts. 7 takes 10 times
+   // longer.
+   const PartValues precision = part_values("precision", {6, 4, 6, 4}, 1);
+   const PartValues verbosity = part_values("verbosity", {0, 0, 0, 0}, 0);
 
    spdlog::set_pattern("[%H:%M:%S] [%^%l%$] : %v");
    auto console = spdlog::stdout_color_mt("console");
@@ -166,7 +176,7 @@ int run(int argc, char *argv[]) {
    bool enable_sc = vm["enable-sc"].as<bool>();
    bool enable_hard = vm["enable-hard"].as<bool>();
 
-   string card = vm["card"].as<string>();
+   string card = vm["card"].as<std::vector<string>>().front();
    string subprocess = vm["subprocess"].as<string>();
    const bool list_subprocesses = vm["list-subprocesses"].as<bool>();
 
@@ -434,15 +444,6 @@ int run(int argc, char *argv[]) {
    }
    parameters.pdf_tables = pdf_tables;
 
-   const int born_verbosity = vm["verbosity-born"].as<int>();
-   const int born_precision = vm["precision-born"].as<int>();
-   const int virt_verbosity = vm["verbosity-virt"].as<int>();
-   const int virt_precision = vm["precision-virt"].as<int>();
-   const int sc_verbosity = vm["verbosity-sc"].as<int>();
-   const int sc_precision = vm["precision-sc"].as<int>();
-   const int hard_verbosity = vm["verbosity-hard"].as<int>();
-   const int hard_precision = vm["precision-hard"].as<int>();
-
    auto start = chrono::steady_clock::now();
 
    std::vector<ChannelResult> allChannels;
@@ -455,10 +456,22 @@ int run(int argc, char *argv[]) {
                            double dS, double dC, double dS0) {
       using M = std::decay_t<decltype(model)>;
       const HardSelection<M> select_hard_me = select;
-      const ChannelSettings settings {parameters, dS, dC, dS0,
-         born_precision, virt_precision, sc_precision, hard_precision,
-         born_verbosity, virt_verbosity, sc_verbosity, hard_verbosity,
-         enable_born, enable_virt, enable_sc, enable_hard};
+      const ChannelSettings settings{parameters,
+                                     dS,
+                                     dC,
+                                     dS0,
+                                     precision.born,
+                                     precision.virt,
+                                     precision.sc,
+                                     precision.hard,
+                                     verbosity.born,
+                                     verbosity.virt,
+                                     verbosity.sc,
+                                     verbosity.hard,
+                                     enable_born,
+                                     enable_virt,
+                                     enable_sc,
+                                     enable_hard};
       if (!list_subprocesses && m3 + m4 >= rc.sqrt_s) {
          console->warn("The final state ({} GeV) isn't below sqrt_s = {} GeV: "
                        "the cross section is 0",
@@ -1040,10 +1053,10 @@ int run(int argc, char *argv[]) {
    }
    j["units"] = "fb";
    j["settings"] = {{"precision",
-                     {{"born", born_precision},
-                      {"virt", virt_precision},
-                      {"sc", sc_precision},
-                      {"hard", hard_precision}}},
+                     {{"born", precision.born},
+                      {"virt", precision.virt},
+                      {"sc", precision.sc},
+                      {"hard", precision.hard}}},
                     {"enabled",
                      {{"born", enable_born},
                       {"virt", enable_virt},
@@ -1061,10 +1074,12 @@ int run(int argc, char *argv[]) {
    // write results to JSON file (an existing file is overwritten)
    std::filesystem::path path(card);
    path.replace_extension();
-   const string fileName = (vm.count("json-outputfile-name")
-                               ? vm["json-outputfile-name"].as<string>()
-                               : path.filename().string()) +
-                           ".json";
+   string fileName = vm.count("output")
+                        ? vm["output"].as<string>()
+                        : (card == "-" ? "stdin" : path.filename().string());
+   if (!fileName.ends_with(".json")) {
+      fileName += ".json";
+   }
    std::ofstream o(fileName);
    o << std::setw(3) << j << std::endl;
    if (!o) {

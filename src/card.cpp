@@ -76,6 +76,44 @@ apply_card_overrides(boost::property_tree::ptree &card,
    return applied;
 }
 
+PartValues parse_part_values(std::vector<std::string> const &args,
+                             PartValues values, int minimum) {
+   const std::map<std::string, int *> parts{{"born", &values.born},
+                                            {"virt", &values.virt},
+                                            {"sc", &values.sc},
+                                            {"hard", &values.hard}};
+   for (std::string const &arg : args) {
+      for (std::size_t begin = 0; begin <= arg.size();) {
+         const std::size_t end = std::min(arg.find(',', begin), arg.size());
+         const std::string item =
+            trim(std::string_view(arg).substr(begin, end - begin));
+         const std::size_t equal = std::min(item.find('='), item.size());
+         const auto part = parts.find(trim(item.substr(0, equal)));
+         if (part == parts.end() || equal == item.size()) {
+            throw std::invalid_argument(
+               "\"" + item +
+               "\" isn't part=n with part = born, virt, sc or hard");
+         }
+         const std::string number = trim(item.substr(equal + 1));
+         std::size_t pos = 0;
+         int n = 0;
+         try {
+            n = std::stoi(number, &pos);
+         } catch (std::exception const &) {
+            pos = 0;
+         }
+         if (pos == 0 || pos != number.size() || n < minimum) {
+            throw std::invalid_argument("\"" + item +
+                                        "\" needs an integer of at least " +
+                                        std::to_string(minimum));
+         }
+         *part->second = n;
+         begin = end + 1;
+      }
+   }
+   return values;
+}
+
 std::vector<double> parse_scale_factors(std::string const &value) {
    auto number = [](std::string const &s) {
       std::size_t pos = 0;

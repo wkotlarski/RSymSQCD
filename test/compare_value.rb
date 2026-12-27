@@ -44,7 +44,7 @@ end
 
 totals = runs.to_h do |name, (card, *options)|
   uuid = SecureRandom.uuid
-  system(exe, "--card=#{card}", "--json-outputfile-name=#{uuid}", *options)
+  system(exe, card, "--output=#{uuid}", *options)
   exit 1 if $?.exitstatus != 0
   content = JSON.parse(File.read("#{uuid}.json"))
   File.delete("#{uuid}.json")

@@ -32,6 +32,16 @@ std::vector<AppliedCardOverride>
 apply_card_overrides(boost::property_tree::ptree &card,
                      std::vector<std::string> const &args);
 
+/// A number for each part of the cross section (--precision, --verbosity)
+struct PartValues {
+   int born, virt, sc, hard;
+};
+/// Sets values from options "part=n,part=n,..." with the names of the members
+/// (a later one wins). Throws std::invalid_argument with the reason for an
+/// unknown part or an n that isn't an integer >= minimum.
+PartValues parse_part_values(std::vector<std::string> const &args,
+                             PartValues defaults, int minimum);
+
 /// Treatment of on-shell intermediate states in the real emission
 enum class Scheme {
    DR, ///< diagram removal

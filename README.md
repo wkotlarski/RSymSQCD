@@ -62,7 +62,7 @@ The input is a run card. `run_card.ini` is a template with all models, processes
 ```console
 build/RSymSQCD run_card.ini
 ```
-This prints the cross section of each partonic channel and the total in fb, and writes them to `run_card.json` in the current directory (an existing file is overwritten; `--json-outputfile-name=NAME` changes the name to `NAME.json`).
+This prints the cross section of each partonic channel and the total in fb, and writes them to `run_card.json` in the current directory (an existing file is overwritten; `-o NAME` changes the name to `NAME.json`).
 The PDF set of the card (here `MSHT20nlo_as118`) has to be installed, e.g. with `lhapdf install MSHT20nlo_as118`. The calculation uses 5 light flavours.
 
 The processes are:
@@ -83,7 +83,8 @@ The processes are:
 `build/RSymSQCD --help` lists all options. The most useful ones:
 
 * `--set section.key=value` overrides an entry of the card, e.g. `--set masses.gluino=2500` (can be repeated)
-* `--precision-hard=5` increases the accuracy of the hard real emission, which has the largest error (default 4)
+* `--precision hard=5` increases the accuracy of the hard real emission, which has the largest error (default 4)
+* `-` in place of the run card reads it from the standard input, e.g. `RSymSQCD - < run_card.ini`; the results then go to `stdin.json` unless `-o NAME` is given
 * `--subprocess=NAME` calculates one partonic channel; `--list-subprocesses` prints their names
 
 The program uses all cores. The environment variable `CUBACORES` limits the number of processes for the Born, virtual and soft + collinear parts, but not the threads of the hard real emission.
@@ -94,7 +95,7 @@ In the real emission an intermediate gluino or squark can go on shell, e.g. ${u 
 
 ### Output
 
-The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `process = pp_suLsuR` in `run_card.ini` and `--precision-hard=3`:
+The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `process = pp_suLsuR` in `run_card.ini` and `--precision hard=3`:
 ```
 Results for subprocess uu->suLsuR(+g) [fb]
 ----------------------------------------------

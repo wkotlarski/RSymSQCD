@@ -260,3 +260,20 @@ TEST(ScaleFactors, InTheRunCard) {
                 .find("uncertainties.mu_r = 4"),
              std::string::npos);
 }
+
+TEST(PartValues, Parse) {
+   const PartValues defaults{6, 4, 6, 4};
+   auto parse_parts = [&](std::vector<std::string> const &args, int min = 1) {
+      const auto v = parse_part_values(args, defaults, min);
+      return std::vector<int>{v.born, v.virt, v.sc, v.hard};
+   };
+   EXPECT_EQ(parse_parts({}), (std::vector<int>{6, 4, 6, 4}));
+   EXPECT_EQ(parse_parts({"hard=5"}), (std::vector<int>{6, 4, 6, 5}));
+   EXPECT_EQ(parse_parts({"virt=3, hard = 5", "hard=2"}),
+             (std::vector<int>{6, 3, 6, 2}));
+   EXPECT_EQ(parse_parts({"born=0"}, 0), (std::vector<int>{0, 4, 6, 4}));
+   for (const char *bad : {"", "5", "hard", "hard=", "hard=0", "hard=5.5",
+                           "hard=x", "real=5", "hard=5,", "hard=5;virt=3"}) {
+      EXPECT_THROW(parse_parts({bad}), std::invalid_argument) << bad;
+   }
+}
