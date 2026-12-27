@@ -511,6 +511,14 @@ add_test(NAME "default loop library"
 set_tests_properties("default loop library" PROPERTIES
    PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
 
+# an output file that can't be written is reported before the calculation
+add_test(NAME "output file that can't be written"
+   COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
+      --output=no_such_directory/out)
+set_tests_properties("output file that can't be written" PROPERTIES
+   PASS_REGULAR_EXPRESSION "JSON output can't be written to no_such_directory/out.json"
+   FAIL_REGULAR_EXPRESSION "Loop library")
+
 # LoopTools loses its accuracy for sgluons much heavier than the gluino
 if(ENABLE_LOOPTOOLS)
    add_test(NAME "warning about LoopTools for heavy sgluons"

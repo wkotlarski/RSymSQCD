@@ -36,10 +36,14 @@
 #include <cmath>
 #include <cstddef>
 #include <ctime>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <system_error>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -50,6 +54,18 @@ using namespace std::chrono_literals;
 namespace po = boost::program_options;
 
 namespace {
+
+/// Tests by opening the file; an existing file keeps its content, a new one is
+/// removed again.
+bool is_writable(std::string const &file) {
+   std::error_code ec;
+   const bool existed = std::filesystem::exists(file, ec);
+   const bool writable = std::ofstream(file, std::ios::app).is_open();
+   if (writable && !existed) {
+      std::filesystem::remove(file, ec);
+   }
+   return writable;
+}
 
 int run(int argc, char *argv[]) {
 
@@ -178,6 +194,19 @@ int run(int argc, char *argv[]) {
    string card = vm["card"].as<std::vector<string>>().front();
    string subprocess = vm["subprocess"].as<string>();
    const bool list_subprocesses = vm["list-subprocesses"].as<bool>();
+
+   // checked before the calculation, whose results would be lost otherwise
+   std::string output_file;
+   if (vm.count("output") && !list_subprocesses) {
+      output_file = vm["output"].as<string>();
+      if (!output_file.ends_with(".json")) {
+         output_file += ".json";
+      }
+      if (!is_writable(output_file)) {
+         console->error("JSON output can't be written to {}", output_file);
+         return 1;
+      }
+   }
 
    boost::property_tree::ptree pt;
    try {
@@ -1076,7 +1105,7 @@ int run(int argc, char *argv[]) {
                       {"hard", enable_hard}}},
                     {"subprocess", subprocess},
                     {"processes", quadrature::number_of_processes()}};
-   if (!vm.count("output")) {
+   if (output_file.empty()) {
       return 0;
    }
 
@@ -1088,17 +1117,13 @@ int run(int argc, char *argv[]) {
    }
 
    // write results to JSON file (an existing file is overwritten)
-   string fileName = vm["output"].as<string>();
-   if (!fileName.ends_with(".json")) {
-      fileName += ".json";
-   }
-   std::ofstream o(fileName);
+   std::ofstream o(output_file);
    o << std::setw(3) << j << std::endl;
    if (!o) {
-      console->error("JSON output can't be written to {}", fileName);
+      console->error("JSON output can't be written to {}", output_file);
       return 1;
    }
-   console->info("JSON output written to {}", fileName);
+   console->info("JSON output written to {}", output_file);
 
    return 0;
 }
