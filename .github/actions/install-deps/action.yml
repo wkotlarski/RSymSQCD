@@ -9,7 +9,6 @@ runs:
       shell: bash
       run: |
          sudo apt update
-         sudo apt upgrade -y
          sudo apt install -y nlohmann-json3-dev libspdlog-dev libboost-program-options-dev libtbb-dev libgtest-dev autoconf automake libtool llvm
 
     - name: Install LoopTools
