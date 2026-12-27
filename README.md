@@ -48,7 +48,7 @@ cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLT_PREFIX=YOUR_LT_LO
 cmake --build build
 ```
 
-There is one project specific CMake variable: `OPTIMIZE_FOR_NATIVE` which enables (default is `OFF`) CPU specific optimizations (`-march=native`).
+There is one project specific CMake variable: `OPTIMIZE_FOR_NATIVE` which adds `-march=native` (default: `OFF`; 4 to 14 % faster in our tests).
 Use it if you plan to run the code on the same (or reasonably similar) machine as the one you are compiling it on.
 
 `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=YOUR_COLLIER_LOCATION/COLLIER-1.2.10` builds in Collier (compiled with `-fPIC`, as by its own CMake build) as an alternative to LoopTools: it is then the default; `loop_library = LoopTools` or `Collier` in the `[technical]` section of the run card selects one of them. Collier is faster and stable for very heavy sgluons (gluino pairs at m_O of 100 gluino masses and more), where LoopTools fails.
@@ -58,7 +58,7 @@ The tests (`-DENABLE_TESTS=On`, then `ctest --test-dir build`) and the programs 
 
 ### Running RSymSQCD
 
-The input is a run card. `run_card.ini` is a template with all models, processes and settings, explained in its comments: copy it, uncomment the model and the process you want, and set the masses and scales. As it is, it calculates squark-antisquark production in the MRSSM at NLO:
+The input is a run card. `run_card.ini` is a template with the models, the main processes and all settings, explained in its comments: copy it, uncomment the model and the process you want, and set the masses and scales. As it is, it calculates squark-antisquark production in the MRSSM at NLO:
 ```console
 build/RSymSQCD run_card.ini
 ```

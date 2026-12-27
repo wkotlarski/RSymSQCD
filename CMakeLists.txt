@@ -28,12 +28,11 @@ string(REGEX REPLACE "-g" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}" )
 string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O1")
 
 # processor specific optimizations
-option(OPTIMIZE_FOR_NATIVE "Optimize for native" FALSE)
+option(OPTIMIZE_FOR_NATIVE "Optimize for the CPU of the build machine (-march=native)" FALSE)
 if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
    if (${OPTIMIZE_FOR_NATIVE})
       include(CheckCXXCompilerFlag)
       if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
-         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math -fno-finite-math-only")
          CHECK_CXX_COMPILER_FLAG("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
          if(${COMPILER_SUPPORTS_MARCH_NATIVE})
             message (STATUS "Optimizing for native (adding '-march=native' to CMAKE_CXX_FLAGS)")
