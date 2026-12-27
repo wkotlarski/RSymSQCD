@@ -12,7 +12,7 @@ coupling, in the MRSSM, the MSSM and the Standard Model with a colour octet scal
 3. The process and the order select a *channel list*, a vector of `NLOChannel` (`include/nlo_channel.hpp`).
 4. `run_channels` (`main.cpp`) integrates the channels one after the other with `integrate_channel`, which makes the integrators for the
    Born, the virtual, the soft + collinear and the hard part from the entries of the channel.
-5. The results are printed (`src/utils.cpp`) and written as JSON.
+5. The results are printed (`src/utils.cpp`) and, with `--output`, written as JSON.
 
 ## Channels
 

@@ -36,7 +36,6 @@
 #include <cmath>
 #include <cstddef>
 #include <ctime>
-#include <filesystem>
 #include <functional>
 #include <optional>
 #include <sstream>
@@ -62,9 +61,9 @@ int run(int argc, char *argv[]) {
    desc.add_options()("help,h", "produce help message")(
       "version,v",
       "display the version number")("output,o", po::value<string>(),
-                                    "name of the JSON file with the results, "
-                                    "with or without .json (default: the name "
-                                    "of the run card)")(
+                                    "write the results to this JSON file, "
+                                    "with or without .json (default: no "
+                                    "file)")(
       "precision", po::value<std::vector<string>>()->composing(),
       "relative accuracy 10^-n of the parts of the cross section, "
       "\"part=n,...\" (default: born=6,virt=4,sc=6,hard=4; sc: soft + "
@@ -1077,6 +1076,10 @@ int run(int argc, char *argv[]) {
                       {"hard", enable_hard}}},
                     {"subprocess", subprocess},
                     {"processes", quadrature::number_of_processes()}};
+   if (!vm.count("output")) {
+      return 0;
+   }
+
    // the run card as read, after the --set overrides, with its own key names
    for (auto const &[section, keys] : pt) {
       for (auto const &[key, value] : keys) {
@@ -1085,11 +1088,7 @@ int run(int argc, char *argv[]) {
    }
 
    // write results to JSON file (an existing file is overwritten)
-   std::filesystem::path path(card);
-   path.replace_extension();
-   string fileName = vm.count("output")
-                        ? vm["output"].as<string>()
-                        : (card == "-" ? "stdin" : path.filename().string());
+   string fileName = vm["output"].as<string>();
    if (!fileName.ends_with(".json")) {
       fileName += ".json";
    }

@@ -87,7 +87,7 @@ The input is a run card. `run_card.ini` is a template with the models, the main 
 ```console
 build/RSymSQCD run_card.ini
 ```
-This prints the cross section of each partonic channel and the total in fb, and writes them to `run_card.json` in the current directory (an existing file is overwritten; `-o NAME` changes the name to `NAME.json`).
+This prints the cross section of each partonic channel and the total in fb. With `-o NAME` the results are also written to `NAME.json` (an existing file is overwritten).
 The PDF set of the card (here `MSHT20nlo_as118`) has to be installed, e.g. with `lhapdf install MSHT20nlo_as118`. The calculation uses 5 light flavours.
 
 The processes are:
@@ -106,7 +106,7 @@ The processes are:
 
 * `--set section.key=value` overrides an entry of the card, e.g. `--set masses.gluino=2500` (can be repeated)
 * `--precision hard=5` increases the accuracy of the hard real emission, which has the largest error (default 4). The number n stands for the accuracy 10⁻ⁿ of this part, not of the cross section: the hard and the soft + collinear part largely cancel, so the accuracy of the cross section is lower (by a factor of about 9 for `run_card.ini`, where the default gives 0.06 %). The errors printed after ± take this into account.
-* `-` in place of the run card reads it from the standard input, e.g. `RSymSQCD - < run_card.ini`; the results then go to `stdin.json` unless `-o NAME` is given
+* `-` in place of the run card reads it from the standard input, e.g. `RSymSQCD - < run_card.ini`
 * `--subprocess=NAME` calculates one partonic channel; `--list-subprocesses` prints their names
 
 The program uses all cores. The environment variable `CUBACORES` limits the number of processes for the Born, virtual and soft + collinear parts, but not the threads of the hard real emission.
@@ -183,7 +183,7 @@ scale + PDF:  +60.03  -40.58   +31.68  -28.60
 ```
 The scale uncertainty (7-point, or that of the only scale varied) and the PDF uncertainty (with α_s, if the set has it) are added linearly, separately for the upper and the lower one. This is the prescription of NNLL-fast ([arXiv:1607.07741](https://arxiv.org/abs/1607.07741)). It doesn't treat the scale uncertainty as a statistical error, and is more conservative than a sum in quadrature, which is also used ([arXiv:1407.5066](https://arxiv.org/abs/1407.5066)). The PDF uncertainty is that at the central scales. As the parts are always printed too, they can be combined in another way.
 
-The JSON file has the same numbers in full precision and what is needed to repeat the run:
+The JSON file (option `-o NAME`) has the same numbers in full precision and what is needed to repeat the run:
 
 * `totals`: `LO`, `NLO` and `K` = NLO/LO, each with `res` (the value) and `err` (its error)
 * `cross sections`: the same for `tree` (Born), `virtual`, `SC` (soft + collinear) and `HnonC` (hard, non-collinear) of every channel

@@ -21,7 +21,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision hard=5,...` (parts born, virt, sc, hard)
   (relative accuracy 10^-n; defaults 6, 4, 6, 4), `--enable-{born,virt,sc,hard}=0|1` (for development, not in `--help`: single parts are unphysical),
   `--subprocess=<name>` (one partonic channel; `--list-subprocesses` prints the names for the card's process and order),
-  `--output <name>` (writes `<name>.json`, overwriting it), `--log-level`, `--verbosity hard=1,...` (> 0: number of τ points, Vegas iterations of the hard part),
+  `--output <name>` (writes `<name>.json`, overwriting it; without it no file is written), `--log-level`, `--verbosity hard=1,...` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
   added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set collider.sqrt_s=13.6e3`).
   Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors, then
