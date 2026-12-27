@@ -83,6 +83,10 @@ if (NOT nlohmann_json_FOUND)
    FetchContent_MakeAvailable(json)
 endif()
 
+# CMake >= 3.30: use the configuration file of Boost (>= 1.70), as CMake's FindBoost module is removed
+if (POLICY CMP0167)
+   cmake_policy(SET CMP0167 NEW)
+endif()
 find_package(Boost REQUIRED COMPONENTS program_options)
 
 find_path(LIBCUBA_INCLUDE_DIR NAMES cuba.h PATHS ${CUBA_PREFIX}/include)
