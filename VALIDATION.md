@@ -233,6 +233,12 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
 
+## MSSM renormalisation constants vs Beenakker et al.
+
+δm_q̃², δm_g̃, δg_s and the SUSY-restoring shift of ĝ_s agree with the formulas of hep-ph/9610490 ("Renormalization of UV Divergences") to
+better than 1e-27 at five mass points (both orderings of m_q̃ and m_g̃), for two values each of the UV pole and of μ (2026-12-28). The field
+constants aren't listed there; they were compared with FormCalc and enter the virtual matrix elements checked against MadLoop (below).
+
 ## MSSM matrix elements vs MG5_aMC + MSSMatNLO
 
 All 158 MSSM functions (13 Borns, 13 virtuals, 39 soft functions, 49 real-emission NoDR/DR, 20 DS, 24 resonant
