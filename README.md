@@ -69,11 +69,8 @@ The processes are:
 
 | `process` | Final state | Models |
 | --- | --- | --- |
-| `pp_suLsuR` | ${\tilde{u}_L \tilde{u}_R}$ | MRSSM, MSSM |
-| `pp_susu` | ${\tilde{u}_L \tilde{u}_L}$, ${\tilde{u}_R \tilde{u}_R}$, ${\tilde{u}_L \tilde{u}_R}$ | MSSM |
 | `pp_sqLsqR`, `pp_sqLsqR+cc` | ${\tilde{q}_L \tilde{q}_R}$, without and with the charge conjugate | MRSSM |
 | `pp_sqsq+cc` | ${\tilde{q} \tilde{q}}$ and the charge conjugate | MSSM |
-| `pp_suLsuLdagger` | ${\tilde{u}_L \tilde{u}_L^\dagger}$ | MRSSM, MSSM |
 | `pp_sqsqdagger` | ${\tilde{q} \tilde{q}^\dagger}$ | MRSSM, MSSM |
 | `pp_sqgl+cc` | ${\tilde{q} \tilde{g}}$ and the charge conjugate (no DR at NLO unless the masses are equal) | MRSSM, MSSM |
 | `pp_glglbar` | Dirac gluino pair | MRSSM |
@@ -95,24 +92,24 @@ In the real emission an intermediate gluino or squark can go on shell, e.g. ${u 
 
 ### Output
 
-The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `process = pp_suLsuR` in `run_card.ini` and `--precision hard=3`:
+The results of each partonic channel (subprocess) are printed when it is finished, followed by their sum and the total cross section, e.g. for `run_card.ini` and `--precision hard=3`:
 ```
-Results for subprocess uu->suLsuR(+g) [fb]
-----------------------------------------------
-               Born:  3.86016185e-02 ± 1.2e-08
-            Virtual:  1.42394707e-02 ± 2.9e-09
-   Soft + collinear: -3.31624340e-01 ± 1.1e-07
-Hard, non-collinear:  3.42054099e-01 ± 1.9e-04
-----------------------------------------------
-                Sum:  6.32708485e-02 ± 1.9e-04
+Results for subprocess gg->sqsq*(+g) [fb]
+-----------------------------------------------
+               Born:  4.181430724e-03 ± 2.2e-11
+            Virtual:  3.720229983e-04 ± 4.9e-09
+   Soft + collinear: -7.609788885e-02 ± 3.9e-10
+Hard, non-collinear:  7.971293476e-02 ± 3.9e-05
+-----------------------------------------------
+                Sum:  8.168499629e-03 ± 3.9e-05
 
 ...
 
 Total cross section [fb]
---------------------------------
-    LO:  3.8601619e-02 ± 1.2e-08
-   NLO:  6.3159248e-02 ± 1.9e-04
-NLO/LO:  1.6361813e+00 ± 4.9e-03
+---------------------------------
+    LO:  9.43061574e-03 ± 2.4e-10
+   NLO:  1.48375707e-02 ± 4.5e-05
+NLO/LO:  1.57334060e+00 ± 4.7e-03
 ```
 The parts are the Born cross section, the virtual corrections, the real emission in the soft and collinear regions (with the counterterms of the PDFs) and the hard, non-collinear rest of it. The last two depend on the cuts `delta_s` and `delta_c` and largely cancel; only their sum is meaningful. Every value in a block has the same number of digits; the error (of the numerical integration only) tells how many of them are significant.
 
@@ -131,9 +128,9 @@ muR times 0.5, 1, 2
 muF times 0.5, 1, 2
 ---------------------------------------------
                           LO              NLO
-        muR:  +15.36  -12.46    +8.57   -7.97
-        muF:  +17.49  -14.00    +6.60   -5.96
-muR and muF:  +35.53  -24.72   +14.07  -14.27
+        muR:  +15.36  -12.46    +7.96   -7.56
+        muF:  +24.03  -17.97    +8.02   -7.66
+muR and muF:  +43.09  -28.19   +14.06  -15.73
 ```
 where the last line, printed if both are varied, takes all combinations of the factors. The variation of `mu_r` costs no time; two more values of `mu_f` take about 15 % more CPU time for `run_card.ini`. The central results don't change.
 
