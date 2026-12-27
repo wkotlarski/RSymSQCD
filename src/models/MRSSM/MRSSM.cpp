@@ -16,9 +16,7 @@ using boost::math::pow;
 using namespace loop_functions;
 
 MRSSM::MRSSM(MRSSMParameters const &params)
-    : eta{{std::sqrt(1. + pow<2>(params.delta)), 0., params.delta,
-           params.eta_sign}},
-      MasssigmaO{params.MasssigmaO},
+    : MasssigmaO{params.MasssigmaO},
       MassphiO{
          std::sqrt(pow<2>(params.MasssigmaO) + 4 * pow<2>(params.MassGlu))},
       MassGlu{params.MassGlu}, MassTop{params.MassTop}, MassSq{params.MassSq},

@@ -7,8 +7,6 @@ struct MSSMParameters {
    double MassTop;
    double MassGlu;
    double MassSq;
-   double eta_sign;
-   double delta;
    double WidthGlu;
    double WidthSq;
 };
@@ -184,9 +182,6 @@ public:
    double matrixHard_uubar_suLsuRdaggerg(double, std::array<std::array<double, 4>, 5> const&) const;
 
 private:
-      // gauge vector for DR ME
-      std::array<double, 4> eta;
-
       // particle masses
       const double MassGlu;
       const double MassTop;

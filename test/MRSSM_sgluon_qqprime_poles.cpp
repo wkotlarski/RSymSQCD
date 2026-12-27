@@ -35,7 +35,6 @@ MRSSMParameters make_parameters(double mgl, double msq, double msigma) {
    p.MassGlu = mgl;
    p.MassSq = msq;
    p.MasssigmaO = msigma;
-   p.eta_sign = -1;
    p.WidthGlu = -1.;
    p.WidthSq = -1.;
    return p;

@@ -17,7 +17,5 @@ double inline Power(double x, int i) {
 }
 
 MSSM::MSSM(MSSMParameters const &params)
-    : eta{{std::sqrt(1. + pow<2>(params.delta)), 0., params.delta,
-           params.eta_sign}},
-      MassGlu{params.MassGlu}, MassTop{params.MassTop}, MassSq{params.MassSq},
+    : MassGlu{params.MassGlu}, MassTop{params.MassTop}, MassSq{params.MassSq},
       WidthGlu{params.WidthGlu}, WidthSq{params.WidthSq} {}

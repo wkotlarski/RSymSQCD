@@ -25,8 +25,6 @@ TEST(MRSSMVirtualMatrixElementTest, AppendixC) {
    params.MassGlu = 1000.;
    params.MasssigmaO = 5000.;
    params.MassSq = 1500.;
-   params.eta_sign = -1;
-   params.delta = 0.;
    params.WidthGlu = -1.;
 
    MRSSM mrssm {params};

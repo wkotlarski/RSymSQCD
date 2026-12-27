@@ -45,8 +45,6 @@ MRSSM make_model(int imp, double w) {
    p.MassSq = mp.sq;
    p.MassGlu = mp.gl;
    p.MasssigmaO = mp.O;
-   p.eta_sign = -1;
-   p.delta = 0.;
    p.WidthGlu = w*mp.gl;
    p.WidthSq = w*mp.sq;
    return MRSSM {p};

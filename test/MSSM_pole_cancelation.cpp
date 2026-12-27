@@ -68,7 +68,6 @@ MSSMParameters make_parameters(double mgl, double msq) {
    p.MassTop = 173.;
    p.MassGlu = mgl;
    p.MassSq = msq;
-   p.eta_sign = -1;
    p.WidthGlu = -1.;
    p.WidthSq = -1.;
    return p;

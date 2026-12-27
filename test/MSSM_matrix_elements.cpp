@@ -51,8 +51,6 @@ MSSM make_model(int mp, double width_over_mass) {
    p.MassTop = 172.;
    p.MassSq = mass_points[mp][0];
    p.MassGlu = mass_points[mp][1];
-   p.eta_sign = -1;
-   p.delta = 0.;
    p.WidthSq = width_over_mass*p.MassSq;
    p.WidthGlu = width_over_mass*p.MassGlu;
    return MSSM {p};

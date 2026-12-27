@@ -259,8 +259,6 @@ int run(int argc, char *argv[]) {
       mrssm_params.MassGlu = *rc.gluino;
       mrssm_params.MasssigmaO = *rc.pseudoscalar_sgluon;
       mrssm_params.MassSq = *rc.squarks;
-      mrssm_params.eta_sign = rc.eta_sign;
-      mrssm_params.delta = rc.delta;
       mrssm_params.WidthGlu =
          rc.signed_width_over_mass() * mrssm_params.MassGlu;
       mrssm_params.WidthSq = rc.signed_width_over_mass() * mrssm_params.MassSq;
@@ -282,8 +280,6 @@ int run(int argc, char *argv[]) {
       mssm_params.MassTop = *rc.top;
       mssm_params.MassGlu = *rc.gluino;
       mssm_params.MassSq = *rc.squarks;
-      mssm_params.eta_sign = rc.eta_sign;
-      mssm_params.delta = rc.delta;
       mssm_params.WidthGlu = rc.signed_width_over_mass() * mssm_params.MassGlu;
       mssm_params.WidthSq = rc.signed_width_over_mass() * mssm_params.MassSq;
    } else {
@@ -979,8 +975,6 @@ int run(int argc, char *argv[]) {
          {"dC", dC},
          {"WidthOverMass", rc.signed_width_over_mass()},
          {"scheme", to_string(rc.scheme)},
-         {"eta_sign", rc.eta_sign},
-         {"delta", rc.delta},
          {"loop_library",
           loop_functions::library_name(loop_functions::get_library())}};
       break;

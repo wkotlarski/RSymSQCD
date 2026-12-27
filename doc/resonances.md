@@ -55,7 +55,8 @@ The integration has one Vegas run for the general phase space and one for each r
 
 The resonant diagrams are left out of the amplitude. This needs no width, but:
 
-- it breaks gauge invariance; the result depends on the vector η of the physical polarisation sums (`[developer]` section of the card);
+- it breaks gauge invariance; the result depends on the vector η of the physical polarisation sums. It is fixed in the matrix elements to the
+  momentum of the other incoming parton, as in 1707.04557, whose Fig. 7 shows the dependence on it (at most 0.1 % of the cross section for the vectors η₋ there);
 - it also removes the interference of the resonant with the other diagrams;
 - the matrix element of g g → q̃ g̃ q̄ was not generated, since FORM fails on the expression. Squark-gluino production with DR is refused, unless the masses
   are equal.

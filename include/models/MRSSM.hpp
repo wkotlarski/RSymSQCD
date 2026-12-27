@@ -8,8 +8,6 @@ struct MRSSMParameters {
    double MassGlu;
    double MasssigmaO;
    double MassSq;
-   double eta_sign;
-   double delta;
    double WidthGlu;
    double WidthSq; ///< squark width, for diagram subtraction in gluino pair production
 };
@@ -185,9 +183,6 @@ public:
    double matrixHard_gubar_sigmaOsigmaOubar(double, std::array<std::array<double, 4>, 5> const&) const;
 
 private:
-      // gauge vector for DR ME
-      const std::array<double, 4> eta;
-
       // particle masses
       const double MasssigmaO;
       const double MassphiO;

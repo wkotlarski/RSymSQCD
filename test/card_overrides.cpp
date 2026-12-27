@@ -123,19 +123,15 @@ TEST(RunCard, ReadsValuesAndDefaults) {
    EXPECT_DOUBLE_EQ(c.delta_c, 1e-6);
    EXPECT_EQ(c.scheme, Scheme::DS);
    EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), 1e-3);
-   EXPECT_EQ(c.eta_sign, -1);
-   EXPECT_DOUBLE_EQ(c.delta, 0.);
 }
 
 TEST(RunCard, ReadsDiagramSubtraction) {
-   const auto c = read_run_card(
-      parse(mrssm_card +
-            "[technical]\ndelta_s = 1e-4\nscheme = DS\nwidth_over_mass = 1e-2\n"
-            "[developer]\neta_sign = 1\n"));
+   const auto c = read_run_card(parse(
+      mrssm_card +
+      "[technical]\ndelta_s = 1e-4\nscheme = DS\nwidth_over_mass = 1e-2\n"));
    EXPECT_DOUBLE_EQ(c.delta_s, 1e-4);
    EXPECT_EQ(c.scheme, Scheme::DS);
    EXPECT_DOUBLE_EQ(c.signed_width_over_mass(), 1e-2);
-   EXPECT_EQ(c.eta_sign, 1);
 }
 
 TEST(RunCard, ReadsDiagramRemoval) {
@@ -170,22 +166,22 @@ TEST(RunCard, ReportsAllProblems) {
    }
 }
 
-TEST(RunCard, RejectsWidthWithDiagramRemovalAndBadDeveloperValues) {
+TEST(RunCard, RejectsWidthWithDiagramRemovalAndTheDeveloperSection) {
    const auto e =
       error_of(mrssm_card + "[technical]\nscheme = DR\nwidth_over_mass = 1e-2\n"
-                            "[developer]\neta_sign = 2\n");
+                            "[developer]\neta_sign = 1\n");
    EXPECT_NE(e.find("width_over_mass is only for scheme = DS"),
              std::string::npos)
       << e;
-   EXPECT_NE(e.find("eta_sign must be -1 or 1"), std::string::npos) << e;
+   EXPECT_NE(e.find("unknown section [developer]"), std::string::npos) << e;
 }
 
 TEST(RunCard, RejectsLargeCutsAndIntegers) {
-   const auto e = error_of(mrssm_card + "[technical]\ndelta_s = 1\ndelta_c = "
-                                        "3\n[developer]\neta_sign = 1e12\n");
+   const auto e = error_of("[process]\nmodel = MSSM\nsquark_flavours = 1e12\n"
+                           "[technical]\ndelta_s = 1\ndelta_c = 3\n");
    for (std::string const problem :
         {"delta_s must be below 1", "delta_c must be below 1",
-         "eta_sign must be an integer"}) {
+         "squark_flavours must be an integer"}) {
       EXPECT_NE(e.find(problem), std::string::npos) << problem << " in\n" << e;
    }
 }

@@ -6,7 +6,7 @@ usage: convert_run_card.py <card.ini>... (converts in place; cards already in th
   [collider setup] -> [collider], sqrt_S -> sqrt_s
   [technical parameters] -> [technical], dS -> delta_s, dC -> delta_c,
   WidthOverMass < 0 -> scheme = DR, WidthOverMass > 0 -> scheme = DS and width_over_mass = <value>,
-  eta_sign, delta -> [developer] (left out when they have their default values -1 and 0)
+  eta_sign, delta are left out: they had no effect any more (a warning if they had other values than -1 and 0)
 
 Comments and the order of the other lines are kept.
 """
@@ -18,7 +18,6 @@ ENTRY = re.compile(r"^(\s*)([A-Za-z_]+)(\s*=\s*)(.*?)\s*$")
 
 def convert(text):
    out = []
-   developer = []
    section = None
    for line in text.splitlines():
       stripped = line.strip()
@@ -48,20 +47,13 @@ def convert(text):
             else:
                out.append(f"{indent}scheme{eq}DS")
                out.append(f"{indent}width_over_mass{eq}{value}")
-         elif key == "eta_sign":
-            if float(value) != -1:
-               developer.append(f"eta_sign = {int(float(value))}")
-         elif key == "delta":
-            if float(value) != 0:
-               developer.append(f"delta = {value}")
+         elif key in ("eta_sign", "delta"):
+            if float(value) != {"eta_sign": -1, "delta": 0}[key]:
+               print(f"warning: {key} = {value} left out: the gauge vector of diagram removal is fixed", file=sys.stderr)
          else:
             out.append(line)
       else:
          out.append(line)
-   if developer:
-      while out and not out[-1].strip():
-         out.pop()
-      out += ["", "[developer]"] + developer
    return "\n".join(out) + "\n"
 
 

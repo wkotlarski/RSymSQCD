@@ -259,8 +259,7 @@ const std::map<std::string, std::set<std::string>> card_keys{
    {"masses", {"squarks", "gluino", "top", "pseudoscalar_sgluon", "sgluon"}},
    {"technical",
     {"delta_s", "delta_c", "scheme", "width_over_mass", "loop_library"}},
-   {"uncertainties", {"mu_r", "mu_f", "pdf"}},
-   {"developer", {"eta_sign", "delta"}}};
+   {"uncertainties", {"mu_r", "mu_f", "pdf"}}};
 
 /// the masses each model needs (and allows)
 const std::map<std::string, std::set<std::string>> model_masses{
@@ -273,8 +272,8 @@ constexpr const char *old_format_hint =
    "setup] to [collider], sqrt_S to sqrt_s, [technical parameters] to "
    "[technical], dS to delta_s, dC to delta_c; WidthOverMass < 0 becomes "
    "scheme = DR, WidthOverMass > 0 becomes scheme = DS and width_over_mass = "
-   "<value>; eta_sign and delta move to [developer] (or are left out: "
-   "defaults -1 and 0). utils/convert_run_card.py in the git repository "
+   "<value>; eta_sign and delta don't exist any more. "
+   "utils/convert_run_card.py in the git repository "
    "converts a card.";
 
 } // anonymous namespace
@@ -402,15 +401,6 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
       }
       c.pdf_uncertainty = *value == "yes";
    }
-
-   if (const auto eta = r.integer("developer.eta_sign", false)) {
-      if (*eta != 1 && *eta != -1) {
-         r.error("developer.eta_sign must be -1 or 1");
-      } else {
-         c.eta_sign = *eta;
-      }
-   }
-   c.delta = r.number("developer.delta", false).value_or(c.delta);
 
    if (!r.errors().empty()) {
       std::string message = "invalid run card:";
