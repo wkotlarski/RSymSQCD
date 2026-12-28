@@ -48,6 +48,10 @@ The prescription is that of the MadSTR plugin of MadGraph5_aMC@NLO with `istr = 
 - **Tails.** MadSTR rescales the momentum fractions of each event, so for r < 1 they stay below r. L(τ′) contains the regions above r as well. They
   are subtracted, with one sample per event in a seventh integration variable. Without this q′q̄′ → q̃ g̃ q̄ was off by 0.85 %.
 
+**Prospino** (2.1) defines the subtraction term differently: for total cross sections it keeps ŝ (and so the flux and the luminosity) fixed, and subtracts only for
+√ŝ > m_q̃ + m_g̃. Both are valid definitions, but the results differ: for q̃ q̃* and q̃ q̃ + c.c. in the MSSM at (m_q̃, m_g̃) = (1000, 1500) GeV and 13 TeV, Prospino is higher by 3.25 fb
+(1.9 % and 1.0 %), all in the g q channels. The difference of the two subtraction terms alone is −3.18 to −3.30 fb, depending on Γ/m (`VALIDATION.md`).
+
 The integration has one Vegas run for the general phase space and one for each resonance, generated according to its Breit-Wigner curve
 (`resonant_phase_space`). Points at equal distances above and below the pole are averaged, which cancels the leading fluctuations. Each run has its own grid.
 

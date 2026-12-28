@@ -49,4 +49,6 @@ the wrong frame). Remove that line; the test x > 1 after it is right.
 
 **GoSam with MadSTR.** MadSTR needs a gluino width, but GoSam would use it in the t-channel propagators as well. Give GoSam its own parameter card, with zero width.
 
-**Prospino** leaves the b quark out of the squark-gluino luminosity, and uses made-up widths in one self-energy of gluino pairs (−0.4 % at m_q̃ = 1000 GeV, m_g̃ = 1500 GeV).
+**Prospino** leaves the b quark out of the squark-gluino luminosity, and uses made-up widths in one self-energy of gluino pairs (−0.25 % at m_q̃ = 1000 GeV, m_g̃ = 1500 GeV).
+Its cut between soft and hard radiation (`DEL` = 10⁻⁴ m² in `Pro2_sq_gl/hadron*.f`) lowers squark pairs by 0.1 %, gluino pairs by 0.2 % and squark + gluino by 0.35 % at the masses of `VALIDATION.md`; use 10⁻⁶ for precise comparisons.
+With an on-shell squark or gluino its subtraction term is defined differently (fixed ŝ, only above the threshold): 1-2 % for squark pairs at the same masses, 0.3 % for squark + gluino at (1500, 1000) GeV.

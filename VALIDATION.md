@@ -161,6 +161,8 @@ MG5_aMC 2.9.27 with the `fks_Sij.f` fix (the MRSSM with GoSam), MSHT20nlo_as118,
 | MSSM ũL ũL* (1500, 1000) | 0.576211(39) | 0.576279(32) | 1.3σ |
 | MSSM q̃ q̃ + c.c., ũ and d̃ (1500, 1000) | 43.5030(18) | 43.5075(27) | 1.4σ |
 | MSSM q̃ q̃*, ũ and d̃ (1500, 1000) | 5.92663(21) | 5.92710(36) | 1.1σ |
+| MSSM q̃ q̃ + c.c., five flavours (1500, 1000) | 45.8778(17) | 45.8775(25) | 0.1σ |
+| MSSM q̃ q̃*, five flavours (1500, 1000) | 9.74426(40) | 9.74388(61) | 0.5σ |
 | MSSM g̃ g̃ (1000, 1500) | 9.1164(11) | 9.11687(49) | 0.4σ |
 | MRSSM σ_O pair, m_q̃ 2000, m_g̃ 1500 | 46.8345(57) | 46.8354(91) | 0.1σ |
 | Sgluon model O pair | 46.7580(57) | 46.7607(30) | 0.4σ |
@@ -229,7 +231,7 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 | Order | PDF | RSymSQCD | Prospino 2.1 | Agreement |
 | --- | --- | --- | --- | --- |
 | LO | CTEQ6L1 | 151.73 | 151.6(1) | 0.08 % |
-| NLO | CTEQ6.6 | 249.05(29) | 248.5(25) | 0.2 % (1.4σ) |
+| NLO | CTEQ6.6 | 249.045(29) | 248.840(49) | 0.08 %; both larger effects behind it are explained below ("Squark + gluino") |
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
 
@@ -298,12 +300,33 @@ q q′ → q̃L q̃′R 6.9082(5) vs 6.9067(35). Two final-state flavours (MG: `
 req_acc_FO 3e-4; ours dS 1e-5, dC 1e-7, precision-hard 5, 4432 s (2026-12-21).
 
 Prospino evaluates the derivative of the top–stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP INUM=5)
-with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500): this is the 0.4 %
-offset of the gluino pair. Without them (widths × 1e-9, equal to the principal value) Prospino is 0.2 % below;
-with the precise results (RSymSQCD 9.1164(11), MG5_aMC 9.11687(49)) this is 9σ. The cause of the rest is not known.
-The squark pairs summed over all flavours (`--precision hard=5`, 2026-12-27) are 0.09 % and 0.11 % above Prospino (4.7σ and 5.8σ), cause not known either.
-Where an intermediate particle goes on shell in the q g channel, Prospino's on-shell subtraction and our DS differ by
-about 3 fb (a scheme difference); our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
+with made-up widths (gluino, squark 0.2 m, top 1.5 m), which moves it by 23 % at (1000, 1500), and the cross section of gluino
+pairs by 0.25 %. The rest of the difference, and the one for squark pairs, comes from Prospino's cut between soft and hard radiation, `DEL` = 10⁻⁴ m² in
+`Pro2_sq_gl/hadron{ss,sb,gg}.f` (2026-12-28; errors as printed, with χ²/dof of 2.1-2.6 between its Vegas iterations):
+
+| Prospino, fb | 10⁻³ | 10⁻⁴ (default) | 10⁻⁵ | 10⁻⁶ | RSymSQCD |
+| --- | --- | --- | --- | --- | --- |
+| q̃ q̃ + c.c. (1500, 1000) | 45.6534(85) | 45.8369(86) | 45.8738(86) | 45.8804(86) | 45.8778(17) |
+| q̃ q̃* (1500, 1000) | 9.6888(18) | 9.7334(18) | 9.7421(18) | 9.7437(18) | 9.74426(40) |
+| g̃ g̃ (1000, 1500), without the widths | 9.0183(17) | 9.0980(18) | 9.1135(18) | 9.1162(18) | 9.1164(11) |
+
+**On-shell gluino or squark.** Prospino is higher by 3.25 fb for q̃ q̃* (−8.24 vs −4.99 fb) and q̃ q̃ + c.c. (−4.83 vs −1.58 fb) at (1000, 1500), 1.9 % and 1.0 % of
+the cross sections, all in the g q initial state; for g̃ g̃ at (1500, 1000) by 2.98 fb. This is the definition of the subtraction term: for total cross sections Prospino keeps ŝ
+fixed and subtracts only for √ŝ > m_q̃ + m_g̃, our DS keeps the momentum of the resonance and uses the shifted ŝ. The difference of the two subtraction
+terms, calculated separately for squark pairs, is −3.18 fb for Γ/m = 3.2·10⁻³ (Prospino's width) and −3.30 fb for 10⁻³. With Γ/m = 3.2·10⁻³ in both programs the g q
+channels differ by −3.188(16) fb for q̃ q̃* (−8.180(4) vs −4.992(15)) and −3.203(25) fb for q̃ q̃ + c.c. (−4.785(2) vs −1.583(25)) (2026-12-28).
+Our DS is independent of Γ/m between 1e-2 and 1e-4 at O(Γ/m).
+
+**Squark + gluino** (1500, 1000), μ = 1250, here with an on-shell squark in gg, q q and q q̄ (2026-12-28): RSymSQCD 249.045(29) fb (`hard=5`); Prospino 248.840(49), 249.567(49),
+249.699(49) fb for `DEL` = 10⁻⁴, 10⁻⁵, 10⁻⁶ m². The remaining −0.65 fb is again the subtraction term. By initial state, with `DEL` = 10⁻⁶ m² and small widths (Γ/m = 3·10⁻⁴):
+
+| fb | RSymSQCD | Prospino | difference | difference of the subtraction terms |
+| --- | --- | --- | --- | --- |
+| g g | −1.1196(7) | −1.0689(7) | −0.051(1) | −0.05 |
+| q q, q q̄ | −9.427(8) | −8.847(7) | −0.579(11) | −0.56 to −0.58 |
+| g q (no resonance; default widths) | 259.589(29) | 259.564(49) | +0.02(6) | 0 |
+
+With its default width (Γ/m = 3.2·10⁻³) Prospino has −8.792(5) fb for q q + q q̄; ours changes by 0.008 fb between Γ/m = 10⁻² and 3·10⁻⁴.
 
 ## Sgluon simplified model
 

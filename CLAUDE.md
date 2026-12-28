@@ -157,8 +157,9 @@ See `doc/integration.md` and `doc/matrix_elements.md` (Loop integrals). In addit
   `mdl_MD3` in a run's `log.txt`: with only the second one changed the cross section was off by a factor of 2.3.
 - Prospino leaves the b quark out of the squark-gluino luminosity: compare with b = 0 PDFs.
 - Prospino evaluates the derivative of the top-stop B0 in the gluino self-energy (`Pro2_sq_gl/integral.f`, SL1BP
-  INUM=5) with made-up widths (gluino, squark 0.2 m, top 1.5 m): this shifts gluino-pair NLO by -0.4 % at
-  (m_q̃, m_g̃) = (1000, 1500). For exact comparisons scale the widths there by 1e-9 (= the principal value).
+  INUM=5) with made-up widths (gluino, squark 0.2 m, top 1.5 m): this shifts gluino-pair NLO by -0.25 % at
+  (m_q̃, m_g̃) = (1000, 1500). Its soft cut `DEL` = 1e-4 m² (`hadron{ss,sb,gg,sg}.f`) adds -0.1 % (squark pairs), -0.2 % (gluino pairs),
+  -0.35 % (squark + gluino): set 1e-6. For exact comparisons scale the widths there by 1e-9 (= the principal value).
 - MG5_aMC + MSSMatNLO UFO (arXiv:1907.04898, Python 2, MG 3.x converts it) is an independent NLO reference for
   the MSSM: use `restrict_default` (distinct masses), widths 0. MadLoop normalises the poles to the 4-dimensional
   Born: where our Born has an O(D-4) part (u ū → g̃ g̃) the single poles differ by (16/3) B₁/B₀ and the finite
