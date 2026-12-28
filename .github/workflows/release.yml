@@ -23,6 +23,14 @@ jobs:
         with:
           fetch-depth: 0 # the tag message for the release notes
 
+      # actions/checkout replaces the annotated tag by a lightweight one, whose message is the one of the commit
+      - name: Annotated tag
+        run: |
+          git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          if [ "$(git cat-file -t "refs/tags/${GITHUB_REF_NAME}")" != tag ]; then
+             echo "${GITHUB_REF_NAME} must be an annotated tag: its message becomes the release notes"; exit 1
+          fi
+
       - name: Source tarball
         run: |
           version="${GITHUB_REF_NAME#v}"

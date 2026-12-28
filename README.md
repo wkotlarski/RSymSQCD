@@ -31,6 +31,10 @@ On Ubuntu, they can be installed as
 ```console
 sudo apt install -y nlohmann-json3-dev libspdlog-dev libboost-program-options-dev libtbb-dev
 ```
+Cuba 4.2.2 doesn't compile as C23, the default of GCC >= 15; there, configure it with
+```console
+CFLAGS="-O3 -fPIC -std=gnu17" ./configure
+```
 LoopTools, if you use it, has to be compiled in position independent mode
 ```console
 FFLAGS="-O3 -fPIC" ./configure

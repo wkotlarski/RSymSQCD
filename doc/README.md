@@ -2,7 +2,7 @@
 
 How the program works inside and why it is written the way it is. To install and run it, see the
 [README](../README.md); all settings are explained in [`run_card.ini`](../run_card.ini) and by `RSymSQCD --help`. The comparisons with other
-programs, with their numbers, are in [`VALIDATION.md`](../VALIDATION.md).
+programs, with their numbers, are in [`VALIDATION.md`](https://github.com/wkotlarski/RSymSQCD/blob/master/VALIDATION.md) in the git repository.
 
 | File | Content |
 | --- | --- |
