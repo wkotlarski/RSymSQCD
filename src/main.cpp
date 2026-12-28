@@ -25,7 +25,6 @@
 #include "spdlog/fmt/fmt.h"
 #include "spdlog/sinks/stdout_color_sinks.h"
 #include "spdlog/spdlog.h"
-#include "spdlog/stopwatch.h"
 #include <boost/program_options.hpp>
 #include <boost/property_tree/ini_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
@@ -707,7 +706,6 @@ int run(int argc, char *argv[]) {
                    dS0);
    };
 
-   spdlog::stopwatch sw;
    switch (order) {
       case Order::LO:
       {
@@ -1076,8 +1074,9 @@ int run(int argc, char *argv[]) {
       s << chrono::duration_cast<chrono::minutes>(end-start).count() %  60 << " minute(s) and ";
    }
    s << chrono::duration_cast<chrono::seconds>(end-start).count() % 60 << " second(s)";
-   spdlog::get("console")->info("Calculation ended after {} ({:.3} s)", s.str(),
-                                sw);
+   spdlog::get("console")->info("Calculation ended after {} ({:.1f} s)",
+                                s.str(),
+                                chrono::duration<double>(end - start).count());
 
    // metadata of the run (format_version 2: these entries and "totals"; the
    // older entries are unchanged)

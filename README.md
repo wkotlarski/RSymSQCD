@@ -24,7 +24,7 @@ If you use it, please cite:
 * [LHAPDF](https://lhapdf.hepforge.org)
 * Threading Building Blocks
 * [nlohmann_json](https://github.com/nlohmann/json), [spdlog](https://github.com/gabime/spdlog) and [fmt](https://fmt.dev)
-* [GoogleTest](https://github.com/google/googletest) and Ruby, only for the tests
+* [GoogleTest](https://github.com/google/googletest), Ruby and CMake >= 3.19, only for the tests
 
 Some of those dependencies are usually available in the repository of your Linux distribution.
 On Ubuntu, they can be installed as

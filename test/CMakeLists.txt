@@ -3,6 +3,9 @@ message(STATUS "Enabling tests")
 find_package(GTest REQUIRED)
 
 # allow whitespaces in test names
+if (CMAKE_VERSION VERSION_LESS 3.19)
+   message(FATAL_ERROR "The tests need CMake 3.19 or newer (RSymSQCD itself: ${CMAKE_MINIMUM_REQUIRED_VERSION})")
+endif()
 cmake_policy(SET CMP0110 NEW)
 
 find_program(RUBY_EXECUTABLE NAMES ruby REQUIRED)

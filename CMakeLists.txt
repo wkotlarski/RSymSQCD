@@ -45,10 +45,11 @@ endif()
 # warnings as errors (CI): off by default, as a newer compiler may warn about code
 # that is fine
 option(ENABLE_WERROR "Compile with -Wall -Wextra -pedantic -Werror" OFF)
+# (only for C++: gfortran warns about Collier's interface, src/loop_functions/collier_wrapper.f90)
 if (ENABLE_WERROR)
-   add_compile_options(-Wall -Wextra -pedantic -Werror)
+   add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-pedantic;-Werror>")
 elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
-   add_compile_options(-Wall -Wextra -pedantic)
+   add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-pedantic>")
 endif()
 
 # test coverage: run the tests, then utils/coverage.sh <build directory>. With Clang the

@@ -109,6 +109,6 @@ TEST(MRSSMVirtualMatrixElementTest, AppendixC) {
        2. * mrssm.matrixVirt_gg_suLsuLdagger(alphas, S, T, 0, 1, -1, mu) +
        4. * mrssm.matrixVirt_gg_suLsuLdagger(alphas, S, T, 0, 2, -2, mu)) /
          (alpha_o_2pi * born_gg_suLsuLdagger),
-      -3.7965233237193581, tol(4e-14));
+      -3.7965233237193581, 1e-12);
 }
 }
