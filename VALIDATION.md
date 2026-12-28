@@ -346,6 +346,14 @@ Single channels, MG5_aMC patched vs RSymSQCD: gg only at m_O = 300 GeV 83507(15)
 48.45(2) vs 48.42; q q̄ only at 1 TeV 5.426(2) vs 5.427(2). The same bug affected the Dirac gluino pair: gg only at
 m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
 
+## Squark masses with equal cross sections in the MSSM and the MRSSM vs 1907.11641
+
+Fig. 5 of 1907.11641 (tree level, according to its notebook; 13 TeV, first two generations) against RSymSQCD at LO (MMHT2014lo68cl, μ = m_q̃; the flavour weights of the gg and q q̄ → q̃′ q̃′*
+channels scaled from five to four final-state flavours): for m_g̃ = 1, 3, 5 TeV and MRSSM masses of 1.25 to 4 TeV the MSSM mass with the same cross section
+agrees within 5 GeV with the published curves (read from the vector graphics) (2026-12-28). A K-factor common to both models
+and independent of the mass would cancel in this comparison. The tree-level tables of 2019 themselves (five flavours) agree with RSymSQCD within 0.3 % at the points
+checked (m_q̃ = 1, 1.5, 2, 2.5, 3, 4 TeV; the three gluino masses; both models).
+
 ## Integration: factorised luminosity × partonic cross section vs the old 3D/4D Cuba integration
 
 The integrators were rewritten (2026-12-21) as σ = ∫dτ L(τ) σ̂(τS), with the PDF integrals split at the PDF grid
