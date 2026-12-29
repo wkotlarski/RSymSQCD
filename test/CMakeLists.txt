@@ -22,8 +22,8 @@ add_test("run-card overrides" card_overrides)
 # ------------------------------------------------------------------------------------------------------
 
 add_executable(pdf_table pdf_table.cpp ${PROJECT_SOURCE_DIR}/src/pdf_table.cpp)
-target_include_directories(pdf_table PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
-target_link_libraries(pdf_table GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY})
+target_include_directories(pdf_table PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(pdf_table GTest::gtest GTest::gtest_main LHAPDF::LHAPDF)
 add_test("PDF table" pdf_table)
 
 # scale and PDF uncertainties: their parts, and one run against separate runs with the varied scales and PDFs
@@ -31,8 +31,8 @@ add_test("PDF table" pdf_table)
 
 add_executable(uncertainties uncertainties.cpp ${PROJECT_SOURCE_DIR}/src/uncertainties.cpp
    ${PROJECT_SOURCE_DIR}/src/quadrature.cpp)
-target_include_directories(uncertainties PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
-target_link_libraries(uncertainties GTest::gtest GTest::gtest_main ${LHAPDF6_LIBRARY} Boost::boost nlohmann_json::nlohmann_json spdlog::spdlog)
+target_include_directories(uncertainties PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(uncertainties GTest::gtest GTest::gtest_main LHAPDF::LHAPDF Boost::boost nlohmann_json::nlohmann_json spdlog::spdlog)
 add_test("scale and PDF uncertainties" uncertainties)
 
 add_test(NAME "LO uncertainties against separate runs"
@@ -48,8 +48,8 @@ set_tests_properties("NLO uncertainties against separate runs" PROPERTIES LABELS
 # ------------------------------------------------------------------------------------------------------
 
 add_executable(hard_selection hard_selection.cpp)
-target_include_directories(hard_selection PUBLIC ${PROJECT_SOURCE_DIR}/include ${LHAPDF6_INCLUDE_DIR})
-target_link_libraries(hard_selection GTest::gtest GTest::gtest_main nlohmann_json::nlohmann_json)
+target_include_directories(hard_selection PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(hard_selection GTest::gtest GTest::gtest_main LHAPDF::LHAPDF nlohmann_json::nlohmann_json)
 add_test("choice of the real-emission scheme" hard_selection)
 
 # test matrix elements

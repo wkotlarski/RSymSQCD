@@ -93,7 +93,7 @@ find_package(Boost REQUIRED COMPONENTS program_options)
 find_path(LIBCUBA_INCLUDE_DIR NAMES cuba.h PATHS ${CUBA_PREFIX}/include)
 find_library(LIBCUBA_LIBRARY NAMES libcuba.a PATHS ${CUBA_PREFIX}/lib)
 
-find_package(LHAPDF6 REQUIRED)
+find_package(LHAPDF6 6 REQUIRED)
 
 # one-loop integrals: Collier (recommended), LoopTools or both, then chosen in the run card
 option(ENABLE_COLLIER "Build with Collier for the one-loop integrals (recommended; needs a Fortran compiler)" OFF)
@@ -249,7 +249,6 @@ target_include_directories(
       RSymSQCD
    SYSTEM PUBLIC
       ${LIBCUBA_INCLUDE_DIR}
-      ${LHAPDF6_INCLUDE_DIR}
       ${Boost_INCLUDE_DIRS}
 )
 add_dependencies(RSymSQCD git_revision)
@@ -258,7 +257,7 @@ target_link_libraries(
    PUBLIC
       MSSM MRSSM Sgluons
       ${LIBCUBA_LIBRARY}
-      ${LHAPDF6_LIBRARY}
+      LHAPDF::LHAPDF
       loop_functions
       Boost::program_options
       nlohmann_json::nlohmann_json

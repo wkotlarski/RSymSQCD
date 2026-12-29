@@ -1,26 +1,40 @@
-# - Locate lhapdf library
-# Defines:
+# Find LHAPDF, which has no CMake configuration file.
 #
+# Set LHAPDF6_ROOT_DIR (CMake or environment variable) to the installation directory if LHAPDF
+# isn't in a standard location.
+#
+# Defines the imported target LHAPDF::LHAPDF and the variables
 #  LHAPDF6_FOUND
-#  LHAPDF6_INCLUDE_DIR
-#  LHAPDF6_INCLUDE_DIRS (not cached)
-#  LHAPDF6_LIBRARY
-#  LHAPDF6_LIBRARIES (not cached)
+#  LHAPDF6_VERSION
+#  LHAPDF6_INCLUDE_DIR (cached)
+#  LHAPDF6_LIBRARY (cached)
 
-
-find_path(LHAPDF6_INCLUDE_DIR LHAPDF/LHAPDF.h
-          HINTS $ENV{LHAPDF6_ROOT_DIR}/include ${LHAPDF6_ROOT_DIR}/include)
+# no ${LHAPDF6_ROOT_DIR}/lib here: without the variable that is /lib, searched before the other hints
+find_path(LHAPDF6_INCLUDE_DIR NAMES LHAPDF/LHAPDF.h
+          HINTS ${LHAPDF6_ROOT_DIR} ENV LHAPDF6_ROOT_DIR
+          PATH_SUFFIXES include)
 
 find_library(LHAPDF6_LIBRARY NAMES LHAPDF
-             HINTS $ENV{LHAPDF6_ROOT_DIR}/lib ${LHAPDF6_ROOT_DIR}/lib)
+             HINTS ${LHAPDF6_ROOT_DIR} ENV LHAPDF6_ROOT_DIR
+             PATH_SUFFIXES lib lib64)
 
-set(LHAPDF6_INCLUDE_DIRS ${LHAPDF6_INCLUDE_DIR})
-set(LHAPDF6_LIBRARIES ${LHAPDF6_LIBRARY})
+if(LHAPDF6_INCLUDE_DIR AND EXISTS "${LHAPDF6_INCLUDE_DIR}/LHAPDF/Version.h")
+   file(STRINGS "${LHAPDF6_INCLUDE_DIR}/LHAPDF/Version.h" LHAPDF6_VERSION
+        REGEX "^#define LHAPDF_VERSION \"[^\"]*\"")
+   string(REGEX REPLACE ".*\"([^\"]*)\".*" "\\1" LHAPDF6_VERSION "${LHAPDF6_VERSION}")
+endif()
 
-# handle the QUIETLY and REQUIRED arguments and set LHAPDF6_FOUND to TRUE if
-# all listed variables are TRUE
+include(FindPackageHandleStandardArgs)
+find_package_handle_standard_args(LHAPDF6
+   REQUIRED_VARS LHAPDF6_LIBRARY LHAPDF6_INCLUDE_DIR
+   VERSION_VAR LHAPDF6_VERSION
+   FAIL_MESSAGE "LHAPDF 6 not found: set LHAPDF6_ROOT_DIR to its installation directory")
 
-INCLUDE(FindPackageHandleStandardArgs)
-FIND_PACKAGE_HANDLE_STANDARD_ARGS(LHAPDF6 DEFAULT_MSG LHAPDF6_LIBRARY LHAPDF6_INCLUDE_DIR)
+if(LHAPDF6_FOUND AND NOT TARGET LHAPDF::LHAPDF)
+   add_library(LHAPDF::LHAPDF UNKNOWN IMPORTED)
+   set_target_properties(LHAPDF::LHAPDF PROPERTIES
+      IMPORTED_LOCATION "${LHAPDF6_LIBRARY}"
+      INTERFACE_INCLUDE_DIRECTORIES "${LHAPDF6_INCLUDE_DIR}")
+endif()
 
-mark_as_advanced(LHAPDF6_FOUND LHAPDF6_LIBRARY LHAPDF6_INCLUDE_DIR)
+mark_as_advanced(LHAPDF6_LIBRARY LHAPDF6_INCLUDE_DIR)
