@@ -13,9 +13,9 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
 
 ## Building, running, testing
 
-- Build: `cmake -Bbuild -DCMAKE_PREFIX_PATH="<Cuba>;<LoopTools>" -DENABLE_TESTS=On` (or `CUBA_PREFIX`,
-  `LT_PREFIX`, `LHAPDF6_ROOT_DIR`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
-  `-DENABLE_COLLIER=On -DCOLLIER_PREFIX=<Collier>` adds Collier (recommended; needs a Fortran compiler), selected per run;
+- Build: `cmake -Bbuild -DCMAKE_PREFIX_PATH="<Cuba>;<LoopTools>" -DENABLE_TESTS=On` (or `CUBA_ROOT`,
+  `LOOPTOOLS_ROOT`, `LHAPDF_ROOT`), then `cmake --build build -j8`. LoopTools must be built with `-fPIC`.
+  `-DENABLE_COLLIER=On -DCOLLIER_ROOT=<Collier>` adds Collier (recommended; needs a Fortran compiler), selected per run;
   then `-DENABLE_LOOPTOOLS=Off` builds without LoopTools (at least one of the two is needed).
   Needs Boost.ProgramOptions, nlohmann_json, spdlog, fmt, oneTBB, LHAPDF 6 and GoogleTest for the tests.
 - Run: `build/RSymSQCD <card.ini>` (`-` reads the card from stdin). Options: `--precision hard=5,...` (parts born, virt, sc, hard)

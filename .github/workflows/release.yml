@@ -53,7 +53,7 @@ jobs:
           for path in ancillary test .github VALIDATION.md CLAUDE.md; do
              if [ -e "$path" ]; then echo "$path must not be in the tarball"; exit 1; fi
           done
-          cmake -Bbuild -DLT_PREFIX=/home/runner/work/LoopTools -DCUBA_PREFIX=/home/runner/work/Cuba -DLHAPDF6_ROOT_DIR=/home/runner/work/LHAPDF
+          cmake -Bbuild -DLOOPTOOLS_ROOT=/home/runner/work/LoopTools -DCUBA_ROOT=/home/runner/work/Cuba -DLHAPDF_ROOT=/home/runner/work/LHAPDF
           cmake --build build -j2
 
       # LO pp -> sqL sqR at BMP1 of arXiv:1707.04557 (13.0655 fb, Tab. 3: 13.1)

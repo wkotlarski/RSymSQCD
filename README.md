@@ -47,12 +47,12 @@ With g++ or libstdc++ 9 and 10 use Threading Building Blocks 2020, newer version
 
 For example, with Collier:
 ```console
-cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF -DENABLE_COLLIER=On -DCOLLIER_PREFIX=YOUR_COLLIER_LOCATION/COLLIER-1.2.10 -DENABLE_LOOPTOOLS=Off
+cmake -Bbuild -DCUBA_ROOT=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF_ROOT=YOUR_LHAPDF_LOCATION/LHAPDF -DENABLE_COLLIER=On -DCOLLIER_ROOT=YOUR_COLLIER_LOCATION/COLLIER-1.2.10 -DENABLE_LOOPTOOLS=Off
 cmake --build build
 ```
 or with LoopTools:
 ```console
-cmake -Bbuild -DCUBA_PREFIX=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF6_ROOT_DIR=YOUR_LHAPDF_LOCATION/LHAPDF -DLT_PREFIX=YOUR_LT_LOCATION/LoopTools-2.16
+cmake -Bbuild -DCUBA_ROOT=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF_ROOT=YOUR_LHAPDF_LOCATION/LHAPDF -DLOOPTOOLS_ROOT=YOUR_LT_LOCATION/LoopTools-2.16
 cmake --build build
 ```
 
@@ -60,19 +60,19 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CUBA_PREFIX` | | installation directory of Cuba |
-| `LHAPDF6_ROOT_DIR` | | installation directory of LHAPDF; can also be an environment variable |
+| `CUBA_ROOT` | | installation directory of Cuba |
+| `LHAPDF_ROOT` | | installation directory of LHAPDF |
 | `ENABLE_COLLIER` | `OFF` | build in Collier (recommended; needs a Fortran compiler) |
-| `COLLIER_PREFIX` | | installation directory of Collier |
+| `COLLIER_ROOT` | | installation directory of Collier |
 | `ENABLE_LOOPTOOLS` | `ON` | build in LoopTools; can be switched off if Collier is built in |
-| `LT_PREFIX` | | installation directory of LoopTools |
+| `LOOPTOOLS_ROOT` | | installation directory of LoopTools |
 | `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
 | `ENABLE_TESTS` | `OFF` | build the tests |
 | `ENABLE_COVERAGE` | `OFF` | for developers: measure the test coverage (Clang or GCC) |
 | `ENABLE_WERROR` | `OFF` | for developers: more warnings, treated as errors |
 
-The directories are needed only for libraries that aren't in a standard location.
+The directories are needed only for libraries that aren't in a standard location, and can also be set as environment variables of the same names.
 
 #### Collier or LoopTools?
 
