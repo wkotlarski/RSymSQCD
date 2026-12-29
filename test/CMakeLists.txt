@@ -109,8 +109,8 @@ add_test("MRSSM tree xsections" MRSSM_tree_xsections)
 # ------------------------------------------------------------------------------------------------------
 # Each entry is "<card>|<reference>[|<option>...]": the run card relative to test/run_cards/ and the JSON
 # reference relative to test/ref_outputs/, both without extension, and RSymSQCD options used for both
-# the reference and the test. compare_json_outputs.rb compares every part (tree, virtual, S+HC,
-# HnonC) of every partonic channel: each must agree within 3.5 sigma or 1e-5 relative. The tests
+# the reference and the test. compare_json_outputs.rb compares every part (born, virt, sc,
+# hard) of every partonic channel: each must agree within 3.5 sigma or 1e-5 relative. The tests
 # carry the labels LO or NLO (ctest -L '^LO$'); NLO tests take minutes each. Together they run every
 # implemented model, process and hard-emission scheme: NoDR (no on-shell intermediate state), DR/DS
 # (on-shell squark: squark pairs, gluino pairs and squark-gluino with m_sq > m_gl) and DSgl (on-shell

@@ -1,13 +1,13 @@
 {
    "cross sections": {
-      "gg->gluglubar": {
-         "tree": {
+      "gg->glglbar": {
+         "born": {
             "err": 2.738676045543796e-06,
             "res": 273.8677376231887
          }
       },
-      "qqbar->gluglubar": {
-         "tree": {
+      "qqbar->glglbar": {
+         "born": {
             "err": 8.043201257353102e-07,
             "res": 80.43224629012062
          }

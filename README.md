@@ -190,7 +190,7 @@ The scale uncertainty (7-point, or that of the only scale varied) and the PDF un
 The JSON file (option `-o NAME`) has the same numbers in full precision and what is needed to repeat the run:
 
 * `totals`: `LO`, `NLO` and `K` = NLO/LO, each with `res` (the value) and `err` (its error)
-* `cross sections`: the same for `tree` (Born), `virtual`, `SC` (soft + collinear) and `HnonC` (hard, non-collinear) of every channel
+* `cross sections`: the same for `born`, `virt` (virtual), `sc` (soft + collinear) and `hard` (hard, non-collinear) of every channel, and `id`, its name for `--subprocess`
 * `uncertainties` (if asked for): under `pdf` the cross sections for all members of the PDF set (the central one first) and the relative uncertainty; under `scale` the factors, and at LO and NLO the cross section for each pair of them (rows: `mu_r`, columns: `mu_f`), from which other prescriptions, such as the 7-point one, can be calculated, and the relative envelopes
 * `card`, `settings`, `technical parameters`, `program`, `date`: the run card as read, the accuracies, cuts and scheme, and the version of the program
 * `units`: the unit of the cross sections, fb

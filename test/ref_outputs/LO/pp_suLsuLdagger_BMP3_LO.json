@@ -1,19 +1,19 @@
 {
    "cross sections": {
-      "ddbar->suLsuL*": {
-         "tree": {
+      "qqbar->suLsuL*, q!=u": {
+         "born": {
             "err": 2.914855145154336e-05,
             "res": 29.162131342349547
          }
       },
       "gg->suLsuL*": {
-         "tree": {
+         "born": {
             "err": 0.0003173345662396225,
             "res": 317.3386983907412
          }
       },
       "uubar->suLsuL*": {
-         "tree": {
+         "born": {
             "err": 5.64710845596881e-05,
             "res": 56.47850472935768
          }

@@ -202,7 +202,8 @@ Channels suLsuLdagger(bool nlo) {
    const Flav gg{{21, 21, 1}};
    if (!nlo) {
       return {uubar_suLsuLdagger("uubar->suLsuL*", uubar, "uubar_suLsuLdagger"),
-              ddbar_suLsuLdagger("ddbar->suLsuL*", ddbar, "ddbar_suLsuLdagger"),
+              ddbar_suLsuLdagger("qqbar->suLsuL*, q!=u", ddbar,
+                                 "ddbar_suLsuLdagger"),
               gg_suLsuLdagger("gg->suLsuL*", gg, "gg_suLsuLdagger")};
    }
    const NLOChannel<MRSSM> gubar{
@@ -242,7 +243,7 @@ Channels sqsqdagger(bool nlo) {
                .flav = qqpbar(),
                .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
                .option = "qqpbar_sqsqpdagger"},
-              ddbar_suLsuLdagger("ddbar->sq'sq'*", qqbar_other,
+              ddbar_suLsuLdagger("qqbar->sq'sq'*", qqbar_other,
                                  "qqbar_sqpsqpdagger"),
               gg_suLsuLdagger("gg->sqsq*", gg, "gg_sqsqdagger")};
    }
@@ -281,11 +282,11 @@ Channels sqsqdagger(bool nlo) {
 // Dirac gluino pair: the uubar and gu matrix elements serve all flavours
 Channels glglbar(bool nlo) {
    if (!nlo) {
-      return {{.name = "qqbar->gluglubar",
+      return {{.name = "qqbar->glglbar",
                .flav = qqbar(2),
                .born = &MRSSM::matrixTree_uubar_glglbar,
                .option = "qqbar_glglbar"},
-              {.name = "gg->gluglubar",
+              {.name = "gg->glglbar",
                .flav = {{21, 21, 1}},
                .born = &MRSSM::matrixTree_gg_glglbar,
                .option = "gg_glglbar"}};

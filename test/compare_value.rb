@@ -48,7 +48,7 @@ totals = runs.to_h do |name, (card, *options)|
   exit 1 if $?.exitstatus != 0
   content = JSON.parse(File.read("#{uuid}.json"))
   File.delete("#{uuid}.json")
-  total = content["cross sections"].each_value.sum { |channel| channel.each_value.sum { |part| part["res"] } }
+  total = content["cross sections"].each_value.sum { |channel| channel.except("id").each_value.sum { |part| part["res"] } }
   puts "#{name} (#{[card, *options].join(' ')}): #{total} fb"
   [name, total]
 end

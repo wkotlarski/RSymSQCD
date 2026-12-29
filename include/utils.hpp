@@ -11,6 +11,8 @@
 
 struct ChannelResult {
    std::string channel_name;
+   /// its name for --subprocess
+   std::string subprocess;
    std::array<double, 3> b {0., 0., 0.};
    std::optional<std::array<double, 3>> v;
    std::optional<std::array<double, 3>> s;

@@ -1,7 +1,7 @@
 {
    "cross sections": {
       "qq->sqLsqR": {
-         "tree": {
+         "born": {
             "err": 4.608167876736132e-06,
             "res": 4.608168157871303
          }

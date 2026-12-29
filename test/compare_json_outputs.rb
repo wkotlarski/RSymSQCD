@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Runs RSymSQCD on a run card and compares every part (tree, virtual, SC, HnonC)
+# Runs RSymSQCD on a run card and compares every part (born, virt, sc, hard)
 # of every channel with a reference JSON output, or compares two existing JSON
 # outputs.
 #
@@ -44,6 +44,8 @@ content_ref["cross sections"].each do |channel, parts|
     next
   end
   parts.each do |part, ref|
+    next if part == "id"
+
     new = content_new["cross sections"][channel][part]
     if new.nil?
       puts "#{channel} #{part}: missing in the new output"

@@ -173,6 +173,7 @@ ChannelResult integrate_channel(Model const &model, double m3, double m4,
    };
    ChannelResult chan;
    chan.channel_name = ch.name;
+   chan.subprocess = ch.subprocess();
    const std::size_t n_variations = s.parameters.pdf_tables.size() - 1;
    chan.b_variations.assign(n_variations, 0.);
    chan.corrections_variations.assign(n_variations, 0.);

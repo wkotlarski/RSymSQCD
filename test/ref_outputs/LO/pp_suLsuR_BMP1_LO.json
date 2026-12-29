@@ -1,7 +1,7 @@
 {
    "cross sections": {
       "uu->suLsuR": {
-         "tree": {
+         "born": {
             "err": 6.377671517103982e-06,
             "res": 6.377909541148942
          }

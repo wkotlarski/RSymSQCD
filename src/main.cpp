@@ -1078,9 +1078,10 @@ int run(int argc, char *argv[]) {
                                 s.str(),
                                 chrono::duration<double>(end - start).count());
 
-   // metadata of the run (format_version 2: these entries and "totals"; the
-   // older entries are unchanged)
-   j["format_version"] = 2;
+   // metadata of the run. format_version 2: these entries and "totals"; 3: the
+   // parts of a channel are born, virt, sc and hard (before: tree, virtual, SC
+   // and HnonC), and each channel has an "id", its name for --subprocess
+   j["format_version"] = 3;
    j["program"] = {{"name", RSymSQCD_NAME},
                    {"version", RSymSQCD_VERSION},
                    {"git revision", RSymSQCD_GIT_REVISION}};

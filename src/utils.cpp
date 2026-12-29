@@ -117,26 +117,6 @@ void print_to_terminal(std::string const &title, std::string_view str,
    warn_if_unreliable(str, "Born", tree);
 }
 
-void xsec_to_json(nlohmann::json& j, std::string const& str, std::array<double, 3> const& tree) {
-   j["cross sections"][str] = {
-      {"tree", {{"res", tree.at(0)}, {"err", tree.at(1)}}}};
-}
-
-void xsec_to_json(
-      nlohmann::json& j,
-      std::string const& str,
-      std::array<double, 3> const& tree, std::array<double, 3> const& virt, std::array<double, 3> const& soft, std::array<double, 3> const& hard) {
-
-   // chi2_prob: Vegas' chi^2 probability of the hard part (the largest over
-   // the channels of diagram subtraction); close to 1: unreliable error
-   j["cross sections"][str] = {
-      {"tree", {{"res", tree.at(0)}, {"err", tree.at(1)}}},
-      {"virtual", {{"res", virt.at(0)}, {"err", virt.at(1)}}},
-      {"SC", {{"res", soft.at(0)}, {"err", soft.at(1)}}},
-      {"HnonC",
-       {{"res", hard.at(0)}, {"err", hard.at(1)}, {"chi2_prob", hard.at(2)}}}};
-}
-
 namespace {
 
 void print_with_title(std::string const &title, ChannelResult const &c) {
@@ -160,15 +140,23 @@ void print_sum_to_terminal(ChannelResult const &sum) {
    print_with_title("Sum over subprocesses [fb]", sum);
 }
 
-void xsec_to_json(
-      nlohmann::json& j,
-      ChannelResult const& c) {
+void xsec_to_json(nlohmann::json &j, ChannelResult const &c) {
+   constexpr std::array<double, 3> zero{0., 0., 0.};
+   auto part = [](std::array<double, 3> const &x) {
+      return nlohmann::json{{"res", x.at(0)}, {"err", x.at(1)}};
+   };
+   // the parts have the names of the option --precision
+   nlohmann::json channel{{"id", c.subprocess}, {"born", part(c.b)}};
    if (c.v || c.s || c.h) {
-      xsec_to_json(j, c.channel_name, c.b, c.v.value_or(std::array<double, 3>{0., 0., 0.}), c.s.value_or(std::array<double, 3>{0., 0., 0.}), c.h.value_or(std::array<double, 3>{0., 0., 0.}));
+      const auto hard = c.h.value_or(zero);
+      channel["virt"] = part(c.v.value_or(zero));
+      channel["sc"] = part(c.s.value_or(zero));
+      channel["hard"] = part(hard);
+      // Vegas' chi^2 probability of the hard part (the largest over the
+      // channels of diagram subtraction); close to 1: unreliable error
+      channel["hard"]["chi2_prob"] = hard.at(2);
    }
-   else {
-      xsec_to_json(j, c.channel_name, c.b);
-   }
+   j["cross sections"][c.channel_name] = channel;
 }
 
 Totals totals(std::vector<ChannelResult> const &channels, bool nlo) {

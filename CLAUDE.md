@@ -24,8 +24,8 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   `--output <name>` (writes `<name>.json`, overwriting it; without it no file is written), `--log-level`, `--verbosity hard=1,...` (> 0: number of τ points, Vegas iterations of the hard part),
   `--set "section.key=value"` (overrides a run-card entry; repeatable, a later one wins, keys not in the card are
   added with a warning; parsed in `src/card.cpp`, e.g. `--set masses.gluino=2500 --set collider.sqrt_s=13.6e3`).
-  Results are in fb; each channel reports tree, virtual, soft+collinear (S+HC) and hard (HnonC) with errors, then
-  the totals LO, NLO and K. The JSON output (format_version 2) also has the program version and git revision, date,
+  Results are in fb; each channel reports Born, virtual, soft+collinear (S+HC) and hard with errors (JSON: born, virt, sc, hard), then
+  the totals LO, NLO and K. The JSON output (format_version 3) also has the program version and git revision, date,
   settings, the card as read (`card`) and `totals`; the test scripts read only `cross sections`.
 - Run card (`run_card.ini`: the only one shipped, a template with commented alternatives, add new processes and keys to it;
   the benchmark points of the tests are in `test/run_cards/<Model>/<process>/`; `struct RunCard`, `read_run_card` in `src/card.cpp`, which rejects
