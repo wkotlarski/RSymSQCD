@@ -219,4 +219,4 @@ This code is distributed under the terms of GPL3 licence.
 
 ## Acknowledgments
 
-The code includes the $\text{Li}_2$ function from [polylogarithm](https://github.com/Expander/polylogarithm) package by Alexander Voigt.
+The code includes the $\text{Li}_2$ function from [polylogarithm](https://github.com/Expander/polylogarithm) package by Alexander Voigt, distributed under the [MIT licence](src/LICENSE.polylogarithm).
