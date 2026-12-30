@@ -354,13 +354,15 @@ std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo(int n_squark_flavours) {
       q.push_back({i, 21, 2});
       qbar.push_back({-i, 21, 2});
    }
-   auto ch = [](std::string name, Flav flav) {
+   auto ch = [](std::string name, Flav flav, std::string option) {
       return NLOChannel<MRSSM>{.name = std::move(name),
                                .flav = std::move(flav),
-                               .born = &MRSSM::matrixTree_ug_suLglbar};
+                               .born = &MRSSM::matrixTree_ug_suLglbar,
+                               .option = std::move(option)};
    };
-   return {ch("qg->sqLglbar", q), ch("qg->sqRgl", q),
-           ch("qbarg->sqLdaggergl", qbar), ch("qbarg->sqRdaggerglbar", qbar)};
+   return {ch("qg->sqLglbar", q, "qg_sqLglbar"), ch("qg->sqRgl", q, "qg_sqRgl"),
+           ch("qbarg->sqLdaggergl", qbar, "qbarg_sqLdaggergl"),
+           ch("qbarg->sqRdaggerglbar", qbar, "qbarg_sqRdaggerglbar")};
 }
 
 std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess p, bool nlo,

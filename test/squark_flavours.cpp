@@ -1,7 +1,7 @@
 // The flavour weights of the channel lists against an explicit enumeration of
 // the partonic reactions: all initial states with both beam orderings, all
 // final states with the squarks of the first n flavours that conserve the
-// flavours, for n = 1 to 5.
+// flavours, for n = 1 to 5. Also: the names of the channels for --subprocess.
 
 #include "channel_lists.hpp"
 #include "models/MRSSM_channels.hpp"
@@ -9,7 +9,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -235,4 +237,36 @@ TEST(SquarkFlavours, OneToFive) {
       EXPECT_THROW(mssm_channels(MSSMPairProcess::sqsqdagger, n),
                    std::invalid_argument);
    }
+}
+
+// the names for --subprocess need no quotes in a shell and are unique
+template <class Channels> void check_options(Channels const &channels) {
+   std::set<std::string> options;
+   for (auto const &ch : channels) {
+      EXPECT_FALSE(ch.option.empty()) << ch.name;
+      EXPECT_TRUE(std::ranges::all_of(ch.option, [](unsigned char c) {
+         return std::isalnum(c) || c == '_';
+      })) << ch.option;
+      EXPECT_TRUE(options.insert(ch.option).second) << ch.option;
+   }
+}
+
+TEST(ChannelNames, PlainAndUnique) {
+   for (bool nlo : {false, true}) {
+      for (auto p :
+           {MRSSMPairProcess::suLsuR, MRSSMPairProcess::suLsuLdagger,
+            MRSSMPairProcess::sqsqdagger, MRSSMPairProcess::sqLsqR,
+            MRSSMPairProcess::sqLsqR_w_cc, MRSSMPairProcess::glglbar}) {
+         check_options(mrssm_channels(p, nlo, n_quarks));
+      }
+   }
+   for (auto p : {MSSMPairProcess::suLsuR, MSSMPairProcess::susu,
+                  MSSMPairProcess::suLsuLdagger, MSSMPairProcess::sqsqdagger,
+                  MSSMPairProcess::sqsq, MSSMPairProcess::glgl}) {
+      check_options(mssm_channels(p, n_quarks));
+   }
+   check_options(mrssm_squark_gluino_lo(n_quarks));
+   check_options(mssm_squark_gluino_lo(n_quarks));
+   check_options(squark_gluino_channels(SquarkGluinoMEs<MRSSM>{}, n_quarks));
+   check_options(squark_gluino_channels(SquarkGluinoMEs<MSSM>{}, n_quarks));
 }

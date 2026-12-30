@@ -68,7 +68,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuLdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuLdaggerg},
+       .option = "qqbar_sqsqdagger"},
       // q_i qbar_i -> sq_iL sq_iR*, sq_iR sq_iL* (t-channel gluino, Majorana
       // mass insertion)
       {.name = "qqbar->sqLsqR*(+g)",
@@ -79,7 +80,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuRdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuRdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuRdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuRdaggerg},
+       .option = "qqbar_sqLsqRdagger"},
       // q_i qbar_i -> sq_j sq_j*, j != i (s-channel gluon), LL* and RR*
       {.name = "qqbar->sq'sq'*(+g)",
        .flav = qqbar([&](int i) { return 2 * (in(i) ? n_other : nsq); }),
@@ -89,7 +91,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_ddbar_suLsuLdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_ddbar_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_ddbar_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_ddbar_suLsuLdaggerg},
+       .option = "qqbar_sqpsqpdagger"},
       // q_i qbar_j -> sq_i sq_j*, i != j (t-channel gluino), LL* and RR*
       {.name = "qq'bar->sqsq'*(+g)",
        .flav = qqpbar,
@@ -99,7 +102,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_udbar_suLsdLdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_udbar_suLsdLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_udbar_suLsdLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_udbar_suLsdLdaggerg},
+       .option = "qqpbar_sqsqpdagger"},
       // q_i qbar_j -> sq_iL sq_jR*, sq_iR sq_jL*, i != j
       {.name = "qq'bar->sqLsq'R*(+g)",
        .flav = qqpbar,
@@ -109,7 +113,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_udbar_suLsdRdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_udbar_suLsdRdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_udbar_suLsdRdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_udbar_suLsdRdaggerg},
+       .option = "qqpbar_sqLsqpRdagger"},
       // g g -> sq sq*, all flavours, L and R
       {.name = "gg->sqsq*(+g)",
        .flav = {{21, 21, 2 * nsq}},
@@ -118,7 +123,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .soft = &MSSM::matrixSoft_gg_suLsuLdaggerg_finite,
        .kernels = {{{SplittingKernel::Pgg, &MSSM::matrixTree_gg_suLsuLdagger},
                     {SplittingKernel::Pgg, &MSSM::matrixTree_gg_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_gg_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_gg_suLsuLdaggerg},
+       .option = "gg_sqsqdagger"},
       // g q_i -> sq_i sq_i* q_i, LL* and RR*: the gluon splits into the qbar_i
       // of
       // q_i qbar_i -> sq_i sq_i*, or q_i emits the gluon of g g -> sq_i sq_i*;
@@ -132,7 +138,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsuLdaggeru,
                 .dr = &MSSM::matrixHard_gu_suLsuLdaggeru_DR,
                 .ds = &MSSM::matrixHard_gu_suLsuLdaggeru_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsuLdaggeru_DS_res45},
+       .option = "gq_sqsqdaggerq"},
       // g q_i -> sq_iL sq_iR* q_i and sq_iR sq_iL* q_i
       {.name = "gq->sqLsqR*q",
        .flav = gq([&](int i) { return in(i) ? 2 : 0; }),
@@ -142,7 +149,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsuRdaggeru,
                 .dr = &MSSM::matrixHard_gu_suLsuRdaggeru_DR,
                 .ds = &MSSM::matrixHard_gu_suLsuRdaggeru_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsuRdaggeru_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsuRdaggeru_DS_res45},
+       .option = "gq_sqLsqRdaggerq"},
       // g q_i -> sq_j sq_j* q_i, j != i, LL* and RR*: from q_i qbar_i -> sq_j
       // sq_j*
       // and g g -> sq_j sq_j*
@@ -151,7 +159,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .kernels = {{{SplittingKernel::Pqg,
                      &MSSM::matrixTree_ddbar_suLsuLdagger},
                     {SplittingKernel::Pgq, &MSSM::matrixTree_gg_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_gd_suLsuLdaggerd}},
+       .hard = {.no_dr = &MSSM::matrixHard_gd_suLsuLdaggerd},
+       .option = "gq_sqpsqpdaggerq"},
       // g q_i -> sq_i sq_j* q_j, j != i, LL* and RR*: the gluon splits into the
       // qbar_j of q_i qbar_j -> sq_i sq_j*; an on-shell gluino in s45
       {.name = "gq->sqsq'*q'",
@@ -162,7 +171,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsdLdaggerd,
                 .dr = &MSSM::matrixHard_gu_suLsdLdaggerd_DR,
                 .ds = &MSSM::matrixHard_gu_suLsdLdaggerd_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsdLdaggerd_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsdLdaggerd_DS_res45},
+       .option = "gq_sqsqpdaggerqp"},
       // g q_i -> sq_iL sq_jR* q_j and sq_iR sq_jL* q_j, j != i
       {.name = "gq->sqLsq'R*q'",
        .flav = gq([&](int i) { return in(i) ? 2 * n_other : 0; }),
@@ -172,7 +182,8 @@ std::vector<NLOChannel<MSSM>> squark_antisquark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsdRdaggerd,
                 .dr = &MSSM::matrixHard_gu_suLsdRdaggerd_DR,
                 .ds = &MSSM::matrixHard_gu_suLsdRdaggerd_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsdRdaggerd_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsdRdaggerd_DS_res45},
+       .option = "gq_sqLsqpRdaggerqp"},
    };
 }
 
@@ -209,7 +220,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .soft = &MSSM::matrixSoft_uu_suLsuLg_finite,
        .kernels = {{{SplittingKernel::Pqq, &MSSM::matrixTree_uu_suLsuL},
                     {SplittingKernel::Pqq, &MSSM::matrixTree_uu_suLsuL}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uu_suLsuLg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uu_suLsuLg},
+       .option = "qq_sqsq"},
       // q_i q_i -> sq_iL sq_iR
       {.name = "qq->sqLsqR(+g)",
        .flav = qq(1),
@@ -218,7 +230,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .soft = &MSSM::matrixSoft_uu_suLsuRg_finite,
        .kernels = {{{SplittingKernel::Pqq, &MSSM::matrixTree_uu_suLsuR},
                     {SplittingKernel::Pqq, &MSSM::matrixTree_uu_suLsuR}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uu_suLsuRg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uu_suLsuRg},
+       .option = "qq_sqLsqR"},
       // q_i q_j -> sq_iL sq_jL and sq_iR sq_jR, i != j
       {.name = "qq'->sqsq'(+g)",
        .flav = qqp,
@@ -227,7 +240,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .soft = &MSSM::matrixSoft_ud_suLsdLg_finite,
        .kernels = {{{SplittingKernel::Pqq, &MSSM::matrixTree_ud_suLsdL},
                     {SplittingKernel::Pqq, &MSSM::matrixTree_ud_suLsdL}}},
-       .hard = {.no_dr = &MSSM::matrixHard_ud_suLsdLg}},
+       .hard = {.no_dr = &MSSM::matrixHard_ud_suLsdLg},
+       .option = "qqp_sqsqp"},
       // q_i q_j -> sq_iL sq_jR and sq_iR sq_jL, i != j
       {.name = "qq'->sqLsq'R(+g)",
        .flav = qqp,
@@ -236,7 +250,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .soft = &MSSM::matrixSoft_ud_suLsdRg_finite,
        .kernels = {{{SplittingKernel::Pqq, &MSSM::matrixTree_ud_suLsdR},
                     {SplittingKernel::Pqq, &MSSM::matrixTree_ud_suLsdR}}},
-       .hard = {.no_dr = &MSSM::matrixHard_ud_suLsdRg}},
+       .hard = {.no_dr = &MSSM::matrixHard_ud_suLsdRg},
+       .option = "qqp_sqLsqpR"},
       // g q_i -> sq_i sq_i qbar_i, LL and RR: the gluon splits into the second
       // q_i of q_i q_i -> sq_i sq_i; on-shell gluinos in s35 and s45
       {.name = "gq->sqsqqbar",
@@ -247,7 +262,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
                 .dr = &MSSM::matrixHard_gu_suLsuLubar_DR,
                 .ds = &MSSM::matrixHard_gu_suLsuLubar_DS,
                 .ds_res35 = &MSSM::matrixHard_gu_suLsuLubar_DS_res35,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsuLubar_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsuLubar_DS_res45},
+       .option = "gq_sqsqqbar"},
       // g q_i -> sq_iL sq_iR qbar_i
       {.name = "gq->sqLsqRqbar",
        .flav = gq_in(1),
@@ -257,7 +273,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
                 .dr = &MSSM::matrixHard_gu_suLsuRubar_DR,
                 .ds = &MSSM::matrixHard_gu_suLsuRubar_DS,
                 .ds_res35 = &MSSM::matrixHard_gu_suLsuRubar_DS_res35,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsuRubar_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsuRubar_DS_res45},
+       .option = "gq_sqLsqRqbar"},
       // g q_i -> sq_i sq_j qbar_j, j != i, LL and RR: the gluon splits into the
       // q_j of q_i q_j -> sq_i sq_j; an on-shell gluino in s45
       {.name = "gq->sqsq'qbar'",
@@ -267,7 +284,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsdLdbar,
                 .dr = &MSSM::matrixHard_gu_suLsdLdbar_DR,
                 .ds = &MSSM::matrixHard_gu_suLsdLdbar_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsdLdbar_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsdLdbar_DS_res45},
+       .option = "gq_sqsqpqbarp"},
       // g q_i -> sq_iL sq_jR qbar_j and sq_iR sq_jL qbar_j, j != i
       {.name = "gq->sqLsq'Rqbar'",
        .flav = gq_in(2 * (nsq - 1)),
@@ -276,7 +294,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsdRdbar,
                 .dr = &MSSM::matrixHard_gu_suLsdRdbar_DR,
                 .ds = &MSSM::matrixHard_gu_suLsdRdbar_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsdRdbar_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsdRdbar_DS_res45},
+       .option = "gq_sqLsqpRqbarp"},
    };
 }
 
@@ -286,8 +305,8 @@ std::vector<NLOChannel<MSSM>> squark_squark(int nsq) {
 std::vector<NLOChannel<MSSM>> up_squark_pair(bool lr_only) {
    std::vector<NLOChannel<MSSM>> result;
    for (auto ch : squark_squark(2)) {
-      const bool lr = ch.name == "qq->sqLsqR(+g)" || ch.name == "gq->sqLsqRqbar";
-      const bool same = ch.name == "qq->sqsq(+g)" || ch.name == "gq->sqsqqbar";
+      const bool lr = ch.option == "qq_sqLsqR" || ch.option == "gq_sqLsqRqbar";
+      const bool same = ch.option == "qq_sqsq" || ch.option == "gq_sqsqqbar";
       if (!lr && (lr_only || !same)) {
          continue;
       }
@@ -313,7 +332,8 @@ std::vector<NLOChannel<MSSM>> gluino_pair() {
        .soft = &MSSM::matrixSoft_uubar_glglg_finite,
        .kernels = {{{SplittingKernel::Pqq, &MSSM::matrixTree_uubar_glgl},
                     {SplittingKernel::Pqq, &MSSM::matrixTree_uubar_glgl}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uubar_glglg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uubar_glglg},
+       .option = "qqbar_glgl"},
       {.name = "gg->glgl(+g)",
        .flav = {{21, 21, 1}},
        .born = &MSSM::matrixTree_gg_glgl,
@@ -321,7 +341,8 @@ std::vector<NLOChannel<MSSM>> gluino_pair() {
        .soft = &MSSM::matrixSoft_gg_glglg_finite,
        .kernels = {{{SplittingKernel::Pgg, &MSSM::matrixTree_gg_glgl},
                     {SplittingKernel::Pgg, &MSSM::matrixTree_gg_glgl}}},
-       .hard = {.no_dr = &MSSM::matrixHard_gg_glglg}},
+       .hard = {.no_dr = &MSSM::matrixHard_gg_glglg},
+       .option = "gg_glgl"},
       // g q -> gl gl q: on-shell squarks in s35 and s45 (g q -> sq gl, sq -> gl
       // q)
       {.name = "gq->glglq",
@@ -332,7 +353,8 @@ std::vector<NLOChannel<MSSM>> gluino_pair() {
                 .dr = &MSSM::matrixHard_gu_glglu_DR,
                 .ds = &MSSM::matrixHard_gu_glglu_DS,
                 .ds_res35 = &MSSM::matrixHard_gu_glglu_DS_res35,
-                .ds_res45 = &MSSM::matrixHard_gu_glglu_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_glglu_DS_res45},
+       .option = "gq_glglq"},
    };
 }
 
@@ -348,7 +370,8 @@ std::vector<NLOChannel<MSSM>> suL_suLdagger() {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuLdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_uubar_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_uubar_suLsuLdaggerg},
+       .option = "uubar_suLsuLdagger"},
       {.name = "qqbar->suLsuL*(+g), q!=u",
        .flav = qqbar(not_u),
        .born = &MSSM::matrixTree_ddbar_suLsuLdagger,
@@ -357,7 +380,8 @@ std::vector<NLOChannel<MSSM>> suL_suLdagger() {
        .kernels =
           {{{SplittingKernel::Pqq, &MSSM::matrixTree_ddbar_suLsuLdagger},
             {SplittingKernel::Pqq, &MSSM::matrixTree_ddbar_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_ddbar_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_ddbar_suLsuLdaggerg},
+       .option = "ddbar_suLsuLdagger"},
       {.name = "gg->suLsuL*(+g)",
        .flav = {{21, 21, 1}},
        .born = &MSSM::matrixTree_gg_suLsuLdagger,
@@ -365,13 +389,15 @@ std::vector<NLOChannel<MSSM>> suL_suLdagger() {
        .soft = &MSSM::matrixSoft_gg_suLsuLdaggerg_finite,
        .kernels = {{{SplittingKernel::Pgg, &MSSM::matrixTree_gg_suLsuLdagger},
                     {SplittingKernel::Pgg, &MSSM::matrixTree_gg_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_gg_suLsuLdaggerg}},
+       .hard = {.no_dr = &MSSM::matrixHard_gg_suLsuLdaggerg},
+       .option = "gg_suLsuLdagger"},
       {.name = "gq->suLsuL*q, q!=u",
        .flav = gq([&](int i) { return not_u(i); }),
        .kernels = {{{SplittingKernel::Pqg,
                      &MSSM::matrixTree_ddbar_suLsuLdagger},
                     {SplittingKernel::Pgq, &MSSM::matrixTree_gg_suLsuLdagger}}},
-       .hard = {.no_dr = &MSSM::matrixHard_gd_suLsuLdaggerd}},
+       .hard = {.no_dr = &MSSM::matrixHard_gd_suLsuLdaggerd},
+       .option = "gq_suLsuLdaggerq"},
       {.name = "gu->suLsuL*u",
        .flav = {{21, 2, 2}, {21, -2, 2}},
        .kernels = {{{SplittingKernel::Pqg,
@@ -380,7 +406,8 @@ std::vector<NLOChannel<MSSM>> suL_suLdagger() {
        .hard = {.no_dr = &MSSM::matrixHard_gu_suLsuLdaggeru,
                 .dr = &MSSM::matrixHard_gu_suLsuLdaggeru_DR,
                 .ds = &MSSM::matrixHard_gu_suLsuLdaggeru_DS,
-                .ds_res45 = &MSSM::matrixHard_gu_suLsuLdaggeru_DS_res45}},
+                .ds_res45 = &MSSM::matrixHard_gu_suLsuLdaggeru_DS_res45},
+       .option = "gu_suLsuLdaggeru"},
    };
 }
 
@@ -416,6 +443,8 @@ std::vector<NLOChannel<MSSM>> mssm_squark_gluino_lo(int n_squark_flavours) {
       flav.push_back({i, 21, 2 * 2});
       flav.push_back({-i, 21, 2 * 2});
    }
-   return {
-      {.name = "qg->sqgl", .flav = flav, .born = &MSSM::matrixTree_ug_suLgl}};
+   return {{.name = "qg->sqgl",
+            .flav = flav,
+            .born = &MSSM::matrixTree_ug_suLgl,
+            .option = "qg_sqgl"}};
 }
