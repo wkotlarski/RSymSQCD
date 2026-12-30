@@ -24,7 +24,6 @@ if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set (CMAKE_BUILD_TYPE "${default_build_type}")
 endif()
 
-string(REGEX REPLACE "-g" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}" )
 string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O1")
 
 # processor specific optimizations

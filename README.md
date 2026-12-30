@@ -67,7 +67,7 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | `COLLIER_ROOT` | | installation directory of Collier |
 | `ENABLE_LOOPTOOLS` | `AUTO` | build in LoopTools: `AUTO`, `ON` or `OFF`, see below |
 | `LOOPTOOLS_ROOT` | | installation directory of LoopTools |
-| `CMAKE_BUILD_TYPE` | `Release` | build type: `Release` (`-O3`), `RelWithDebInfo` (`-O2` and debugging symbols) or `Debug` (`-O1` and more compiler warnings, for development) |
+| `CMAKE_BUILD_TYPE` | `Release` | build type: `Release` (`-O3`), `RelWithDebInfo` (`-O2` and debugging symbols) or `Debug` (`-O1`, debugging symbols and more compiler warnings, for development) |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
 | `ENABLE_TESTS` | `OFF` | build the tests |
 | `ENABLE_COVERAGE` | `OFF` | for developers: measure the test coverage (Clang or GCC) |
