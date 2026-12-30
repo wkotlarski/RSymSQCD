@@ -480,7 +480,7 @@ target_link_libraries(Sgluons_matrix_elements GTest::gtest GTest::gtest_main Sgl
 add_test("Sgluons matrix elements" Sgluons_matrix_elements)
 
 # with both loop libraries: the tests with virtual matrix elements above use LoopTools, here again with Collier
-if(ENABLE_COLLIER AND ENABLE_LOOPTOOLS)
+if(WITH_COLLIER AND WITH_LOOPTOOLS)
    foreach(t
          "MRSSM virtual matrix elements:MRSSM_virtual_matrix_elements"
          "MRSSM matrix elements:MRSSM_matrix_elements"
@@ -512,7 +512,7 @@ add_test(NAME "default loop library"
    COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_suLsuR/pp_suLsuR_BMP1_LO.ini
       --output=default_loop_library)
 set_tests_properties("default loop library" PROPERTIES
-   PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${ENABLE_COLLIER}>,Collier,LoopTools>")
+   PASS_REGULAR_EXPRESSION "Loop library: $<IF:$<BOOL:${WITH_COLLIER}>,Collier,LoopTools>")
 
 # an output file that can't be written is reported before the calculation
 add_test(NAME "output file that can't be written"
@@ -523,7 +523,7 @@ set_tests_properties("output file that can't be written" PROPERTIES
    FAIL_REGULAR_EXPRESSION "Loop library")
 
 # LoopTools loses its accuracy for sgluons much heavier than the gluino
-if(ENABLE_LOOPTOOLS)
+if(WITH_LOOPTOOLS)
    add_test(NAME "warning about LoopTools for heavy sgluons"
       COMMAND RSymSQCD ${CMAKE_SOURCE_DIR}/test/run_cards/MRSSM/pp_glglbar/pp_glglbar_BMP1_DR.ini --set=technical.loop_library=LoopTools
          --set=masses.pseudoscalar_sgluon=1e6 --list-subprocesses)

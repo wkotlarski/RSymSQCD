@@ -47,7 +47,7 @@ With g++ or libstdc++ 9 and 10 use Threading Building Blocks 2020, newer version
 
 For example, with Collier:
 ```console
-cmake -Bbuild -DCUBA_ROOT=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF_ROOT=YOUR_LHAPDF_LOCATION/LHAPDF -DENABLE_COLLIER=On -DCOLLIER_ROOT=YOUR_COLLIER_LOCATION/COLLIER-1.2.10 -DENABLE_LOOPTOOLS=Off
+cmake -Bbuild -DCUBA_ROOT=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF_ROOT=YOUR_LHAPDF_LOCATION/LHAPDF -DCOLLIER_ROOT=YOUR_COLLIER_LOCATION/COLLIER-1.2.10
 cmake --build build
 ```
 or with LoopTools:
@@ -62,9 +62,9 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | --- | --- | --- |
 | `CUBA_ROOT` | | installation directory of Cuba |
 | `LHAPDF_ROOT` | | installation directory of LHAPDF |
-| `ENABLE_COLLIER` | `OFF` | build in Collier (recommended; needs a Fortran compiler) |
+| `ENABLE_COLLIER` | `AUTO` | build in Collier (recommended; needs a Fortran compiler): `AUTO`, `ON` or `OFF`, see below |
 | `COLLIER_ROOT` | | installation directory of Collier |
-| `ENABLE_LOOPTOOLS` | `ON` | build in LoopTools; can be switched off if Collier is built in |
+| `ENABLE_LOOPTOOLS` | `AUTO` | build in LoopTools: `AUTO`, `ON` or `OFF`, see below |
 | `LOOPTOOLS_ROOT` | | installation directory of LoopTools |
 | `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
@@ -73,6 +73,10 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | `ENABLE_WERROR` | `OFF` | for developers: more warnings, treated as errors |
 
 The directories are needed only for libraries that aren't in a standard location, and can also be set as environment variables of the same names.
+
+By default (`AUTO`) RSymSQCD is built with each of the two libraries for the one-loop integrals, Collier and LoopTools, that is found; at least one is needed.
+If `COLLIER_ROOT` or `LOOPTOOLS_ROOT` is set, that library has to be there, otherwise CMake stops with an error.
+`ON` always requires the library, `OFF` never uses it, even if its directory is given.
 
 #### Collier or LoopTools?
 
