@@ -63,7 +63,7 @@ in a scratch directory, since FORM leaves temporary files.
 | soft limit | `generate_soft_eikonal.wl <Model> <nr>` (from colour-correlated Borns), then `partial_fraction_soft.wl`, then `integrate_soft.wl` |
 | real emission | `generate_hard.wl <Model> <nr> <NoDR\|DR\|DS\|DRgl\|DSgl>`, then `optimize_hard.py <files>` |
 
-The numbers of the processes are listed at the top of each script; they differ between the scripts. The models are `ancillary/models/<Model>.mod`. The directories `MRSSMQCD_UFO` and `MRSSMQCD_NLO` (with counterterms) next to them are UFO models of the MRSSM for the comparison with MadGraph (Python 3).
+The numbers of the processes are listed at the top of each script; they differ between the scripts. The models are `ancillary/models/<Model>.mod`. The directory `MRSSMQCD_UFO` next to them is a UFO model of the MRSSM for the comparison with MadGraph (Python 3).
 
 ### Size and speed
 
