@@ -351,6 +351,18 @@ Single channels, MG5_aMC patched vs RSymSQCD: gg only at m_O = 300 GeV 83507(15)
 48.45(2) vs 48.42; q q̄ only at 1 TeV 5.426(2) vs 5.427(2). The same bug affected the Dirac gluino pair: gg only at
 m_g̃ = 500 GeV 47090(19) vs 47117(70) fb after the fix.
 
+## Four squark flavours (squark_flavours = 4) vs MadGraph samples without sbottoms
+
+MRSSM, NLO, 13 TeV, MSHT20nlo_as118, m_q̃ = 1.7, m_g̃ = 2.5, m_O = 5 TeV, μ = average mass, in fb (2026-12-30). MadGraph 2.9.27 (five flavours, setup as above), events with sbottoms removed:
+
+| process | RSymSQCD, 5 | RSymSQCD, 4 | MG5_aMC, 4 |
+| --- | --- | --- | --- |
+| q̃L q̃R + c.c. | 1.7695(11) | 1.7623(11) | 1.765 |
+| q̃ q̃* | 0.77609(52) | 0.64799(42) | 0.648 |
+| q̃ g̃ + c.c. | 1.6892(15) | 1.6838(15) | 1.684 |
+
+The flavour weights for 1 to 5 flavours are compared with an enumeration of the partonic reactions in `test/squark_flavours.cpp` (MRSSM and MSSM).
+
 ## Squark masses with equal cross sections in the MSSM and the MRSSM vs 1907.11641
 
 Fig. 5 of 1907.11641 (tree level, according to its notebook; 13 TeV, first two generations) against RSymSQCD at LO (MMHT2014lo68cl, μ = m_q̃; the flavour weights of the gg and q q̄ → q̃′ q̃′*

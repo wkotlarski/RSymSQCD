@@ -319,8 +319,8 @@ RunCard read_run_card(boost::property_tree::ptree const &card) {
       r.error("process.model = " + c.model + ": MRSSM, MSSM or Sgluons");
    }
    if (r.has("process.squark_flavours")) {
-      if (c.model != "MSSM") {
-         r.error("process.squark_flavours is only for the MSSM");
+      if (c.model == "Sgluons") {
+         r.error("process.squark_flavours is only for the MRSSM and the MSSM");
       } else if (auto n = r.integer("process.squark_flavours", false)) {
          if (*n < 1 || *n > 5) {
             r.error("process.squark_flavours must be 1 to 5");

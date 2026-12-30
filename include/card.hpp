@@ -52,7 +52,7 @@ enum class Scheme {
 ///
 ///   [collider]   sqrt_s, pdf, mu_r, mu_f
 ///   [process]    model (MRSSM, MSSM, Sgluons), process, order (LO, NLO),
-///                squark_flavours (MSSM only, optional, default 5)
+///                squark_flavours (MRSSM, MSSM; optional, default 5)
 ///   [masses]     MRSSM: squarks, gluino, top, pseudoscalar_sgluon;
 ///                MSSM: squarks, gluino, top; Sgluons: sgluon, top
 ///   [technical]  optional: delta_s (1e-5), delta_c (1e-6), scheme (DS),

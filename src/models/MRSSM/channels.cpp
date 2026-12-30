@@ -10,18 +10,23 @@
 // beam orderings where the entry stands for both, and the flavours with the
 // same matrix element. With a Dirac gluino, q q -> squark pair gives only sqL
 // sqR, and the t- and u-channel don't interfere for massless quarks: the uu ->
-// suL suR matrix elements serve all q q' (VALIDATION.md).
+// suL suR matrix elements serve all q q' (VALIDATION.md). The final state has
+// the squarks of the first nsq flavours d, u, s, c, b, the initial state all
+// five quark flavours.
 
 namespace {
 
 using Flav = std::vector<std::array<int, 3>>;
 using Channels = std::vector<NLOChannel<MRSSM>>;
 
+constexpr int n_quarks = 5;
+
 // q_i q_i (weight 1) and q_i q_j, j < i (weight 2: both beam orderings, and
-// with sqL sqR' and sqR sqL'); with cc also the antiquarks
-Flav qq(bool cc) {
+// with sqL sqR' and sqR sqL') of the flavours 1 to nsq; with cc also the
+// antiquarks
+Flav qq(int nsq, bool cc) {
    Flav f;
-   for (int i = 1; i <= 5; ++i) {
+   for (int i = 1; i <= nsq; ++i) {
       f.push_back({i, i, 1});
       if (cc) {
          f.push_back({-i, -i, 1});
@@ -36,32 +41,38 @@ Flav qq(bool cc) {
    return f;
 }
 
-// g q for the quarks (and antiquarks, alternating, if cc) of flavours 1 to 5
-Flav gq(int w, bool cc) {
+// g q for the quarks (and antiquarks, alternating, if cc) of each flavour i,
+// weight w(i)
+template <class W> Flav gq(W w, bool cc) {
    Flav f;
-   for (int i = 1; i <= 5; ++i) {
-      f.push_back({21, i, w});
-      if (cc) {
-         f.push_back({21, -i, w});
+   for (int i = 1; i <= n_quarks; ++i) {
+      if (const int wi = w(i); wi > 0) {
+         f.push_back({21, i, wi});
+         if (cc) {
+            f.push_back({21, -i, wi});
+         }
       }
    }
    return f;
 }
 
-// q qbar of flavours 1 to 5 (both beam orderings in w)
-Flav qqbar(int w) {
+// q qbar for each quark flavour i, weight w(i) (with both beam orderings)
+template <class W> Flav qqbar(W w) {
    Flav f;
-   for (int i = 1; i <= 5; ++i) {
-      f.push_back({i, -i, w});
+   for (int i = 1; i <= n_quarks; ++i) {
+      if (const int wi = w(i); wi > 0) {
+         f.push_back({i, -i, wi});
+      }
    }
    return f;
 }
 
-// q_i qbar_j, i != j: t-channel gluino only (weight 2 for L/R, 2 for the beams)
-Flav qqpbar() {
+// q_i qbar_j -> sq_i sq_j*, i != j: t-channel gluino only (weight 2 for L/R, 2
+// for the beams)
+Flav qqpbar(int nsq) {
    Flav f;
-   for (int i = 1; i <= 5; ++i) {
-      for (int j = 1; j <= 5; ++j) {
+   for (int i = 1; i <= nsq; ++i) {
+      for (int j = 1; j <= nsq; ++j) {
          if (j != i) {
             f.push_back({i, -j, 2 * 2});
          }
@@ -181,18 +192,20 @@ Channels suLsuR(bool nlo) {
            gu_suLsuRubar("gu->suLsuRubar", {{21, 2, 2}}, "gu_suLsuRubar")};
 }
 
-Channels sqLsqR(bool nlo, bool cc) {
+Channels sqLsqR(bool nlo, bool cc, int nsq) {
    const std::string suffix = cc ? "+cc" : "";
    const std::string opt_suffix = cc ? "_cc" : "";
    if (!nlo) {
-      return {
-         uu_suLsuR("qq->sqLsqR" + suffix, qq(cc), "qq_sqLsqR" + opt_suffix)};
+      return {uu_suLsuR("qq->sqLsqR" + suffix, qq(nsq, cc),
+                        "qq_sqLsqR" + opt_suffix)};
    }
    return {
-      uu_suLsuR("qq->sqLsqR(+g)" + suffix, qq(cc), "qq_sqLsqR" + opt_suffix),
-      // 5 flavours of g -> q qbar times the two beam orderings, as for the
+      uu_suLsuR("qq->sqLsqR(+g)" + suffix, qq(nsq, cc),
+                "qq_sqLsqR" + opt_suffix),
+      // nsq flavours of g -> q qbar times the two beam orderings, as for the
       // quarks of the +cc list (cc only adds the antiquark entries)
-      gu_suLsuRubar("gq->sqLsqRqbar" + suffix, gq(2 * 5, cc),
+      gu_suLsuRubar("gq->sqLsqRqbar" + suffix,
+                    gq([nsq](int i) { return i <= nsq ? 2 * nsq : 0; }, cc),
                     "gq_sqLsqRqbar" + opt_suffix)};
 }
 
@@ -232,25 +245,31 @@ Channels suLsuLdagger(bool nlo) {
       gubar};
 }
 
-Channels sqsqdagger(bool nlo) {
-   // 4 (squark flavours) * 2 (pp symmetry) * 2 (L and R squarks)
-   const Flav qqbar_other = qqbar(2 * 4 * 2);
-   // 5 squark flavours * (L + R)
-   const Flav gg{{21, 21, 2 * 5}};
+Channels sqsqdagger(bool nlo, int nsq) {
+   // all weights: 2 (pp symmetry) * 2 (L and R squarks) * number of flavours.
+   // Squarks of the flavour of the incoming quark i
+   auto same = [nsq](int i) { return i <= nsq ? 2 * 2 : 0; };
+   // squark pairs of the other flavours
+   auto other = [nsq](int i) { return 2 * 2 * (i <= nsq ? nsq - 1 : nsq); };
+   // a squark of the flavour i and an antisquark of another one
+   auto mixed = [nsq](int i) { return i <= nsq ? 2 * 2 * (nsq - 1) : 0; };
+   // squark flavours * (L + R)
+   const Flav gg{{21, 21, 2 * nsq}};
    if (!nlo) {
-      return {uubar_suLsuLdagger("qqbar->sqsq*", qqbar(4), "qqbar_sqsqdagger"),
-              {.name = "qq'bar->sqsq'*",
-               .flav = qqpbar(),
-               .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
-               .option = "qqpbar_sqsqpdagger"},
-              ddbar_suLsuLdagger("qqbar->sq'sq'*", qqbar_other,
-                                 "qqbar_sqpsqpdagger"),
-              gg_suLsuLdagger("gg->sqsq*", gg, "gg_sqsqdagger")};
+      return {
+         uubar_suLsuLdagger("qqbar->sqsq*", qqbar(same), "qqbar_sqsqdagger"),
+         {.name = "qq'bar->sqsq'*",
+          .flav = qqpbar(nsq),
+          .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
+          .option = "qqpbar_sqsqpdagger"},
+         ddbar_suLsuLdagger("qqbar->sq'sq'*", qqbar(other),
+                            "qqbar_sqpsqpdagger"),
+         gg_suLsuLdagger("gg->sqsq*", gg, "gg_sqsqdagger")};
    }
    return {
-      uubar_suLsuLdagger("qqbar->sqsq*(+g)", qqbar(4), "qqbar_sqsqdagger"),
+      uubar_suLsuLdagger("qqbar->sqsq*(+g)", qqbar(same), "qqbar_sqsqdagger"),
       {.name = "qq'bar->sqsq'*(+g)",
-       .flav = qqpbar(),
+       .flav = qqpbar(nsq),
        .born = &MRSSM::matrixTree_udbar_suLsdLdagger,
        .virt = &MRSSM::matrixVirt_udbar_suLsdLdagger,
        .soft = &MRSSM::matrixSoft_udbar_suLsdLdaggerg_finite,
@@ -258,18 +277,17 @@ Channels sqsqdagger(bool nlo) {
                     {Pqq, &MRSSM::matrixTree_udbar_suLsdLdagger}}},
        .hard = {.no_dr = &MRSSM::matrixHard_udbar_suLsdLdaggerg},
        .option = "qqpbar_sqsqpdagger"},
-      ddbar_suLsuLdagger("qqbar->sq'sq'*(+g)", qqbar_other,
+      ddbar_suLsuLdagger("qqbar->sq'sq'*(+g)", qqbar(other),
                          "qqbar_sqpsqpdagger"),
       gg_suLsuLdagger("gg->sqsq*(+g)", gg, "gg_sqsqdagger"),
-      // initial-state permutation x L+R squarks x 4 squark flavours
-      gd_suLsuLdaggerd("gq->sq'sq'*(+X)", gq(2 * 2 * 4, true),
+      gd_suLsuLdaggerd("gq->sq'sq'*(+X)", gq(other, true),
                        &MRSSM::matrixHard_gd_suLsuLdaggerd, "gq_sqpsqpdaggerq"),
-      gu_suLsuLdaggeru("gq->sqsq*(+X)", gq(2 * 2, true), "gq_sqsqdaggerq"),
+      gu_suLsuLdaggeru("gq->sqsq*(+X)", gq(same, true), "gq_sqsqdaggerq"),
       // g q -> sq sq'* q' (Born q qbar', the gluon splitting into q' qbar'):
       // g u -> suL sdL* d, an on-shell gluino in s45 (u g -> suL gl, gl -> sdL*
-      // d); initial-state permutation x L+R squarks x 4 flavours of q'
+      // d)
       {.name = "gq->sqsq'*(+X)+h.c.",
-       .flav = gq(2 * 2 * 4, true),
+       .flav = gq(mixed, true),
        .kernels = {{{Pqg, &MRSSM::matrixTree_udbar_suLsdLdagger},
                     {Pgq, nullptr}}},
        .hard = {.no_dr = &MRSSM::matrixHard_gu_suLsdLdaggerd,
@@ -281,9 +299,10 @@ Channels sqsqdagger(bool nlo) {
 
 // Dirac gluino pair: the uubar and gu matrix elements serve all flavours
 Channels glglbar(bool nlo) {
+   auto all = [](int) { return 2; }; // beam orderings
    if (!nlo) {
       return {{.name = "qqbar->glglbar",
-               .flav = qqbar(2),
+               .flav = qqbar(all),
                .born = &MRSSM::matrixTree_uubar_glglbar,
                .option = "qqbar_glglbar"},
               {.name = "gg->glglbar",
@@ -292,7 +311,7 @@ Channels glglbar(bool nlo) {
                .option = "gg_glglbar"}};
    }
    return {{.name = "qqbar->glglbar(+g)",
-            .flav = qqbar(2),
+            .flav = qqbar(all),
             .born = &MRSSM::matrixTree_uubar_glglbar,
             .virt = &MRSSM::matrixVirt_uubar_glglbar,
             .soft = &MRSSM::matrixSoft_uubar_glglbarg_finite,
@@ -314,7 +333,7 @@ Channels glglbar(bool nlo) {
            // -> gl glbar; on-shell squarks (g q -> sq glbar -> gl glbar q) if
            // heavier than the gluino
            {.name = "gq->glglbarq",
-            .flav = gq(2, true),
+            .flav = gq(all, true),
             .kernels = {{{Pqg, &MRSSM::matrixTree_uubar_glglbar},
                          {Pgq, &MRSSM::matrixTree_gg_glglbar}}},
             .hard = {.no_dr = &MRSSM::matrixHard_gu_glglbaru,
@@ -327,11 +346,11 @@ Channels glglbar(bool nlo) {
 
 } // namespace
 
-std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo() {
+std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo(int n_squark_flavours) {
    // u g -> suL glbar serves suR gl and the charge conjugates; both beam
    // orderings
    Flav q, qbar;
-   for (int i = 1; i <= 5; ++i) {
+   for (int i = 1; i <= n_squark_flavours; ++i) {
       q.push_back({i, 21, 2});
       qbar.push_back({-i, 21, 2});
    }
@@ -344,18 +363,23 @@ std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo() {
            ch("qbarg->sqLdaggergl", qbar), ch("qbarg->sqRdaggerglbar", qbar)};
 }
 
-std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess p, bool nlo) {
+std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess p, bool nlo,
+                                              int n_squark_flavours) {
+   if (n_squark_flavours < 1 || n_squark_flavours > n_quarks) {
+      throw std::invalid_argument(
+         "the number of squark flavours must be between 1 and 5");
+   }
    switch (p) {
    case MRSSMPairProcess::suLsuR:
       return suLsuR(nlo);
    case MRSSMPairProcess::sqLsqR:
-      return sqLsqR(nlo, false);
+      return sqLsqR(nlo, false, n_squark_flavours);
    case MRSSMPairProcess::sqLsqR_w_cc:
-      return sqLsqR(nlo, true);
+      return sqLsqR(nlo, true, n_squark_flavours);
    case MRSSMPairProcess::suLsuLdagger:
       return suLsuLdagger(nlo);
    case MRSSMPairProcess::sqsqdagger:
-      return sqsqdagger(nlo);
+      return sqsqdagger(nlo, n_squark_flavours);
    case MRSSMPairProcess::glglbar:
       return glglbar(nlo);
    }

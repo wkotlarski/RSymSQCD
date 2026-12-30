@@ -31,7 +31,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
   the benchmark points of the tests are in `test/run_cards/<Model>/<process>/`; `struct RunCard`, `read_run_card` in `src/card.cpp`, which rejects
   unknown sections/keys, malformed values and masses the model doesn't use, and reports all problems at once):
   `[collider]` sqrt_s, pdf (LHAPDF name), mu_r, mu_f; `[process]` model (MRSSM, MSSM, Sgluons), process, order (LO,
-  NLO), squark_flavours (MSSM, default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
+  NLO), squark_flavours (MRSSM, MSSM: final-state squarks of the first n of d, u, s, c, b; default 5); `[masses]` squarks, gluino, top, and pseudoscalar_sgluon (MRSSM, = m_O) or
   sgluon (Sgluons; no squarks, gluino); `[technical]` (optional) delta_s, delta_c (defaults 1e-5, 1e-6), scheme = DS
   (default) or DR, width_over_mass (Γ/m, only with DS, default 1e-3),
   loop_library = LoopTools or Collier (default: Collier if built in, else LoopTools); `[uncertainties]` (optional)

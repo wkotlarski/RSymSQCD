@@ -23,6 +23,6 @@ enum class MSSMPairProcess {
 std::vector<NLOChannel<MSSM>> mssm_channels(MSSMPairProcess, int n_squark_flavours);
 
 // squark + gluino at LO (at NLO: squark_gluino_channels in channel_lists.hpp)
-std::vector<NLOChannel<MSSM>> mssm_squark_gluino_lo();
+std::vector<NLOChannel<MSSM>> mssm_squark_gluino_lo(int n_squark_flavours);
 
 #endif // MSSM_CHANNELS_H_

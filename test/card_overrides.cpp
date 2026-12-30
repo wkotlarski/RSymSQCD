@@ -196,10 +196,13 @@ TEST(RunCard, LoopLibrary) {
              std::string::npos);
 }
 
-TEST(RunCard, SquarkFlavoursOnlyInTheMSSM) {
+TEST(RunCard, SquarkFlavoursNotForSgluons) {
    std::string card = mrssm_card;
    card.insert(card.find("order = NLO\n"), "squark_flavours = 4\n");
-   EXPECT_NE(error_of(card).find("only for the MSSM"), std::string::npos);
+   EXPECT_EQ(read_run_card(parse(card)).squark_flavours, 4);
+   EXPECT_NE(error_of("[process]\nmodel = Sgluons\nsquark_flavours = 4\n")
+                .find("only for the MRSSM and the MSSM"),
+             std::string::npos);
    const auto c = read_run_card(
       parse("[collider]\nsqrt_s = 13e3\npdf = X\nmu_r = 1\nmu_f = 1\n"
             "[process]\nmodel = MSSM\nprocess = pp_sqsq+cc\norder = "

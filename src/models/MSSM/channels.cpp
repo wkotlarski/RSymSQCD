@@ -408,11 +408,11 @@ std::vector<NLOChannel<MSSM>> mssm_channels(MSSMPairProcess process, int n_squar
    throw std::invalid_argument("unknown MSSM process");
 }
 
-std::vector<NLOChannel<MSSM>> mssm_squark_gluino_lo() {
+std::vector<NLOChannel<MSSM>> mssm_squark_gluino_lo(int n_squark_flavours) {
    // q g -> sq gl and the charge conjugate, L and R squarks, both beam
    // orderings
    Flav flav;
-   for (int i = 1; i <= n_quarks; ++i) {
+   for (int i = 1; i <= n_squark_flavours; ++i) {
       flav.push_back({i, 21, 2 * 2});
       flav.push_back({-i, 21, 2 * 2});
    }

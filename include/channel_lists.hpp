@@ -86,10 +86,12 @@ squark_gluino_hard(Model const &model, Parameters const &params,
 // have the same matrix elements but antiquarks for quarks in the initial state:
 // their own flavour entries, except for q qbar (and g g), where CP maps the
 // conjugate onto the same initial state with the beams swapped. A factor 2 for
-// the swapped beams where the two partons differ.
+// the swapped beams where the two partons differ. The final state has the
+// squarks of the first nsq flavours d, u, s, c, b, the initial state all five
+// quark flavours.
 template <class Model>
 std::vector<NLOChannel<Model>>
-squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
+squark_gluino_channels(SquarkGluinoMEs<Model> const &m, int nsq) {
    using Flav = std::vector<std::array<int, 3>>;
    constexpr int nLR = 2;
    constexpr auto Pqq = SplittingKernel::Pqq;
@@ -97,26 +99,24 @@ squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
    constexpr auto Pqg = SplittingKernel::Pqg;
    constexpr auto Pgq = SplittingKernel::Pgq;
    Flav qg, qqbar, qpqpbar, qq, qqp, qqpbar;
-   for (int i : {1, 2, 3, 4, 5}) {
+   constexpr int n_quarks = 5;
+   for (int i = 1; i <= n_quarks; ++i) {
+      // a squark of one of the other flavours
+      if (const int n_other = i <= nsq ? nsq - 1 : nsq; n_other > 0) {
+         qpqpbar.push_back({i, -i, n_other * 2 * 2 * nLR});
+      }
+   }
+   // the squark has the flavour i
+   for (int i = 1; i <= nsq; ++i) {
       qg.push_back({i, 21, 2 * nLR});
       qg.push_back({-i, 21, 2 * nLR});
       qqbar.push_back({i, -i, 2 * 2 * nLR});
-      // a squark of one of the 4 other flavours
-      qpqpbar.push_back({i, -i, 4 * 2 * 2 * nLR});
       qq.push_back({i, i, nLR});
       qq.push_back({-i, -i, nLR});
-   }
-   for (int i : {1, 2, 3, 4, 5}) {
-      for (int j : {1, 2, 3, 4, 5}) {
+      for (int j = 1; j <= n_quarks; ++j) {
          if (i != j) {
             qqp.push_back({i, j, 2 * nLR});
             qqp.push_back({-i, -j, 2 * nLR});
-         }
-      }
-   }
-   for (int i : {1, 2, 3, 4, 5}) {
-      for (int j : {1, 2, 3, 4, 5}) {
-         if (i != j) {
             qqpbar.push_back({i, -j, 2 * nLR});
             qqpbar.push_back({-i, j, 2 * nLR});
          }
@@ -148,7 +148,7 @@ squark_gluino_channels(SquarkGluinoMEs<Model> const &m) {
        .hard = {.no_dr = m.hard_qg},
        .option = "qg_sqgl"},
       // g g -> sq gl qbar: either gluon splits into the quark of the Born
-      real("gg->sqglqbar", {{21, 21, 5 * 2 * nLR}}, Pqg, Pqg, m.gg,
+      real("gg->sqglqbar", {{21, 21, nsq * 2 * nLR}}, Pqg, Pqg, m.gg,
            "gg_sqglqbar"),
       // q qbar -> sq gl qbar (the squark of the flavour of q): the antiquark
       // emits the gluon of the Born

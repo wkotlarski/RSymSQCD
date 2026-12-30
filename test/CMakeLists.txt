@@ -100,6 +100,12 @@ target_include_directories(MRSSM_sgluon_qqprime_poles PUBLIC ${PROJECT_SOURCE_DI
 target_link_libraries(MRSSM_sgluon_qqprime_poles GTest::gtest GTest::gtest_main MRSSM Sgluons)
 add_test("MRSSM sgluon pair and qq' squark pair poles" MRSSM_sgluon_qqprime_poles)
 
+add_executable(squark_flavours squark_flavours.cpp ${PROJECT_SOURCE_DIR}/src/models/MRSSM/channels.cpp
+   ${PROJECT_SOURCE_DIR}/src/models/MSSM/channels.cpp)
+target_include_directories(squark_flavours PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(squark_flavours GTest::gtest GTest::gtest_main MRSSM MSSM LHAPDF::LHAPDF)
+add_test("Squark flavours of the channel lists" squark_flavours)
+
 add_executable(MRSSM_tree_xsections MRSSM_tree_xsections.cpp)
 target_include_directories(MRSSM_tree_xsections PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(MRSSM_tree_xsections GTest::gtest GTest::gtest_main MRSSM)

@@ -19,10 +19,13 @@ enum class MRSSMPairProcess {
 };
 
 // the partonic channels of a process at NLO (nlo) or LO (the Born channels,
-// with their LO names)
-std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess, bool nlo);
+// with their LO names); n_squark_flavours (1 to 5) final-state squark flavours
+// d, u, s, c, b in this order (sqLsqR, sqsqdagger), the initial state has all
+// five quark flavours
+std::vector<NLOChannel<MRSSM>> mrssm_channels(MRSSMPairProcess, bool nlo,
+                                              int n_squark_flavours);
 
 // squark + gluino at LO (at NLO: squark_gluino_channels in channel_lists.hpp)
-std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo();
+std::vector<NLOChannel<MRSSM>> mrssm_squark_gluino_lo(int n_squark_flavours);
 
 #endif // MRSSM_CHANNELS_H_

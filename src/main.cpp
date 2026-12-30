@@ -269,12 +269,11 @@ int run(int argc, char *argv[]) {
 
    MSSMParameters mssm_params{};
    const int n_squark_flavours =
-      rc.squark_flavours; ///< MSSM squark pairs: final-state squark flavours
-                          ///< (d, u, s, c, b)
+      rc.squark_flavours; ///< final-state squark flavours (d, u, s, c, b)
    if (n_squark_flavours != RunCard{}.squark_flavours &&
-       rc.process != "pp_sqsq+cc" && rc.process != "pp_sqsqdagger") {
+       !rc.process.starts_with("pp_sq")) {
       console->warn("process.squark_flavours has no effect for {} (only for "
-                    "pp_sqsq+cc and pp_sqsqdagger)",
+                    "processes summed over the squark flavours, pp_sq...)",
                     rc.process);
    }
    MRSSMParameters mrssm_params{};
@@ -369,6 +368,7 @@ int run(int argc, char *argv[]) {
                         {"pseudoscalar sgluon", *rc.pseudoscalar_sgluon},
                         {"top", *rc.top},
                         {"squarks", *rc.squarks}};
+         j["squark flavours"] = rc.squark_flavours;
          break;
       case Model::MSSM:
          j["masses"] = {
@@ -620,7 +620,8 @@ int run(int argc, char *argv[]) {
          return squark_gluino_hard(model, params, h);
       };
       run_channels(model, params.MassSq, params.MassGlu, select,
-                   squark_gluino_channels(mes), true, dS, dC, dS0);
+                   squark_gluino_channels(mes, n_squark_flavours), true, dS, dC,
+                   dS0);
    };
 
    // MSSM pair production (squark pairs, gluino pair) at LO or NLO, from the
@@ -702,8 +703,8 @@ int run(int argc, char *argv[]) {
                                ? Resonance{msq, mrssm_params.WidthSq, mgl}
                                : Resonance{mgl, mrssm_params.WidthGlu, msq};
       auto select = [&](auto const &h) { return select_hard(mrssm, h, res); };
-      run_channels(mrssm, m, m, select, mrssm_channels(p, nlo), nlo, dS, dC,
-                   dS0);
+      run_channels(mrssm, m, m, select,
+                   mrssm_channels(p, nlo, n_squark_flavours), nlo, dS, dC, dS0);
    };
 
    switch (order) {
@@ -733,7 +734,8 @@ int run(int argc, char *argv[]) {
                   break;
                case Process::pp_sqgl_w_cc:
                   run_channels(mrssm, mrssm_params.MassSq, mrssm_params.MassGlu,
-                               no_resonance, mrssm_squark_gluino_lo(), false,
+                               no_resonance,
+                               mrssm_squark_gluino_lo(n_squark_flavours), false,
                                0., 0., 0.);
                   break;
                default:
@@ -758,8 +760,9 @@ int run(int argc, char *argv[]) {
                {
                   const MSSM mssm(mssm_params);
                   run_channels(mssm, mssm_params.MassSq, mssm_params.MassGlu,
-                               no_resonance, mssm_squark_gluino_lo(), false, 0.,
-                               0., 0.);
+                               no_resonance,
+                               mssm_squark_gluino_lo(n_squark_flavours), false,
+                               0., 0., 0.);
                   break;
                }
                default:
