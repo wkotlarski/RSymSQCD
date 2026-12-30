@@ -17,7 +17,8 @@ D = 4 − 2ε and Dminus4 = −2ε. The virtual part is needed to second order i
 
 where the last term comes from the different ε-dependent prefactors of the virtual and the soft part. The single pole is V(0,−1) − 2 V(1,−2).
 
-The calculation is done in conventional dimensional regularisation: Born and colour-correlated Borns have terms of order ε, which the soft
+The calculation is done in dimensional regularisation, with quark lines in D dimensions and two polarisations for external gluons (conventional
+dimensional regularisation would have D − 2; the cross sections are the same, hep-ph/9610553): Born and colour-correlated Borns have terms of order ε, which the soft
 and collinear parts use in the same way. One-loop programs normalise to the four-dimensional Born, so for a direct comparison of the finite parts
 the virtual has to be generated with `HelicityME[Dimension->4]`.
 

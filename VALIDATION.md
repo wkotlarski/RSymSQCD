@@ -63,7 +63,8 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 
 Values at one point (√s = 6 TeV, t = -22208172 GeV², as in App. C of 1707.04557; 2026-12-29) for u ū, gg → g̃ g̃̄, u g → ũL g̃̄ and u ū, gg → σ_O σ_O:
 RSymSQCD and GoSam agree to 1e-13 (Born, poles, finite part), LoopTools and Collier to 3e-14. They are listed in the paper and
-checked by `MRSSMVirtualMatrixElementTest.NewProcesses`; u ū → g̃ g̃̄ is in CDR in the test and with a 4-dimensional Born in the paper.
+checked by `MRSSMVirtualMatrixElementTest.NewProcesses`; for u ū → g̃ g̃̄ both contain
+the value with the D-dimensional Born; GoSam's (4-dimensional Born) was converted with the difference of the soft and collinear parts, to 1e-14.
 
 u g → ũL g̃̄ (2026-12-25; 6 points per mass set, μ = 1000 to 3000 GeV, absolute deviations in units of α_s/2π Born) uses hand-written GoSam
 counterterms: the field constants of the external legs (the gluino's λ and χ components separately), δg_s, and the mass
