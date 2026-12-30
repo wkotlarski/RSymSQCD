@@ -148,13 +148,9 @@ void xsec_to_json(nlohmann::json &j, ChannelResult const &c) {
    // the parts have the names of the option --precision
    nlohmann::json channel{{"id", c.subprocess}, {"born", part(c.b)}};
    if (c.v || c.s || c.h) {
-      const auto hard = c.h.value_or(zero);
       channel["virt"] = part(c.v.value_or(zero));
       channel["sc"] = part(c.s.value_or(zero));
-      channel["hard"] = part(hard);
-      // Vegas' chi^2 probability of the hard part (the largest over the
-      // channels of diagram subtraction); close to 1: unreliable error
-      channel["hard"]["chi2_prob"] = hard.at(2);
+      channel["hard"] = part(c.h.value_or(zero));
    }
    j["cross sections"][c.channel_name] = channel;
 }
