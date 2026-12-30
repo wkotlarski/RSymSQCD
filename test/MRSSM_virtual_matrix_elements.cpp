@@ -111,4 +111,67 @@ TEST(MRSSMVirtualMatrixElementTest, AppendixC) {
          (alpha_o_2pi * born_gg_suLsuLdagger),
       -3.7965233237193581, 1e-12);
 }
+
+// Table of matrix elements in the paper on RSymSQCD: gluino pairs, squark +
+// gluino and sigma_O pairs at the phase-space point of AppendixC. They agree
+// with GoSam to 1e-13; uubar -> glu glubar is in CDR here (Born with an
+// O(epsilon) part) and was compared with a 4-dimensional Born.
+TEST(MRSSMVirtualMatrixElementTest, NewProcesses) {
+   struct Reference {
+      const char *name;
+      double MasssigmaO;
+      double (MRSSM::*tree)(double, double, double, int) const;
+      double (MRSSM::*virt)(double, double, double, double, int, int,
+                            double) const;
+      double born, double_pole, single_pole, finite;
+   };
+   const Reference references[] = {
+      {"uubar_glglbar", 5000., &MRSSM::matrixTree_uubar_glglbar,
+       &MRSSM::matrixVirt_uubar_glglbar, 2.704641686073328, -8 / 3.,
+       14.73921494745727, 18.9646870832084},
+      {"gg_glglbar", 5000., &MRSSM::matrixTree_gg_glglbar,
+       &MRSSM::matrixVirt_gg_glglbar, 10.71989471267027, -6., 16.79127378917227,
+       12.9434285066039},
+      {"ug_suLglbar", 5000., &MRSSM::matrixTree_ug_suLglbar,
+       &MRSSM::matrixVirt_ug_suLglbar, 0.7856855108956553, -13 / 3.,
+       9.227555198212501, 12.61491280996127},
+      {"uubar_sigmaOsigmaO", 1000., &MRSSM::matrixTree_uubar_sigmaOsigmaO,
+       &MRSSM::matrixVirt_uubar_sigmaOsigmaO, 0.594140609532759, -8 / 3.,
+       14.31777515568847, 24.33120818421011},
+      {"gg_sigmaOsigmaO", 1000., &MRSSM::matrixTree_gg_sigmaOsigmaO,
+       &MRSSM::matrixVirt_gg_sigmaOsigmaO, 1.510778352046112, -6.,
+       16.79127378917224, 25.82065351968517},
+   };
+
+   static constexpr double alphas{0.1184};
+   static constexpr double S = 6000. * 6000;
+   static constexpr double T = -22208172;
+   static constexpr double mu = 1500.;
+   static constexpr double rel = 1e-12;
+
+   loop_functions::initialize();
+
+   for (const auto &r : references) {
+      SCOPED_TRACE(r.name);
+      MRSSMParameters params;
+      params.MassTop = 172.;
+      params.MassGlu = 1000.;
+      params.MasssigmaO = r.MasssigmaO;
+      params.MassSq = 1500.;
+      params.WidthGlu = -1.;
+      const MRSSM mrssm{params};
+
+      const double born = (mrssm.*r.tree)(alphas, S, T, 0);
+      const auto virt = [&](double finite_gs, int dminus4, int eps) {
+         return (mrssm.*r.virt)(alphas, S, T, finite_gs, dminus4, eps, mu) /
+                (alphas / (2. * pi) * born);
+      };
+      EXPECT_NEAR(born, r.born, rel * r.born);
+      EXPECT_NEAR(virt(0, 0, -2), r.double_pole, rel * std::abs(r.double_pole));
+      EXPECT_NEAR(virt(0, 0, -1) - 2. * virt(0, 1, -2), r.single_pole,
+                  rel * std::abs(r.single_pole));
+      EXPECT_NEAR(virt(1, 0, 0) - 2. * virt(0, 1, -1) + 4. * virt(0, 2, -2),
+                  r.finite, rel * std::abs(r.finite));
+   }
+}
 }

@@ -61,6 +61,10 @@ The IR poles cancel in V + S + 2·A1 (single pole) and V + S (double pole) in ev
 | Sgluon model | gg, q q̄ → O O | MG5_aMC virtual-only run (integrated) | 6.689 vs 6.690 fb |
 | Sgluon model | gg, q q̄ → O O | Pole cancellation, 50 points | 1e-13 |
 
+Values at one point (√s = 6 TeV, t = -22208172 GeV², as in App. C of 1707.04557; 2026-12-29) for u ū, gg → g̃ g̃̄, u g → ũL g̃̄ and u ū, gg → σ_O σ_O:
+RSymSQCD and GoSam agree to 1e-13 (Born, poles, finite part), LoopTools and Collier to 3e-14. They are listed in the paper and
+checked by `MRSSMVirtualMatrixElementTest.NewProcesses`; u ū → g̃ g̃̄ is in CDR in the test and with a 4-dimensional Born in the paper.
+
 u g → ũL g̃̄ (2026-12-25; 6 points per mass set, μ = 1000 to 3000 GeV, absolute deviations in units of α_s/2π Born) uses hand-written GoSam
 counterterms: the field constants of the external legs (the gluino's λ and χ components separately), δg_s, and the mass
 counterterms of the internal squark and gluino. Its Born has no O(ε) part, so the finite parts compare directly. Leaving out the squark mass,
@@ -140,6 +144,7 @@ possible, a limit:
 | --- | --- | --- | --- | --- | --- |
 | pp → g̃ g̃̄ | m_q̃ 1500, m_g̃ 1000, μ 1000, DR / DS 1 % | 296.606 | 493.52(52) / 491.12(52) | 1.664 / 1.656 | δS 1e-4 vs 1e-5, δC 1e-6 vs 1e-7 |
 | pp → q̃ g̃ + c.c. | m_q̃ 1500, m_g̃ 1000, μ 1250 | 152.01 | 247.272(242) | 1.627 | δS, δC 1e-4..1e-6 within 0.5σ |
+| q g → q̃ g̃ (+g) + c.c., 13.6 TeV, MSHT20nlo_as118, m_O 5000 | m_q̃ 1000, m_g̃ 2500 / exchanged, μ 1750 | 7.9326 / 16.2382 | 12.667(13) / 29.986(28) | 1.597 / 1.847 | V + S + C + H constant for δS = 1e-6..1e-5 to 0.013 % (hard=5) / 0.01 %, lower by 0.15 / 0.11 % at 1e-4 and 1.2 / 0.8 % at 1e-3; for δC = 1e-8..1e-4 (δS 1e-3) to 1.3e-5 (hard=5) / 1.5e-5, for δC = 1e-8..1e-6 (δS 1e-5) to 3e-6 (hard=5; same for g g → g̃ g̃̄, m_g̃ 2000, m_q̃ 2500) (2026-12-30) |
 | pp → q̃ g̃ + c.c. | m_q̃ 1000, m_g̃ 1500, μ 1250 | 111.59 | 163.388(176) | 1.464 | |
 | pp → σ_O σ_O | m_σ 1000, m_g̃ 1500, m_q̃ 2000, μ 1000 | 30.484 | 51.081(38) (δS 1e-4), 51.111(60) (δS 1e-5) | 1.676 | |
 | pp → σ_O σ_O | m_g̃ = m_q̃ = 30 TeV | | 50.9843(380) | | Sgluon model 50.9840(380) |
