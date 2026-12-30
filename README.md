@@ -216,7 +216,9 @@ The JSON file (option `-o NAME`) has the same numbers in full precision and what
 * [Tests and comparisons with other programs](doc/testing.md)
 
 ## Authors
-Wojciech Kotlarski and Sebastian Liebschner
+Wojciech Kotlarski
+
+Former author: Sebastian Liebschner
 
 
 ## Licence
