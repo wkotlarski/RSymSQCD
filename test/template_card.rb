@@ -33,11 +33,12 @@ failed = 0
          elsif section == 'masses' then key == 'top' || models.include?(model) ? "#{key} = #{value}" : ''
          elsif key == 'loop_library' then line
          elsif line.start_with?('#')
-            optional && (key != 'squark_flavours' || model == 'MSSM') ? line[1..] : line
+            optional && (key != 'squark_flavours' || model != 'Sgluons') ? line[1..] : line
          else line
          end
       end.join("\n")
-      out, status = Open3.capture2e(exe, '-', '--list-subprocesses', stdin_data: text + "\n")
+      # a PDF set that is also installed for the tests on GitHub
+      out, status = Open3.capture2e(exe, '-', '--list-subprocesses', '--set', 'collider.pdf=MMHT2014nlo68cl', stdin_data: text + "\n")
       next if status.success?
       failed += 1
       puts "#{model} #{process}#{' with the optional entries' if optional}:\n#{out}"

@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the tag message for the release notes
 
@@ -65,7 +65,7 @@ jobs:
              --set masses.squarks=1500 --set masses.gluino=1000 --set masses.top=172
           python3 -c '
           import json, sys
-          xs = sum(c["tree"]["res"] for c in json.load(open("lo.json"))["cross sections"].values())
+          xs = sum(c["born"]["res"] for c in json.load(open("lo.json"))["cross sections"].values())
           print(f"sigma_LO = {xs} fb")
           sys.exit(abs(xs/13.0655 - 1) > 1e-4)'
 

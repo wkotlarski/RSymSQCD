@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install dependencies
         uses: ./.github/actions/install-deps
@@ -32,17 +32,16 @@ jobs:
           cmake -Bbuild -DLOOPTOOLS_ROOT=/home/runner/work/LoopTools -DCUBA_ROOT=/home/runner/work/Cuba -DLHAPDF_ROOT=/home/runner/work/LHAPDF -DENABLE_TESTS=On -DCMAKE_CXX_COMPILER=clang++ -DENABLE_COVERAGE=On -DENABLE_WERROR=On
           cmake --build build -j2
 
-      - name: Test MEs
-        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -R 'matrix'
+      # all tests except the NLO cross sections and the comparisons with published tables
+      - name: Fast tests
+        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -LE 'NLO|published' -j2
 
-      - name: Test LO cross-sections
-        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -R '^LO'
-
-      # one NLO cross section, the cheapest (sgluon pair in the simplified model,
-      # m_O = 1 TeV, ~85 s locally, each part compared with the stored JSON): it
-      # covers the virtual, soft-collinear and hard integrators
-      - name: Test an NLO cross-section
-        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -R '^NLO cross-section for Sgluons' --repeat after-timeout:2
+      # NLO cross sections of the squark pairs (squark-squark and squark-antisquark, MRSSM and MSSM, with
+      # DR and DS) and of the sgluon pair in the simplified model; each part is compared with the stored JSON
+      - name: NLO cross sections
+        run: >
+          GTEST_COLOR=1 ctest --output-on-failure --test-dir build --repeat after-timeout:2
+          -R '^NLO cross-section for (Sgluons|(MRSSM|MSSM)/pp_(sqLsqR|sqsq|su))'
 
       # line coverage of the tests above, as a shields.io endpoint badge
       # (coverage-<branch>.json on the branch badges, shown in README.md)
