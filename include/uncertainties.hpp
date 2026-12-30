@@ -76,7 +76,8 @@ struct PDFVariation {
 /// on. alphas_ratios: alpha_s(muR) of these members divided by that of the
 /// central one, which rescales the Born with its square and the corrections
 /// with its cube. The uncertainty is that of LHAPDF (Hessian, symmetric
-/// Hessian, replicas; also combined with alpha_s).
+/// Hessian, replicas; also combined with alpha_s). Throws std::runtime_error if
+/// a cross section isn't finite.
 PDFVariation pdf_variation(std::vector<ChannelResult> const &channels, bool nlo,
                            LHAPDF::PDFSet const &set, std::size_t first,
                            std::vector<double> const &alphas_ratios);

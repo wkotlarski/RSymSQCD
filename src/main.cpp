@@ -469,14 +469,16 @@ int run(int argc, char *argv[]) {
       }
    }
    std::vector<PDFTable> pdf_tables;
+   // pointers to the central table are used only while the next one is built
+   pdf_tables.reserve(rc.mu_f_factors.size() + pdf_members.size() + 1);
    pdf_tables.emplace_back(*pdf, muF);
    for (double factor : rc.mu_f_factors) {
       if (factor != 1.) {
-         pdf_tables.emplace_back(*pdf, factor * muF);
+         pdf_tables.emplace_back(*pdf, factor * muF, pdf_tables.data());
       }
    }
    for (auto const &member : pdf_members) {
-      pdf_tables.emplace_back(*member, muF);
+      pdf_tables.emplace_back(*member, muF, pdf_tables.data());
    }
    parameters.pdf_tables = pdf_tables;
 
@@ -1049,20 +1051,27 @@ int run(int argc, char *argv[]) {
       print_to_terminal(*scales);
       scale_variation_to_json(j, *scales);
    }
+   int exit_code = 0;
    if (rc.pdf_uncertainty) {
       std::vector<double> alphas_ratios;
       for (auto const &member : pdf_members) {
          alphas_ratios.push_back(member->alphasQ(muR) / pdf->alphasQ(muR));
       }
-      const auto variation =
-         pdf_variation(allChannels, order == Order::NLO, pdf->set(),
-                       rc.mu_f_factors.size() - 1, alphas_ratios);
-      print_to_terminal(variation);
-      pdf_variation_to_json(j, variation);
-      if (scales) {
-         const auto total = total_uncertainty(*scales, variation);
-         print_to_terminal(total, *scales);
-         total_uncertainty_to_json(j, total);
+      try {
+         const auto variation =
+            pdf_variation(allChannels, order == Order::NLO, pdf->set(),
+                          rc.mu_f_factors.size() - 1, alphas_ratios);
+         print_to_terminal(variation);
+         pdf_variation_to_json(j, variation);
+         if (scales) {
+            const auto total = total_uncertainty(*scales, variation);
+            print_to_terminal(total, *scales);
+            total_uncertainty_to_json(j, total);
+         }
+      } catch (std::runtime_error const &e) {
+         // the central results are still valid: write them
+         console->error("No PDF uncertainty: {}", e.what());
+         exit_code = 1;
       }
    }
    std::cout << std::endl;
@@ -1109,7 +1118,7 @@ int run(int argc, char *argv[]) {
                     {"subprocess", subprocess},
                     {"processes", quadrature::number_of_processes()}};
    if (output_file.empty()) {
-      return 0;
+      return exit_code;
    }
 
    // the run card as read, after the --set overrides, with its own key names
@@ -1128,7 +1137,7 @@ int run(int argc, char *argv[]) {
    }
    console->info("JSON output written to {}", output_file);
 
-   return 0;
+   return exit_code;
 }
 
 } // anonymous namespace

@@ -302,6 +302,19 @@ PDFVariation pdf_variation(std::vector<ChannelResult> const &channels, bool nlo,
       result.nlo.emplace().cross_sections = std::move(nlo_values);
    }
    for (auto *order : {&result.lo, nlo ? &*result.nlo : nullptr}) {
+      if (order) {
+         // LHAPDF gives an uncertainty, e.g. 0, also with a NaN among them
+         auto const &sigma = order->cross_sections;
+         const auto bad =
+            std::find_if_not(sigma.begin(), sigma.end(),
+                             [](double s) { return std::isfinite(s); });
+         if (bad != sigma.end()) {
+            throw std::runtime_error(
+               fmt::format("the {} cross section for member {} of {} is {}",
+                           order == &result.lo ? "LO" : "NLO",
+                           bad - sigma.begin(), result.set, *bad));
+         }
+      }
       if (!order || order->cross_sections[0] == 0.) {
          continue;
       }

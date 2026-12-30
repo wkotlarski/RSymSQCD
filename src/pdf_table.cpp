@@ -7,24 +7,35 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
+#include <utility>
 #include <vector>
 
-PDFTable::PDFTable(LHAPDF::PDF const &pdf, double muF) : pdf_{&pdf}, muF_{muF} {
+PDFTable::PDFTable(LHAPDF::PDF const &pdf, double muF, PDFTable const *central)
+    : pdf_{&pdf}, muF_{muF} {
+   std::vector<double> x;
    if (auto const *grid = dynamic_cast<LHAPDF::GridPDF const *>(pdf_)) {
-      x_knots_ = grid->xKnots();
+      x = grid->xKnots();
    } else {
       // not a grid: 200 intervals equidistant in ln x down to 1e-7
       for (int i = 0; i <= 200; ++i) {
-         x_knots_.push_back(std::pow(1e-7, 1. - i / 200.));
+         x.push_back(std::pow(1e-7, 1. - i / 200.));
       }
    }
-   log_x_knots_.reserve(x_knots_.size());
-   for (double x : x_knots_) {
-      log_x_knots_.push_back(std::log(x));
+   if (central && central->grid_->x == x) {
+      grid_ = central->grid_;
+   } else {
+      Grid grid{std::move(x), {}};
+      grid.log_x.reserve(grid.x.size());
+      for (double knot : grid.x) {
+         grid.log_x.push_back(std::log(knot));
+      }
+      grid_ = std::make_shared<const Grid>(std::move(grid));
    }
-   intervals_.reserve(x_knots_.size());
-   for (std::size_t i = 0; i + 1 < x_knots_.size(); ++i) {
-      intervals_.push_back(tabulate(log_x_knots_[i], log_x_knots_[i + 1]));
+   auto const &log_x = grid_->log_x;
+   intervals_.reserve(log_x.size());
+   for (std::size_t i = 0; i + 1 < log_x.size(); ++i) {
+      intervals_.push_back(tabulate(log_x[i], log_x[i + 1]));
    }
 }
 
@@ -90,19 +101,23 @@ PDFTable::Interval PDFTable::tabulate(double log_x_lo, double log_x_hi) const {
 }
 
 PDFTable::Position PDFTable::locate(double x) const {
-   if (!(x >= x_knots_.front() && x <= x_knots_.back())) {
-      return {x, -1, 0.};
+   if (!(x >= grid_->x.front() && x <= grid_->x.back())) {
+      return {x, -1, 0., grid_.get()};
    }
+   auto const &knots = grid_->log_x;
    const double log_x = std::log(x);
    // the interval that contains x (the last one for x = its upper end)
    const auto upper =
-      std::upper_bound(log_x_knots_.begin() + 1, log_x_knots_.end() - 1, log_x);
-   const auto i = static_cast<std::size_t>(upper - log_x_knots_.begin()) - 1;
+      std::upper_bound(knots.begin() + 1, knots.end() - 1, log_x);
+   const auto i = static_cast<std::size_t>(upper - knots.begin()) - 1;
    return {x, static_cast<int>(i),
-           (log_x - log_x_knots_[i]) / (log_x_knots_[i + 1] - log_x_knots_[i])};
+           (log_x - knots[i]) / (knots[i + 1] - knots[i]), grid_.get()};
 }
 
 PartonDensities PDFTable::at(Position const &position) const {
+   if (position.grid != grid_.get()) {
+      return at(locate(position.x));
+   }
    if (position.interval < 0 || !intervals_[position.interval].is_cubic) {
       return lhapdf(position.x);
    }

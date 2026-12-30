@@ -2,6 +2,7 @@
 #define PDF_TABLE_H_
 
 #include <array>
+#include <memory>
 #include <vector>
 
 namespace LHAPDF {
@@ -18,16 +19,21 @@ using PartonDensities = std::array<double, 13>;
 /// interpolators, PDFs that aren't grids, x below the grid) LHAPDF is called.
 class PDFTable {
  public:
-   PDFTable(LHAPDF::PDF const &pdf, double muF);
+   /// central: a table whose x knots are shared if they are the same, which
+   /// makes at() faster for positions located in it
+   PDFTable(LHAPDF::PDF const &pdf, double muF,
+            PDFTable const *central = nullptr);
 
    PartonDensities operator()(double x) const { return at(locate(x)); }
 
-   /// Position in the grid, the same for all tables with the same knots (of one
-   /// PDF set): locate it once to evaluate many of them at the same x
+   /// Position in the grid of one table: locate it once to evaluate many tables
+   /// at the same x. Tables with other knots (the members of combined sets such
+   /// as PDF4LHC15_nlo_mc have different ones) locate x again in at()
    struct Position {
       double x;
-      int interval; ///< -1: outside of the grid
-      double u;     ///< in the interval, in [0, 1]
+      int interval;     ///< -1: outside of the grid
+      double u;         ///< in the interval, in [0, 1]
+      const void *grid; ///< whose interval it is
    };
    Position locate(double x) const;
    PartonDensities at(Position const &) const;
@@ -36,12 +42,15 @@ class PDFTable {
 
    /// x knots of the PDF grid: the PDFs are smooth only between them, so
    /// integrals over momentum fractions are split there
-   std::vector<double> const &x_knots() const { return x_knots_; }
+   std::vector<double> const &x_knots() const { return grid_->x; }
 
    /// number of the intervals between knots that are tabulated
    int tabulated_intervals() const;
 
  private:
+   struct Grid {
+      std::vector<double> x, log_x; ///< knots
+   };
    /// between two knots: sum_n c[n] u^n, u in [0, 1] linear in ln x
    struct Interval {
       std::array<PartonDensities, 4> c;
@@ -53,8 +62,7 @@ class PDFTable {
 
    LHAPDF::PDF const *pdf_;
    double muF_;
-   std::vector<double> x_knots_;
-   std::vector<double> log_x_knots_;
+   std::shared_ptr<const Grid> grid_;
    std::vector<Interval> intervals_;
 };
 

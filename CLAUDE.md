@@ -68,7 +68,7 @@ accuracy), `resonances.md` (DR, DS), `matrix_elements.md` (conventions, loop lib
     RSymSQCD paper, by `test/compare_value.rb` (totals or K factors within the printed digits; runs vary
     a card with `--set`). Rows we don't reproduce, for a known reason, are disabled tests with the reason.
   Some unit tests compare doubles exactly and fail in the last bits on other compilers or flags.
-  CI (`.github/workflows/test.yml`) runs only `-R matrix` and `-R '^LO'`, with the MMHT2014 PDFs only.
+  CI (`.github/workflows/test.yml`) runs everything except `published`, with the MMHT2014 PDFs only.
 - Coverage: configure with `-DENABLE_COVERAGE=On` (Clang: source-based coverage, profiles in `<build>/profiles`,
   one per process; GCC: gcov; the separately compiled generated matrix elements not instrumented), run
   the tests, then `utils/coverage.sh <build>` prints the line coverage per source file (Clang: also an HTML

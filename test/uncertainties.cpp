@@ -8,6 +8,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -161,4 +163,25 @@ TEST(PDFVariation, Hessian) {
    const auto a = pdf_variation({c}, true, set, 1, alphas_ratios);
    EXPECT_DOUBLE_EQ(a.lo.cross_sections[1], 1.21 * 11.);
    EXPECT_DOUBLE_EQ(a.nlo->cross_sections[1], 1.21 * 11. + 1.331 * 5.);
+}
+
+// no uncertainty from cross sections that aren't finite
+TEST(PDFVariation, NotFinite) {
+   LHAPDF::setVerbosity(0);
+   const std::string name = "MMHT2014nlo68cl";
+   LHAPDF::PDFSet const &set = LHAPDF::getPDFSet(name);
+   const std::size_t n = set.size() - 1;
+   for (double value : {std::numeric_limits<double>::quiet_NaN(),
+                        std::numeric_limits<double>::infinity()}) {
+      ChannelResult c;
+      c.b = {10., 0., 0.};
+      c.h = {4., 0., 0.};
+      c.b_variations.assign(n, 10.);
+      c.corrections_variations.assign(n, 4.);
+      c.corrections_variations[3] = value;
+      const std::vector<double> alphas_ratios(n, 1.);
+      EXPECT_THROW(pdf_variation({c}, true, set, 0, alphas_ratios),
+                   std::runtime_error);
+      EXPECT_NO_THROW(pdf_variation({c}, false, set, 0, alphas_ratios));
+   }
 }

@@ -36,12 +36,10 @@ jobs:
       - name: Fast tests
         run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build -LE 'NLO|published' -j2
 
-      # NLO cross sections of the squark pairs (squark-squark and squark-antisquark, MRSSM and MSSM, with
-      # DR and DS) and of the sgluon pair in the simplified model; each part is compared with the stored JSON
+      # NLO cross sections of all models and processes, with DR and DS; each part is compared with the stored
+      # JSON. Also the scale and PDF uncertainties at NLO against separate runs
       - name: NLO cross sections
-        run: >
-          GTEST_COLOR=1 ctest --output-on-failure --test-dir build --repeat after-timeout:2
-          -R '^NLO cross-section for (Sgluons|(MRSSM|MSSM)/pp_(sqLsqR|sqsq|su))'
+        run: GTEST_COLOR=1 ctest --output-on-failure --test-dir build --repeat after-timeout:2 -L '^NLO$'
 
       # line coverage of the tests above, as a shields.io endpoint badge
       # (coverage-<branch>.json on the branch badges, shown in README.md)
