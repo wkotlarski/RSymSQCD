@@ -55,6 +55,7 @@ or with LoopTools:
 cmake -Bbuild -DCUBA_ROOT=YOUR_CUBA_LOCATION/Cuba-4.2.2 -DLHAPDF_ROOT=YOUR_LHAPDF_LOCATION/LHAPDF -DLOOPTOOLS_ROOT=YOUR_LT_LOCATION/LoopTools-2.16
 cmake --build build
 ```
+Add e.g. `-j 8` to the second command to compile in parallel; this needs up to 1 GB of memory per job.
 
 The following CMake variables can be set with `-D<variable>=<value>`, in addition to the standard ones such as `CMAKE_CXX_COMPILER`:
 
@@ -66,7 +67,7 @@ The following CMake variables can be set with `-D<variable>=<value>`, in additio
 | `COLLIER_ROOT` | | installation directory of Collier |
 | `ENABLE_LOOPTOOLS` | `AUTO` | build in LoopTools: `AUTO`, `ON` or `OFF`, see below |
 | `LOOPTOOLS_ROOT` | | installation directory of LoopTools |
-| `CMAKE_BUILD_TYPE` | `Release` | build type; `Release` compiles with `-O3` |
+| `CMAKE_BUILD_TYPE` | `Release` | build type: `Release` (`-O3`), `RelWithDebInfo` (`-O2` and debugging symbols) or `Debug` (`-O1` and more compiler warnings, for development) |
 | `OPTIMIZE_FOR_NATIVE` | `OFF` | add `-march=native` (only in `Release` builds): 7 to 15 % faster in our tests, but the program may not run on other CPUs |
 | `ENABLE_TESTS` | `OFF` | build the tests |
 | `ENABLE_COVERAGE` | `OFF` | for developers: measure the test coverage (Clang or GCC) |
