@@ -181,6 +181,10 @@ MSSM with MadLoop, the MRSSM with GoSam. "Shift" is the change of our result in 
 | MSSM q̃ q̃ + c.c., ũ and d̃ (1000, 1500) | 244.568(12) | +0.044 | 244.591(41) | 0.5σ |
 | MSSM q̃ q̃*, ũ and d̃ (1000, 1500) | 86.9154(37) | +0.044 | 86.887(17) | 4.1σ, width (below) |
 | MSSM q̃ q̃*, ũ and d̃ (1000, 1500), Γ/m = 1e-3 | 86.8450(37) | +0.043 | 86.870(16) | 1.1σ |
+| MSSM q̃ q̃ + c.c., five flavours (1000, 1500) | 280.219(14) | +0.115 | 280.109(52) | 4.2σ, width (below) |
+| MSSM q̃ q̃ + c.c., five flavours (1000, 1500), Γ/m = 1e-3 | 280.187(14) with the shift | | 280.172(55) | 0.3σ |
+| MSSM q̃ q̃*, five flavours (1000, 1500) | 152.876(8) | +0.115 | 152.814(31) | 5.5σ, width (below) |
+| MSSM q̃ q̃*, five flavours (1000, 1500), Γ/m = 1e-3 | 152.697(8) | +0.116 | 152.783(33) | 0.9σ |
 | MSSM q̃ g̃ + c.c. (1500, 1000) | 231.096(25) | +0.04 | 231.10(14) | 0.3σ |
 | MSSM q̃ g̃ + c.c. (1000, 1500) | 154.030(19) | +0.02 | 154.03(7) | 0.3σ |
 | MSSM g̃ g̃ (1500, 1000) | 193.072(24) | +0.082 | 193.177(37) | 0.5σ |
@@ -203,6 +207,7 @@ MSSM with MadLoop, the MRSSM with GoSam. "Shift" is the change of our result in 
   (MRSSM) at Γ/m = 1e-2, which MadSTR doesn't show (MSSM: 86.887(17) at 1e-2, 86.870(16) at 1e-3). Our values for Γ → 0, calculated with dipole subtraction, plus the
   shift are 86.883(5) and 64.600(6) fb: 0.2σ and 1.2σ from MadGraph. The default Γ/m = 1e-3 is within 1.2e-4 of the limit.
   Checked with slicing at 1e-3 (2026-12-27, MSSM): 86.8450(37) fb, 0.3σ from the dipoles at the same width (86.843(5)) and, with the shift, 1.1σ from MadGraph.
+  With five flavours (2026-12-30) our MSSM cross sections fall by 0.147 fb (q̃ q̃ + c.c.) and 0.178 fb (q̃ q̃*) from 1e-2 to 1e-3, those of MadGraph don't change within errors.
 - MSSM g̃ g̃ (1500, 1000) needs the cutoff correction +0.015 fb as well: in the gg channel σ(δS) = 195.433(23) − 131.6(3.7) δS ln(1/δS). For
   q q̄ → q̃L q̃R*, σ(δS) = 1.66405 − 0.52 δS ln(1/δS): −3e-4 relative at δS = 1e-4, so comparisons at 1e-4 need δS ≤ 1e-5. No δC dependence.
 - The MRSSM q̃ q̃* number of MadGraph is twice q̃L q̃L* (all flavours; q̃L q̃R* is forbidden by R-symmetry); ũL ũL* is a part of the same run.
@@ -238,6 +243,8 @@ the squark-gluino luminosity, so the comparison uses PDF copies with b = 0.
 | --- | --- | --- | --- | --- |
 | LO | CTEQ6L1 | 151.73 | 151.6(1) | 0.08 % |
 | NLO | CTEQ6.6 | 249.045(29) | 248.840(49) | 0.08 %; both larger effects behind it are explained below ("Squark + gluino") |
+
+MG5_aMC 2.9.27 + MadSTR (2026-12-30, the same PDFs, Γ/m = 1e-2): 249.061(56) fb; MadSTR's frame changes our result by +0.036 fb: 0.3σ.
 
 With b quarks: LO 152.63 fb, NLO 251.48(29) fb. K-factor 1.6414 vs Prospino's 1.6389.
 
