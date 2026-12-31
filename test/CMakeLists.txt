@@ -485,9 +485,14 @@ target_include_directories(Sgluons_matrix_elements PUBLIC ${PROJECT_SOURCE_DIR}/
 target_link_libraries(Sgluons_matrix_elements GTest::gtest GTest::gtest_main Sgluons)
 add_test("Sgluons matrix elements" Sgluons_matrix_elements)
 
+add_executable(loop_functions_test loop_functions.cpp)
+target_link_libraries(loop_functions_test GTest::gtest GTest::gtest_main loop_functions)
+add_test("loop functions" loop_functions_test)
+
 # with both loop libraries: the tests with virtual matrix elements above use LoopTools, here again with Collier
 if(WITH_COLLIER AND WITH_LOOPTOOLS)
    foreach(t
+         "loop functions:loop_functions_test"
          "MRSSM virtual matrix elements:MRSSM_virtual_matrix_elements"
          "MRSSM matrix elements:MRSSM_matrix_elements"
          "MRSSM sgluon pair and qq' squark pair poles:MRSSM_sgluon_qqprime_poles"

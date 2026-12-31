@@ -36,6 +36,10 @@ Collier normalises the integrals differently. The finite parts differ by π²/6 
 parameter Δ_IR2. The poles are obtained from evaluations with different Δ. Collier's separate UV coefficients are not used: version 1.2.10
 returns 0 for the derivative of B₀₀ at p² = m₁ = m₂ = 0, where (Δ_IR − Δ_UV)/12 is right.
 
+Collier has two independent implementations. The default one, COLI, returns NaN at some special kinematics, for example for about half of the phase
+space in the triangles and boxes with φ_O if m_φ² = 2 m_q̃² (m_O = m_q̃ = 2 m_g̃). `collier_wrapper.f90` repeats such integrals with the other one, DD.
+If a partonic cross section still isn't finite, the program stops with an error.
+
 Collier is the default if it is built in, and recommended. It is faster (15 to 40 % less CPU time for the virtual part), and it stays stable for very
 heavy sgluons: with LoopTools the integration of g g → gluino pair doesn't finish for m_O above about 30 m_g̃ (fine at 30, not at 35; the program
 warns), and that of the squark-antisquark pairs for m_O of about 700 m_q̃ (fine at 470).

@@ -37,6 +37,14 @@ TEST(Quadrature, FurtherComponents) {
    }
 }
 
+// no refinement if the integrand is NaN somewhere
+TEST(Quadrature, NotFinite) {
+   auto f = [](double x) { return x > 0.5 ? std::nan("") : x; };
+   const auto r = quadrature::adaptive_gauss_kronrod(f, 0., 1., 1e-9, 4);
+   EXPECT_TRUE(std::isnan(r.value));
+   EXPECT_EQ(r.evaluations, 4 * 15);
+}
+
 namespace {
 
 // a cross section with the muR dependence of a renormalised one:

@@ -39,7 +39,8 @@ using BatchFunction =
 /// Starts with initial_intervals equal intervals; in each step all intervals
 /// with more than their share of the allowed error are bisected, and the nodes
 /// of all new intervals are evaluated in one call of f. Warns (logger
-/// "console") when max_intervals is reached before the accuracy.
+/// "console") when max_intervals is reached before the accuracy. Returns at
+/// once if the integral isn't finite (an integrand that is NaN).
 /// With components > 1 the nodes are chosen for the first component alone, and
 /// the others are integrated with the same nodes: for variations of the first.
 Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,

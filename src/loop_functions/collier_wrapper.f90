@@ -6,12 +6,23 @@
 module rsymsqcd_collier
    use COLLIER
    use, intrinsic :: iso_c_binding
+   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    use, intrinsic :: iso_fortran_env, only: output_unit
    implicit none
 
    integer, parameter :: rmax = 3
 
+   ! Collier has two independent implementations. The default one, COLI, returns NaN for some
+   ! kinematics where a difference of two roots rounds to 0, e.g. for many values of s in
+   ! C(m^2, s, m^2; m^2, M^2, M^2) with M^2 = 2 m^2. Such integrals are repeated with DD
+   integer, parameter :: mode_coli = 1, mode_dd = 2
+
 contains
+
+   pure logical function finite(x)
+      complex(C_DOUBLE_COMPLEX), intent(in) :: x(:)
+      finite = all(ieee_is_finite(real(x)) .and. ieee_is_finite(aimag(x)))
+   end function
 
    subroutine rsym_collier_init() bind(C, name='rsym_collier_init')
       ! no output files (empty folder name)
@@ -56,6 +67,11 @@ contains
       complex(C_DOUBLE_COMPLEX), intent(out) :: C(0:rmax/2, 0:rmax, 0:rmax), Cuv(0:rmax/2, 0:rmax, 0:rmax)
       complex(C_DOUBLE_COMPLEX), intent(in) :: p10, p21, p20, m02, m12, m22
       call C_cll(C, Cuv, p10, p21, p20, m02, m12, m22, rmax)
+      if (.not. finite(reshape(C, [size(C)]))) then
+         call SetMode_cll(mode_dd)
+         call C_cll(C, Cuv, p10, p21, p20, m02, m12, m22, rmax)
+         call SetMode_cll(mode_coli)
+      end if
    end subroutine
 
    subroutine rsym_collier_d(D, Duv, p10, p21, p32, p30, p20, p31, m02, m12, m22, m32) &
@@ -64,6 +80,11 @@ contains
          Duv(0:rmax/2, 0:rmax, 0:rmax, 0:rmax)
       complex(C_DOUBLE_COMPLEX), intent(in) :: p10, p21, p32, p30, p20, p31, m02, m12, m22, m32
       call D_cll(D, Duv, p10, p21, p32, p30, p20, p31, m02, m12, m22, m32, rmax)
+      if (.not. finite(reshape(D, [size(D)]))) then
+         call SetMode_cll(mode_dd)
+         call D_cll(D, Duv, p10, p21, p32, p30, p20, p31, m02, m12, m22, m32, rmax)
+         call SetMode_cll(mode_coli)
+      end if
    end subroutine
 
 end module

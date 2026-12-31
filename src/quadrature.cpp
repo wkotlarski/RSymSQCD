@@ -157,7 +157,8 @@ Result adaptive_gauss_kronrod(BatchFunction const &f, double a, double b,
       // to rounding errors
       const double allowed =
          std::max({rel_tol * std::abs(value), l1_tol * l1_f, 1e-14 * l1});
-      if (error <= allowed) {
+      // not finite: refining doesn't help, the caller has to deal with it
+      if (error <= allowed || !std::isfinite(value) || !std::isfinite(error)) {
          return {value, error, evaluations, others()};
       }
       if (static_cast<int>(intervals.size()) >= max_intervals) {

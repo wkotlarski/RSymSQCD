@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <stdexcept>
 #include <vector>
 
 std::vector<double> XSection::luminosity(Tables pdfs, double tau,
@@ -94,6 +95,12 @@ std::array<double, 3> XSection::integrate_tau(
    };
    const auto result = quadrature::adaptive_gauss_kronrod(
       batch, 0., beta_max, rel_tol, 4, 2000, 0., n_pdfs());
+   if (!std::isfinite(result.value) || !std::isfinite(result.error)) {
+      throw std::runtime_error(
+         "the partonic cross section isn't finite for some energies. If the "
+         "masses have special values (equal, or one twice the other), change "
+         "one by 0.1 GeV, or use the other loop library");
+   }
    if (integration_verbosity_ > 0) {
       spdlog::get("console")->info("integral over tau: {} points",
                                    result.evaluations);
